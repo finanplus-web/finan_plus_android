@@ -6,6 +6,10 @@ Esta é a versão nativa para Android, em **Kotlin + Jetpack Compose**: dados cr
 
 **English:** [README.en.md](README.en.md)
 
+## Novidades da versão 1.14.0
+
+- **Estorno no cartão:** lance o valor devolvido na fatura (ex.: produto com defeito) pelo botão "Lançar estorno neste cartão" no detalhe do cartão, ou pelo interruptor "Estorno no cartão" na nova despesa. O estorno abate a fatura, volta para o limite e abate o gasto da categoria, sem mexer no saldo das contas. Detalhes em [ESTORNOS.md](ESTORNOS.md).
+
 ## Novidades da versão 1.13.0
 
 - **Transferência entre contas:** nova opção "Transferir entre contas" no botão + e em Meu dinheiro › Contas e cartões. O valor sai de uma conta e entra na outra no mesmo dia, sem contar como receita nem despesa (fica fora do Resumo, dos limites, dos relatórios e do assistente). Na lista aparecem os dois lados em cor neutra; editar ou excluir um lado mexe nos dois. Backup, CSV e acesso pela rede preservam a transferência. Detalhes em [TRANSFERENCIAS.md](TRANSFERENCIAS.md).

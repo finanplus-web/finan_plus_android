@@ -1,0 +1,1 @@
+Credit card refunds: record an amount refunded on the card bill from the card details or a new expense. It lowers the bill (any leftover moves to the next one), frees up the limit and lowers the category spending in the Summary, limits and reports, without changing account balances. It shows in the list with a green "+". Backup and CSV keep the refund.

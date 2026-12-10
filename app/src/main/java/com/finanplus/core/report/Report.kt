@@ -118,7 +118,8 @@ object Reports {
             return l.groupBy { it.category }.map { (c, g) ->
                 val v = sum(g)
                 CategoryRow(c, v, if (total > 0) v * 100.0 / total else 0.0, g.size, Math.round(v / maxOf(span, 1.0)), limits[c])
-            }.sortedWith(compareByDescending<CategoryRow> { it.value }.thenBy { it.name })
+            }.filter { it.value > 0 } // estorno sem compra da categoria no período não vira gasto negativo
+                .sortedWith(compareByDescending<CategoryRow> { it.value }.thenBy { it.name })
         }
 
         // meses que tocam o período (valores só dos dias dentro do período)

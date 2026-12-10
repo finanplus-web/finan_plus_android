@@ -66,7 +66,10 @@ object Finance {
         val byYm = sortedMapOf<YearMonth, Long>()
         for (p in purchases) { val k = invoiceYm(card, p.date); byYm[k] = (byYm[k] ?: 0L) + p.value }
         var left = paid
-        val invoices = byYm.map { (ym, total) ->
+        // estorno maior que as compras da fatura: o crédito que sobra passa para a fatura seguinte, como no banco
+        var carry = 0L
+        val invoices = byYm.map { (ym, sum) ->
+            val total = maxOf(0L, sum + carry); carry = minOf(0L, sum + carry)
             val pay = minOf(left, total); left -= pay
             val close = invoiceClose(card, ym)
             Invoice(ym, total, pay, close, invoiceDue(card, ym), today.isAfter(close))
@@ -208,7 +211,9 @@ object Finance {
     /** Despesas realizadas por categoria no período, em ordem decrescente. */
     fun categoryTotals(s: AppState, from: LocalDate?, to: LocalDate?): List<Pair<String, Cents>> = s.txs
         .filter { it.kind == Kind.EXPENSE && it.paid && it.isFlow && (from == null || !it.date.isBefore(from)) && (to == null || !it.date.isAfter(to)) }
-        .groupBy { it.category }.map { (k, l) -> k to l.totalOf() }.sortedByDescending { it.second }
+        .groupBy { it.category }.map { (k, l) -> k to l.totalOf() }
+        // estorno sem compra da mesma categoria no período não vira gasto negativo
+        .filter { it.second > 0 }.sortedByDescending { it.second }
 
     fun lastMonths(s: AppState, today: LocalDate, n: Int = 6): List<Pair<YearMonth, Flow>> =
         (n - 1 downTo 0).map { i -> val ym = today.ym().minusMonths(i.toLong()); ym to monthFlow(s, ym) }
@@ -258,7 +263,7 @@ object Csv {
         val head = listOf("data", "tipo", "categoria", "descricao", "valor", "situacao", "conta", "cartao")
         val rows = s.txs.sortedBy { it.date }.map { t ->
             listOf(
-                cell(t.date), cell(if (t.isGoal) (if (t.kind == Kind.EXPENSE) "reserva para meta" else "retirada de meta") else if (t.isTransfer) (if (t.kind == Kind.EXPENSE) "transferência enviada" else "transferência recebida") else if (t.kind == Kind.INCOME) "receita" else "despesa"), cell(t.category), cell(t.desc),
+                cell(t.date), cell(if (t.isRefund) "estorno no cartão" else if (t.isGoal) (if (t.kind == Kind.EXPENSE) "reserva para meta" else "retirada de meta") else if (t.isTransfer) (if (t.kind == Kind.EXPENSE) "transferência enviada" else "transferência recebida") else if (t.kind == Kind.INCOME) "receita" else "despesa"), cell(t.category), cell(t.desc),
                 cell(Money.input(t.value)), cell(if (t.paid) "realizado" else "pendente"),
                 cell(if (t.isCard) "" else s.account(t.accountId)?.name ?: ""),
                 cell(s.card(t.cardId.ifEmpty { t.cardPayment })?.name ?: ""),

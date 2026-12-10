@@ -1,0 +1,1 @@
+Estorno no cartão: lance o valor devolvido na fatura pelo detalhe do cartão ou pela nova despesa. Ele abate a fatura (o que sobrar passa para a seguinte), volta para o limite e abate o gasto da categoria no Resumo, nos limites e nos relatórios, sem mexer no saldo das contas. Na lista aparece com "+" em verde. Backup e CSV preservam o estorno.

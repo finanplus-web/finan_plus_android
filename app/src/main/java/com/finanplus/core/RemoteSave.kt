@@ -69,6 +69,30 @@ object RemoteSave {
     }
 
     /**
+     * Estornos no cartão (ESTORNOS.md): o Finan+ web ainda não aceita valor negativo e descarta esses lançamentos
+     * ao abrir os dados. Sem isto, a gravação pela rede apagaria os estornos do celular e a fatura voltaria a
+     * ficar maior. O celular mantém os estornos como estão (criar, alterar e excluir estorno continua no celular)
+     * e recusa excluir pelo navegador um cartão que tem estorno.
+     */
+    /** O que vai para o navegador: sem os estornos no cartão, que o Finan+ web descartaria ao abrir (contando como "itens recusados"). */
+    fun forWeb(s: AppState): AppState = if (s.txs.none { it.isRefund }) s else s.copy(txs = s.txs.filterNot { it.isRefund })
+
+    fun keepCardRefunds(current: AppState, incoming: AppState): Outcome {
+        val refunds = current.txs.filter { it.isRefund }
+        if (refunds.isEmpty()) return Outcome.Ok(incoming)
+        val cards = incoming.cards.mapTo(HashSet()) { it.id }
+        refunds.firstOrNull { it.cardId !in cards }?.let { t ->
+            val name = current.card(t.cardId)?.name ?: "o cartão"
+            return Outcome.Err(REFUND_TITLE,
+                "$name tem estorno lançado no celular. Exclua o estorno no celular antes de excluir o cartão. Nada foi gravado.")
+        }
+        val byId = refunds.associateBy { it.id }
+        val kept = incoming.txs.map { byId[it.id] ?: it }
+        val present = kept.mapTo(HashSet()) { it.id }
+        return Outcome.Ok(incoming.copy(txs = kept + refunds.filter { it.id !in present }))
+    }
+
+    /**
      * O Finan+ web não conhece as despesas compartilhadas: quando a gravação pela rede vem sem o campo
      * "shared" ([hasField] = false), as do celular continuam como estão (senão seriam apagadas).
      */
@@ -77,4 +101,5 @@ object RemoteSave {
 
     private const val TITLE = "Reserva para meta"
     private const val TRANSFER_TITLE = "Transferência entre contas"
+    private const val REFUND_TITLE = "Estorno no cartão"
 }

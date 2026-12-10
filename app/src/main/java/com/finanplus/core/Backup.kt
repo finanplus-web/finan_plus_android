@@ -152,8 +152,10 @@ object Backup {
         val txs = ArrayList<Tx>()
         for (x in rawTxs) {
             val o = obj(x); val kind = Kind.of(o?.get("kind")); val value = cents(o?.get("value")); val date = parseDate(o?.get("date"))
-            if (o == null || kind == null || value <= 0 || date == null) { d = d.copy(txs = d.txs + 1); continue }
+            if (o == null || kind == null || value == 0L || date == null) { d = d.copy(txs = d.txs + 1); continue }
             val cardId = if (kind == Kind.EXPENSE) cardOf(o["cardId"]) else ""
+            // valor negativo só existe como estorno no cartão (1.14.0, ESTORNOS.md): despesa num cartão que existe, sem parcela
+            if (value < 0 && (cardId.isEmpty() || o["parcel"] != null)) { d = d.copy(txs = d.txs + 1); continue }
             val cardPayment = if (kind == Kind.EXPENSE && cardId.isEmpty()) cardOf(o["cardPayment"]) else ""
             val paid = if (cardId.isNotEmpty()) true else o["paid"] != false
             // reserva para meta (1.7.0): nunca no cartão nem junto com pagamento de fatura; sempre realizada

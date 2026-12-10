@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.0 — Estorno no cartão (10/12/2026)
+
+- **Estorno no cartão** ([#39](https://github.com/finanplus-web/finan_plus_android/issues/39)): novo botão "Lançar estorno neste cartão" no detalhe do cartão e interruptor "Estorno no cartão" na nova despesa (com o cartão em "Pagar com"). O valor devolvido abate a fatura do mês em que aconteceu (o que sobrar passa para a fatura seguinte), volta para o limite e abate o gasto da categoria no Resumo, nos limites, nos relatórios e no assistente. O saldo das contas não muda. Na lista aparece como "Estorno no cartão", com "+" em verde. Backup e CSV preservam o estorno; no acesso pela rede ele continua só no celular. Detalhes em [ESTORNOS.md](ESTORNOS.md).
+
 ## 1.13.0 — Transferência entre contas (11/11/2026)
 
 - **Transferência entre contas:** nova opção "Transferir entre contas" no botão + e em Meu dinheiro › Contas e cartões. O valor sai de uma conta e entra na outra no mesmo dia, sem contar como receita ou despesa (fica fora do Resumo, dos limites, dos relatórios e do assistente). Na lista aparecem os dois lados em cor neutra ("Enviada para…" e "Recebida de…"); editar ou excluir um lado mexe nos dois. Backup, CSV e acesso pela rede preservam a transferência. Detalhes em [TRANSFERENCIAS.md](TRANSFERENCIAS.md).

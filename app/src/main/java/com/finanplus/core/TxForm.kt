@@ -128,7 +128,7 @@ object TxForm {
      * categoria não entra (é o que o app grava quando a descrição fica em branco).
      */
     fun descriptionSuggestions(txs: List<Tx>, kind: Kind, n: Int = 8): List<String> {
-        val used = txs.withIndex().filter { (_, t) -> t.kind == kind && t.isFlow && t.desc.isNotBlank() && t.desc.trim() != t.category.trim() }
+        val used = txs.withIndex().filter { (_, t) -> t.kind == kind && t.isFlow && !t.isRefund && t.desc.isNotBlank() && t.desc.trim() != t.category.trim() }
         val groups = used.groupBy { AssistText.fold(it.value.desc.trim()) }
         return groups.values.map { g ->
             val last = g.maxWith(compareBy<IndexedValue<Tx>> { it.value.date }.thenBy { it.index })

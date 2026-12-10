@@ -10,6 +10,10 @@ This is the native Android version, written in **Kotlin + Jetpack Compose**: dat
 
 The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The detailed feature documents are in Portuguese.
 
+## What's new in 1.14.0
+
+- **Credit card refunds:** record an amount refunded on the card bill (e.g. a defective product) with the "Lançar estorno neste cartão" button in the card details, or the "Estorno no cartão" switch in a new expense. The refund lowers the bill, frees up the limit and lowers the spending of its category, without changing account balances. Details: [ESTORNOS.md](ESTORNOS.md).
+
 ## What's new in 1.13.0
 
 - **Transfer between accounts:** a new "Transferir entre contas" option in the + button and in My money › Accounts and cards. The amount leaves one account and enters the other on the same day, without counting as income or expense (it stays out of the Summary, limits, reports and the assistant). The list shows both sides in a neutral color; editing or deleting one side changes both. Backup, CSV and network access keep the transfer. Details: [TRANSFERENCIAS.md](TRANSFERENCIAS.md).

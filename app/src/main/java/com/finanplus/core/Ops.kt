@@ -34,6 +34,8 @@ data class TxDraft(
     val reps: Int = 1,
     val repsMode: RepsMode = RepsMode.TOTAL,
     val recurring: Boolean = false,
+    /** estorno no cartão (ESTORNOS.md): só despesa no cartão, sem parcelas nem repetição; gravado com valor negativo */
+    val refund: Boolean = false,
 )
 
 /** Data efetiva se realizado; data prevista se pendente. */
@@ -60,6 +62,10 @@ object Ops {
         if (value == null || value <= 0) return err("Informe um valor maior que zero. Ex.: 59,90", "Valor inválido")
         val date = d.date ?: return err("Informe uma data válida.", "Data inválida")
         if (card && s.card(d.cardId) == null) return err("Cadastre um cartão em Meu dinheiro antes de lançar no cartão.", "Sem cartão")
+        if (d.refund && !card) return err("O estorno é um valor devolvido na fatura: escolha o cartão em \"Pagar com\".", "Estorno no cartão")
+        if (d.refund && (d.reps > 1 || d.recurring)) return err("Estorno não tem parcelas nem repetição. Lance cada estorno no dia em que ele apareceu na fatura.", "Estorno no cartão")
+        // estorno: valor negativo na fatura (abate as compras do cartão e o gasto da categoria)
+        val signed = if (d.refund) -value else value
         val accountId = if (s.account(d.accountId) != null) d.accountId else s.accounts[0].id
         val category = d.category.ifBlank { s.cats.of(d.kind)[0] }
         // Descrição é opcional no formulário rápido; usar a categoria como rótulo preserva a legibilidade da lista.
@@ -75,7 +81,7 @@ object Ops {
                 t.copy(desc = desc, value = value, category = category, date = date, accountId = accountId, paid = true)
             } else {
                 val (entryDate, scheduledDate) = transactionDates(t, date, paid, card, today)
-                t.copy(kind = d.kind, desc = desc, value = value, category = category, date = entryDate, paid = paid,
+                t.copy(kind = d.kind, desc = desc, value = signed, category = category, date = entryDate, paid = paid,
                     accountId = accountId, cardId = cardId, scheduledDate = scheduledDate)
             }
             return ok(s.copy(txs = s.txs.map { if (it.id == editId) upd else it }))
@@ -84,7 +90,7 @@ object Ops {
         val n = d.reps.coerceIn(1, 60)
         if (n > 1 && d.recurring) return err("Escolha parcelas ou repetição mensal, não os dois.", "Revise o lançamento")
         val (entryDate, scheduledDate) = transactionDates(null, date, paid, card, today)
-        val base = Tx(Ids.new(), d.kind, value, entryDate, desc, category, paid, accountId, cardId, scheduledDate = scheduledDate)
+        val base = Tx(Ids.new(), d.kind, signed, entryDate, desc, category, paid, accountId, cardId, scheduledDate = scheduledDate)
         val added = if (n > 1) {
             val values = if (d.repsMode == RepsMode.EACH) List(n) { value } else Finance.splitInstallments(value, n)
             if (values.any { it <= 0 }) return err("O valor é pequeno demais para tantas parcelas.", "Valor inválido")

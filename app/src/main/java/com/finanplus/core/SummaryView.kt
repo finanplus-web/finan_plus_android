@@ -73,7 +73,10 @@ object SummaryView {
         if (buys.isEmpty()) return null
         val dues = buys.mapNotNull { t -> s.card(t.cardId)?.let { c -> Finance.invoiceDue(c, Finance.invoiceYm(c, t.date)) } }.distinct().sorted()
         val due = dues.firstOrNull { !it.isBefore(today) } ?: dues.lastOrNull()
-        return CardSpend(buys.totalOf(), due)
+        // estornos no cartão (valor negativo) abatem as compras; só estorno no período = nada gasto no cartão
+        val amount = buys.totalOf()
+        if (amount <= 0) return null
+        return CardSpend(amount, due)
     }
 
     /** Uma linha de "Despesas por categoria". [cards] = nomes dos cartões em que houve compras nessa categoria. */
@@ -95,7 +98,8 @@ object SummaryView {
         // "Cartão de Crédito" e "Limite Especial" antigos aparecem como "Outros" (o dado não muda; REDESIGN-COERENCIA.md)
         val rows = exp.groupBy { TxForm.displayCategory(it.category.trim()).ifBlank { NO_CATEGORY } }.map { (name, g) ->
             CatRow(name, g.totalOf(), g.filter { it.isCard }.mapNotNull { s.card(it.cardId)?.name }.distinct().sorted())
-        }.sortedWith(compareByDescending<CatRow> { it.value }.thenBy { it.name })
+        }.filter { it.value > 0 } // estorno sem compra da categoria no período não vira gasto negativo
+            .sortedWith(compareByDescending<CatRow> { it.value }.thenBy { it.name })
         val total = rows.sumOf { it.value }
         val pct = percents(rows.map { it.value })
         val all = rows.mapIndexed { i, r -> r.copy(percent = pct[i]) }

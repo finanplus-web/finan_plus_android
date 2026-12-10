@@ -168,8 +168,11 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
         ?: TxForm.recentCategories(s.txs, initialKind, TxForm.choices(s.cats.of(initialKind)), 1).firstOrNull() ?: ""
     val initialPaid = tx?.paid ?: Ops.defaultPaid(initialDate, today)
     val initialAccount = tx?.accountId ?: s.accounts[0].id
-    val initialCard = tx?.cardId?.ifEmpty { null } ?: s.cards.firstOrNull()?.id ?: ""
-    val initialUseCard = tx?.isCard == true
+    // aberto por "Lançar estorno neste cartão": já no cartão e marcado como estorno (ESTORNOS.md)
+    val refundCard = sheet.refundCard?.takeIf { tx == null && s.card(it) != null }
+    val initialCard = refundCard ?: tx?.cardId?.ifEmpty { null } ?: s.cards.firstOrNull()?.id ?: ""
+    val initialUseCard = tx?.isCard == true || refundCard != null
+    val initialRefund = tx?.isRefund == true || refundCard != null
     var kind by rememberSaveable { mutableStateOf(initialKind) }
     var amount by rememberSaveable { mutableStateOf(initialAmount) }
     var category by rememberSaveable { mutableStateOf(initialCategory) }
@@ -181,17 +184,18 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
     var useCard by rememberSaveable { mutableStateOf(initialUseCard) }
     var accountId by rememberSaveable { mutableStateOf(initialAccount) }
     var cardId by rememberSaveable { mutableStateOf(initialCard) }
+    var refund by rememberSaveable { mutableStateOf(initialRefund) }
     var reps by rememberSaveable { mutableStateOf(1) }
     var repsMode by rememberSaveable { mutableStateOf(RepsMode.TOTAL) }
     var recurring by rememberSaveable { mutableStateOf(false) }
-    var moreOpen by rememberSaveable(sheet.id) { mutableStateOf(false) }
+    var moreOpen by rememberSaveable(sheet.id) { mutableStateOf(refundCard != null) }
     var drawer by rememberSaveable { mutableStateOf(false) }
     var payPicker by rememberSaveable { mutableStateOf(false) }
     var datePicker by rememberSaveable { mutableStateOf(false) }
     val nav = com.finanplus.ui.LocalNav.current
 
     val dirty = kind != initialKind || amount != initialAmount || category != initialCategory || date != initialDate ||
-        desc != (tx?.desc ?: "") || paid != initialPaid || useCard != initialUseCard || accountId != initialAccount || cardId != initialCard ||
+        desc != (tx?.desc ?: "") || paid != initialPaid || useCard != initialUseCard || accountId != initialAccount || cardId != initialCard || refund != initialRefund ||
         (tx == null && (reps != 1 || repsMode != RepsMode.TOTAL || recurring))
     fun leaveThen(after: () -> Unit) {
         if (dirty) dialogs.confirm("Descartar alterações?", "O que você digitou neste formulário será perdido.", ok = "Descartar", cancel = "Continuar editando", danger = true) { close(); after() }
@@ -203,7 +207,9 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
     val isExpense = kind == Kind.EXPENSE
     val canCard = isExpense && s.cards.isNotEmpty()
     val card = useCard && canCard
-    val toneTarget = if (isExpense) p.red else p.green
+    // estorno só existe no cartão: trocar para conta ou receita desliga sem perder a escolha
+    val isRefund = refund && card
+    val toneTarget = if (isExpense && !isRefund) p.red else p.green
     val tone by animateColorAsState(toneTarget, tween(220), label = "tom do tipo")
     val canSave = AmountInput.isPositive(amount)
     val choices = TxForm.choices(s.cats.of(kind)).let { l ->
@@ -213,17 +219,19 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
 
     val savedExpense = stringResource(R.string.tx_saved_expense)
     val savedIncome = stringResource(R.string.tx_saved_income)
+    val savedRefund = stringResource(R.string.tx_saved_refund)
     val undoLabel = stringResource(R.string.cats_undo)
     fun save() {
         // sem categoria escolhida, salva em "Outros" (ou na primeira do tipo, se não houver "Outros")
         val cats = s.cats.of(kind)
         val cat = category.ifBlank { cats.firstOrNull { it == TxForm.OTHERS } ?: cats[0] }
-        val draft = TxDraft(kind, desc, amount, cat, date, paid, accountId, if (card) cardId else "", reps, repsMode, recurring)
+        val draft = TxDraft(kind, desc, amount, cat, date, paid, accountId, if (card) cardId else "",
+            if (isRefund) 1 else reps, repsMode, recurring && !isRefund, refund = isRefund)
         val before = Repo.state.value
         val err = Repo.commit(Ops.saveTx(before, tx?.id, draft))
         if (err == null) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            val msg = if (isExpense) savedExpense else savedIncome
+            val msg = if (isRefund) savedRefund else if (isExpense) savedExpense else savedIncome
             close()
             // aviso com "Desfazer": volta ao estado de antes de salvar
             uiScope?.launch {
@@ -246,11 +254,11 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
                     contentAlignment = Alignment.Center,
                 ) { AppIcon(Ico.CLOSE, p.text, size = 24.dp) }
                 Text(
-                    stringResource(if (tx != null) R.string.tx_title_edit else if (isExpense) R.string.tx_title_new_expense else R.string.tx_title_new_income),
+                    stringResource(if (tx != null) R.string.tx_title_edit else if (isRefund) R.string.tx_title_new_refund else if (isExpense) R.string.tx_title_new_expense else R.string.tx_title_new_income),
                     Modifier.weight(1f).padding(horizontal = 6.dp).semantics { heading() },
                     style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                if (tx == null && isExpense) Row(
+                if (tx == null && isExpense && !isRefund) Row(
                     Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(p.accent2)
                         .clickable(role = Role.Button) { leaveThen { nav.open(Sheet.BillImport()) } }.padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -340,8 +348,8 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
 
                 // ---- mais opções, recolhido com resumo: forma de pagamento, situação, parcelas e repetição
                 val payName = if (card) s.card(cardId)?.name ?: "" else s.account(accountId)?.name ?: ""
-                val status = when { card -> stringResource(R.string.tx_more_card); paid -> stringResource(if (isExpense) R.string.tx_paid else R.string.tx_received); else -> stringResource(if (isExpense) R.string.tx_to_pay else R.string.tx_to_receive) }
-                val parts = if (reps > 1) "${reps}x" else stringResource(R.string.tx_single)
+                val status = when { isRefund -> stringResource(R.string.tx_refund_short); card -> stringResource(R.string.tx_more_card); paid -> stringResource(if (isExpense) R.string.tx_paid else R.string.tx_received); else -> stringResource(if (isExpense) R.string.tx_to_pay else R.string.tx_to_receive) }
+                val parts = if (reps > 1 && !isRefund) "${reps}x" else stringResource(R.string.tx_single)
                 val rot by androidx.compose.animation.core.animateFloatAsState(if (moreOpen) 180f else 0f, tween(200), label = "mais opções")
                 Glass(Modifier.fillMaxWidth().padding(top = 14.dp), radius = 18.dp, padding = 0.dp) {
                     Row(
@@ -361,6 +369,8 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
                                 label = stringResource(if (isExpense) R.string.tx_pay_with else R.string.tx_receive_in), value = payName, chevron = true,
                                 modifier = Modifier.testTag(TxTags.PAY_ROW),
                             ) { focus.clearFocus(); keyboard?.hide(); payPicker = true }
+                            // estorno no cartão (ESTORNOS.md): valor devolvido na fatura, abate a fatura e o gasto da categoria
+                            if (card) SwitchRow(stringResource(R.string.tx_refund), stringResource(R.string.tx_refund_hint), refund) { refund = it }
                             if (!card) {
                                 FormLabel(stringResource(if (isExpense) R.string.tx_status_expense else R.string.tx_status_income))
                                 SegmentedChoice(
@@ -372,7 +382,7 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
                                 "Data prevista original: ${tx.scheduledDate.br()}. Ela será restaurada se o lançamento voltar a ficar pendente.",
                                 style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 8.dp),
                             )
-                            if (tx == null) {
+                            if (tx == null && !isRefund) {
                                 Stepper(stringResource(R.string.tx_parcels), reps, 1..48, { reps = it }, Modifier.padding(top = 8.dp)) { if (it == 1) "À vista" else "${it}x" }
                                 if (reps > 1) SegmentedChoice(
                                     listOf(RepsMode.TOTAL to stringResource(R.string.tx_reps_total), RepsMode.EACH to stringResource(R.string.tx_reps_each)), repsMode,
@@ -404,7 +414,7 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
                     containerColor = p.accent, contentColor = p.onAccent,
                     disabledContainerColor = p.accent.copy(alpha = 0.38f), disabledContentColor = p.onAccent.copy(alpha = 0.7f),
                 ),
-            ) { Text(stringResource(if (isExpense) R.string.tx_save_expense else R.string.tx_save_income), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium) }
+            ) { Text(stringResource(if (isRefund) R.string.tx_save_refund else if (isExpense) R.string.tx_save_expense else R.string.tx_save_income), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium) }
         }
     }
 

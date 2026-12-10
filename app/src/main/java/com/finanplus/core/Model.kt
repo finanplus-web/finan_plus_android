@@ -42,7 +42,7 @@ data class Tx(
     val category: String,
     val paid: Boolean,
     val accountId: String,
-    /** compra feita no cartão (entra na fatura) */
+    /** compra feita no cartão (entra na fatura). Valor negativo = estorno no cartão (ESTORNOS.md) */
     val cardId: String = "",
     /** pagamento da fatura deste cartão (debita a conta, não é despesa nova) */
     val cardPayment: String = "",
@@ -64,6 +64,8 @@ data class Tx(
     val isCard get() = cardId.isNotEmpty()
     val isGoal get() = goalId.isNotEmpty()
     val isTransfer get() = transferId.isNotEmpty()
+    /** Estorno no cartão: crédito na fatura (valor negativo numa despesa do cartão). Abate a fatura e o gasto da categoria. */
+    val isRefund get() = cardId.isNotEmpty() && kind == Kind.EXPENSE && value < 0
 }
 
 data class Account(val id: String, val name: String, val initial: Cents)

@@ -159,7 +159,7 @@ object Insights {
     /** Mesma descrição + mesmo valor + mesma data, nos últimos 60 dias, sem ser parcela/recorrência. */
     fun duplicates(s: AppState, today: LocalDate, money: MoneyFmt): List<Insight> {
         val since = today.minusDays(DUP_DAYS)
-        return expenses(s).filter { !it.date.isBefore(since) && !isFixed(it) }
+        return expenses(s).filter { !it.date.isBefore(since) && !isFixed(it) && !it.isRefund }
             .groupBy { Triple(it.date, it.value, Text.key(it.desc)) }
             .filter { (k, l) -> k.third.isNotEmpty() && l.size >= 2 }
             .entries.sortedByDescending { it.key.first }.take(3)
@@ -184,7 +184,7 @@ object Insights {
         val cur = today.ym()
         val window = cur.minusMonths(5)
         val out = ArrayList<Monthly>()
-        val groups = expenses(s).filter { it.groupId.isEmpty() && !it.date.ym().isBefore(window) && !it.date.ym().isAfter(cur) }
+        val groups = expenses(s).filter { it.groupId.isEmpty() && !it.isRefund && !it.date.ym().isBefore(window) && !it.date.ym().isAfter(cur) }
             .groupBy { Text.key(Categorizer.clean(it.desc)) }
         for ((key, list) in groups) {
             if (key.isEmpty()) continue
@@ -326,7 +326,7 @@ object Insights {
     fun smallSpends(s: AppState, today: LocalDate, money: MoneyFmt): Insight? {
         val ym = today.ym()
         val month = expenses(s).filter { it.paid && it.date.ym() == ym && !it.date.isAfter(today) }
-        val small = month.filter { it.value <= SMALL_VALUE }
+        val small = month.filter { it.value in 1L..SMALL_VALUE } // estorno (negativo) não é gasto pequeno
         if (small.size < SMALL_MIN_COUNT) return null
         val total = sum(small); val all = sum(month)
         val freq = small.groupBy { Text.key(it.desc) }.filter { it.key.isNotEmpty() && it.value.size >= 2 }

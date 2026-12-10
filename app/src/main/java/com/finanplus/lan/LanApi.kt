@@ -216,7 +216,7 @@ class LanRoutes(
 
     private fun remoteState(): HttpResponse {
         val s = backend.state()
-        val body = linkedMapOf("rev" to versions.of(s), "palette" to backend.theme(), "data" to Json.Raw(Backup.toJson(s)))
+        val body = linkedMapOf("rev" to versions.of(s), "palette" to backend.theme(), "data" to Json.Raw(Backup.toJson(RemoteSave.forWeb(s))))
         return HttpResponse(200, HttpResponse.JSON, Json.stringify(body).toByteArray())
     }
 
@@ -261,6 +261,12 @@ class LanRoutes(
             val next = when (val o = RemoteSave.protectTransfers(s, reserved)) {
                 is Outcome.Err -> return@apply o
                 is Outcome.Ok -> RemoteSave.keepShared(s, o.state, data.containsKey("shared"))
+            }.let { st ->
+                // nem estorno no cartão (valor negativo, ESTORNOS.md): o celular mantém os estornos que tem
+                when (val o = RemoteSave.keepCardRefunds(s, st)) {
+                    is Outcome.Err -> return@apply o
+                    is Outcome.Ok -> o.state
+                }
             }
             s.growthError(next)?.let { Outcome.Err("Limite atingido", "$it Exclua itens antigos antes de criar novos.") }
                 ?: run { newRev = versions.assign(next); Outcome.Ok(next) }

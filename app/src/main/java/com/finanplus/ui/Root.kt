@@ -120,7 +120,8 @@ enum class Tab(val label: String, val icon: com.finanplus.ui.components.Ico) {
 sealed interface Sheet : java.io.Serializable {
     /** [date]: data inicial de um lançamento novo (ex.: o dia escolhido no calendário) */
     data object AddChoice : Sheet
-    data class TxEdit(val kind: Kind, val id: String? = null, val date: LocalDate? = null, val category: String? = null) : Sheet
+    /** [refundCard] = abrir já como estorno neste cartão (ESTORNOS.md) */
+    data class TxEdit(val kind: Kind, val id: String? = null, val date: LocalDate? = null, val category: String? = null, val refundCard: String? = null) : Sheet
     /** [name]/[target]/[monthly]: valores iniciais de uma meta nova (ex.: vindos do simulador) */
     data class GoalEdit(val id: String? = null, val name: String = "", val target: Long = 0, val monthly: Long = 0) : Sheet
     data class AccountEdit(val id: String? = null) : Sheet
@@ -482,6 +483,7 @@ fun TxRow(t: Tx, s: AppState, onToggle: () -> Unit, onOpen: () -> Unit) {
             if (t.kind == Kind.EXPENSE) stringResource(R.string.transfer_row_sent, s.account(l.toId)?.name ?: "Conta")
             else stringResource(R.string.transfer_row_received, s.account(l.fromId)?.name ?: "Conta")
         } ?: stringResource(R.string.transfer_title)
+        t.isRefund -> "Estorno no cartão"
         t.isCard -> "No cartão"
         !t.paid && t.date.isBefore(today) -> if (t.kind == Kind.INCOME) "Vencida · a receber" else "Vencida · a pagar"
         !t.paid -> if (t.kind == Kind.INCOME) "A receber" else "A pagar"
@@ -521,8 +523,9 @@ fun TxRow(t: Tx, s: AppState, onToggle: () -> Unit, onOpen: () -> Unit) {
             }
             // reserva para meta: sai do saldo ("−"), no âmbar das metas; nunca é chamada de despesa;
             // retirada da meta: volta para a conta, então "+" em verde, como uma entrada
-            MoneyText(t.value, prefix = when { t.kind == Kind.EXPENSE -> "− "; else -> "+ " },
-                color = when { t.isTransfer -> p.text; t.isGoal && t.kind == Kind.EXPENSE -> p.goal; t.kind == Kind.EXPENSE -> p.red; else -> p.green },
+            // estorno no cartão: valor que volta na fatura ("+" em verde; o dado é negativo, ESTORNOS.md)
+            MoneyText(kotlin.math.abs(t.value), prefix = when { t.isRefund -> "+ "; t.kind == Kind.EXPENSE -> "− "; else -> "+ " },
+                color = when { t.isTransfer -> p.text; t.isRefund -> p.green; t.isGoal && t.kind == Kind.EXPENSE -> p.goal; t.kind == Kind.EXPENSE -> p.red; else -> p.green },
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.ExtraBold))
         }
         // compra no cartão e pagamento de fatura não alternam pago/pendente (ver Ops.canTogglePaid)

@@ -1,7 +1,8 @@
 # Changelog
 
-## Não lançado
+## 1.14.0 — Estorno no cartão (10/12/2026)
 
+- **Estorno no cartão** ([#39](https://github.com/finanplus-web/finan_plus_android/issues/39)): novo botão "Lançar estorno neste cartão" no detalhe do cartão e interruptor "Estorno no cartão" na nova despesa (com o cartão em "Pagar com"). O valor devolvido abate a fatura do mês em que aconteceu (o que sobrar passa para a fatura seguinte), volta para o limite e abate o gasto da categoria no Resumo, nos limites, nos relatórios e no assistente. O saldo das contas não muda. Na lista aparece como "Estorno no cartão", com "+" em verde. Backup e CSV preservam o estorno; no acesso pela rede ele continua só no celular. Detalhes em [ESTORNOS.md](ESTORNOS.md).
 - **Correção — categoria de despesa que "não salvava":** criar ou renomear uma categoria de despesa com nome de dívida ("Empréstimo", "Financiamento", "Dívida") ou de forma de pagamento ("Cartão", "Cartão de crédito", "Limite especial", "Cheque especial") parecia funcionar, mas a migração de categorias da 1.11.0 (`TxForm.migrate`) apagava o nome logo em seguida, sem aviso. Agora o app recusa esses nomes na hora e explica o motivo: "Use a categoria Dívidas para empréstimos e financiamentos." ou "Cartão e limite especial agora são formas de pagamento. Escolha o cartão em “Pagar com” na hora do lançamento." Categorias de receita não mudam (não passam pela migração). Regra em `Ops.reservedCategoryName`, teste em `CoreTest.reservedExpenseCategoryNamesAreBlockedWithMessage`.
 
 ## 1.13.0 — Transferência entre contas (11/11/2026)

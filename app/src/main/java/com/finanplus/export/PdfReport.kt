@@ -433,6 +433,7 @@ object PdfReport {
             val status = when {
                 t.isGoal -> if (t.kind == Kind.EXPENSE) "Meta" else "Da meta"
                 t.isTransfer -> if (t.kind == Kind.EXPENSE) "Transf. enviada" else "Transf. recebida"
+                t.isRefund -> "Estorno"
                 payment -> "Pag. fatura"
                 t.isCard -> "Cartão"
                 t.paid -> if (t.kind == Kind.INCOME) "Recebido" else "Pago"
@@ -443,8 +444,9 @@ object PdfReport {
             pen.text(t.category, x, base, 8f, MUTED, maxW = cols[2].second - 8); x += cols[2].second
             pen.text(where, x, base, 8f, MUTED, maxW = cols[3].second - 8); x += cols[3].second
             pen.text(status, x, base, 8f, if (!t.paid && !payment) ACCENT else MUTED, maxW = cols[4].second - 6); x += cols[4].second
-            val color = when { payment -> MUTED; t.kind == Kind.INCOME -> GREEN; else -> RED }
-            pen.text((if (t.kind == Kind.INCOME) "+ " else "− ") + money(t.value), x + cols[5].second - 8, base, 8.5f, color, b = !payment, align = Paint.Align.RIGHT)
+            val color = when { payment -> MUTED; t.kind == Kind.INCOME || t.isRefund -> GREEN; else -> RED }
+            // estorno no cartão: valor devolvido na fatura, com "+" (o dado é negativo)
+            pen.text((if (t.kind == Kind.INCOME || t.isRefund) "+ " else "− ") + money(kotlin.math.abs(t.value)), x + cols[5].second - 8, base, 8.5f, color, b = !payment, align = Paint.Align.RIGHT)
             pen.y += 17f
         }
         pen.line(M, pen.y, W - M, pen.y)

@@ -133,6 +133,13 @@
     <string name="tx_save_income">Salvar receita</string>
     <string name="tx_saved_expense">Despesa salva</string>
     <string name="tx_saved_income">Receita salva</string>
+    <string name="tx_saved_refund">Estorno salvo</string>
+    <string name="tx_save_refund">Salvar estorno</string>
+    <string name="tx_title_new_refund">Estorno no cartão</string>
+    <string name="tx_refund">Estorno no cartão</string>
+    <string name="tx_refund_hint">Valor devolvido na fatura (ex.: produto com defeito). Abate a fatura e o gasto da categoria.</string>
+    <string name="tx_refund_short">estorno</string>
+    <string name="refund_new">Lançar estorno neste cartão</string>
     <string name="tx_drawer_search">Buscar categoria</string>
     <string name="tx_drawer_search_clear">Limpar a busca</string>
     <string name="tx_drawer_recent">Usadas recentemente</string>

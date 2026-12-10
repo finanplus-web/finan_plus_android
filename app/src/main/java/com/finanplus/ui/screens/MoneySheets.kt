@@ -92,10 +92,12 @@ internal fun CardDetailSheet(s: AppState, id: String, close: () -> Unit) {
                     Text(t.desc, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("${t.date.br()} · ${com.finanplus.core.TxForm.displayCategory(t.category)}", style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1)
                 }
-                MoneyText(t.value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.End))
+                // estorno: "− R$" em verde, como na fatura do banco
+                MoneyText(t.value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.End), color = if (t.isRefund) p.green else androidx.compose.ui.graphics.Color.Unspecified)
             }
         }
     }
+    Pill(stringResource(R.string.refund_new), Modifier.fillMaxWidth().padding(top = 8.dp), icon = Ico.INCOME) { nav.open(Sheet.TxEdit(com.finanplus.core.Kind.EXPENSE, refundCard = card.id)) }
 
     // histórico: uma linha por fatura (mais recente primeiro)
     if (status.invoices.isNotEmpty()) {

@@ -7,7 +7,6 @@ import android.Manifest
 import android.os.Build
 import androidx.compose.ui.res.stringResource
 import com.finanplus.R
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -17,6 +16,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,7 +68,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
@@ -217,12 +218,9 @@ internal val LocalTxSnackbar = staticCompositionLocalOf { SnackbarHostState() }
 /** Escopo que vive tanto quanto a tela principal: o snackbar de "Despesa salva" sobrevive ao fechar o formulário. */
 internal val LocalUiScope = staticCompositionLocalOf<kotlinx.coroutines.CoroutineScope?> { null }
 
-/** Padding inferior para o conteúdo não ficar sob a navegação e a ação flutuante. */
+/** Respiro no fim de toda lista: o último item sempre pode rolar até ficar acima da barra (e do + no centro dela). */
 @Composable
-fun bottomSpace(): Dp {
-    val hasAddPill = LocalNav.current.tab in setOf(Tab.HOME, Tab.MOVES)
-    return WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + if (hasAddPill) 180.dp else 140.dp
-}
+fun bottomSpace(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 132.dp
 
 @Composable
 fun screenPadding() = PaddingValues(start = 18.dp, end = 18.dp, top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 14.dp, bottom = bottomSpace())
@@ -331,6 +329,18 @@ private fun MainScaffold(s: AppState, dev: DeviceSettings, activity: MainActivit
     }
     // a barra acompanha o gesto na hora: marca a página para onde o pager está indo
     val shownTab = Tab.entries[pager.targetPage]
+    // Barra que recolhe ao rolar a lista para baixo e volta inteira ao rolar para cima (ou ao trocar de aba).
+    // Só olha o movimento vertical: o deslize entre abas (horizontal) não mexe nela.
+    val navCollapsed = remember { mutableStateOf(false) }
+    val collapseOnScroll = remember {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            override fun onPreScroll(available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+                if (available.y < -8f) navCollapsed.value = true else if (available.y > 8f) navCollapsed.value = false
+                return androidx.compose.ui.geometry.Offset.Zero
+            }
+        }
+    }
+    LaunchedEffect(shownTab, nav.sheet) { navCollapsed.value = false }
     CompositionLocalProvider(
         LocalNav provides nav,
         LocalTxSnackbar provides txSnackbarState,
@@ -339,7 +349,7 @@ private fun MainScaffold(s: AppState, dev: DeviceSettings, activity: MainActivit
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             androidx.compose.foundation.pager.HorizontalPager(
-                pager, Modifier.fillMaxSize(), key = { Tab.entries[it].name },
+                pager, Modifier.fillMaxSize().nestedScroll(collapseOnScroll), key = { Tab.entries[it].name },
                 // folha (formulário) aberta: sem troca de aba por gesto por trás dela
                 userScrollEnabled = nav.sheet == null,
             ) { page ->
@@ -356,21 +366,18 @@ private fun MainScaffold(s: AppState, dev: DeviceSettings, activity: MainActivit
             // Faixa atrás da barra de status: o conteúdo rolado não fica sob os ícones do sistema.
             // com o efeito vidro, levemente translúcida: os brilhos do fundo continuam até o topo
             Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(if (Fin.c.glass) Fin.c.bg.copy(alpha = 0.9f) else Fin.c.bg))
-            BottomNav(nav, shownTab, Modifier.align(Alignment.BottomCenter))
-            if (shownTab == Tab.HOME || shownTab == Tab.MOVES) {
-                val listScrolling = if (shownTab == Tab.HOME) homeListState.isScrollInProgress else movesListState.isScrollInProgress
-                val showFab = !listScrolling && !pager.isScrollInProgress && nav.sheet == null
-                // O próprio FAB recebe o alinhamento do Box pai: a animação nunca muda sua posição.
-                AddTransactionFab(
-                    nav, enabled = showFab,
-                    modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding()
-                        .padding(end = 18.dp, bottom = 116.dp),
-                )
-            }
+            // voltar ao topo (barra recolhida): só as listas do Início e de Lançamentos
+            val topList = when (shownTab) { Tab.HOME -> homeListState; Tab.MOVES -> movesListState; else -> null }
+            BottomNav(
+                nav, shownTab, collapsed = navCollapsed.value,
+                onExpand = { navCollapsed.value = false },
+                onTop = topList?.let { l -> { uiScope.launch { l.animateScrollToItem(0) }; navCollapsed.value = false } },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
             SnackbarHost(
                 hostState = txSnackbarState,
-                modifier = Modifier.align(Alignment.BottomStart).navigationBarsPadding()
-                    .padding(start = 12.dp, end = 82.dp, bottom = 116.dp).widthIn(max = 360.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                    .padding(start = 12.dp, end = 12.dp, bottom = 116.dp).widthIn(max = 420.dp),
             )
             SaveErrorBanner(Modifier.align(Alignment.TopCenter)) { reaskProblem++ }
             // Receita e Despesa (novo e editar): tela cheia por cima de tudo (LANCAMENTO-NOVA-TELA.md)
@@ -381,35 +388,110 @@ private fun MainScaffold(s: AppState, dev: DeviceSettings, activity: MainActivit
     }
 }
 
+/**
+ * Barra inferior (NAVEGACAO.md): Início, Lançamentos, o + no centro, Meu dinheiro e Resumo. Ajustes fica na
+ * engrenagem do topo do Início (e deslizando além do Resumo). Tocar no + abre o menu de movimentações; segurar
+ * abre direto uma despesa nova. Ao rolar uma lista para baixo, a barra recolhe numa pílula com a aba atual,
+ * o + e "voltar ao topo"; volta inteira ao rolar para cima, tocar na aba ou trocar de aba.
+ */
 @Composable
-private fun BottomNav(nav: Nav, shown: Tab, modifier: Modifier) {
+private fun BottomNav(nav: Nav, shown: Tab, collapsed: Boolean, onExpand: () -> Unit, onTop: (() -> Unit)?, modifier: Modifier) {
     val p = Fin.c
-    // Fundo opaco atrás da barra e da área de gesto: o conteúdo rolável não aparece por baixo.
+    // Fundo atrás da barra e da área de gesto: o conteúdo rolável não aparece por baixo dela.
     Box(
         modifier.fillMaxWidth()
             // efeito vidro: a faixa some aos poucos em vez de cortar os brilhos do fundo
-            .then(if (p.glass) Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(p.bg.copy(alpha = 0f), p.bg.copy(alpha = 0.92f), p.bg.copy(alpha = 0.92f)))) else Modifier.background(p.bg))
+            .then(
+                if (collapsed) Modifier
+                else if (p.glass) Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(p.bg.copy(alpha = 0f), p.bg.copy(alpha = 0.92f), p.bg.copy(alpha = 0.92f))))
+                else Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(p.bg.copy(alpha = 0f), p.bg, p.bg)))
+            )
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center,
     ) {
-        Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 12.dp).widthIn(max = 536.dp).fillMaxWidth()
-                // sem recorte (clip): sombras e áreas de toque permanecem visíveis.
-                .shadow(16.dp, RoundedCornerShape(28.dp), clip = false)
-                .background(p.surface.compositeOver(p.bg), RoundedCornerShape(28.dp)).glassBorder(p, RoundedCornerShape(28.dp))
-                .padding(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            NavItem(Tab.HOME, nav, shown, Modifier.weight(1f))
-            NavItem(Tab.MOVES, nav, shown, Modifier.weight(1f))
-            NavItem(Tab.ACCOUNTS, nav, shown, Modifier.weight(1f))
-            NavItem(Tab.REPORTS, nav, shown, Modifier.weight(1f))
-            NavItem(Tab.PREFS, nav, shown, Modifier.weight(1f))
+        androidx.compose.animation.AnimatedContent(
+            targetState = collapsed,
+            transitionSpec = {
+                (androidx.compose.animation.fadeIn(tween(180)) + androidx.compose.animation.scaleIn(tween(180), initialScale = 0.92f))
+                    .togetherWith(androidx.compose.animation.fadeOut(tween(120)))
+            },
+            contentAlignment = Alignment.BottomCenter,
+            label = "barra recolhida",
+        ) { small ->
+            if (small) CollapsedNav(nav, shown, onExpand, onTop)
+            else Row(
+                Modifier.padding(start = 12.dp, end = 12.dp, top = 22.dp, bottom = 12.dp).widthIn(max = 536.dp).fillMaxWidth()
+                    // sem recorte (clip): sombras, o + que sobe da barra e as áreas de toque permanecem visíveis.
+                    .shadow(16.dp, RoundedCornerShape(28.dp), clip = false)
+                    .background(p.surface.compositeOver(p.bg), RoundedCornerShape(28.dp)).glassBorder(p, RoundedCornerShape(28.dp))
+                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                NavItem(Tab.HOME, nav, shown, Modifier.weight(1f))
+                NavItem(Tab.MOVES, nav, shown, Modifier.weight(1f))
+                AddButton(nav, Modifier.padding(horizontal = 4.dp).offset(y = (-14).dp), size = 60.dp)
+                NavItem(Tab.ACCOUNTS, nav, shown, Modifier.weight(1f))
+                NavItem(Tab.REPORTS, nav, shown, Modifier.weight(1f))
+            }
         }
     }
 }
 
-/** Botão contextual de lançamento; o seletor abre como folha modal. */
+/** Barra recolhida: a aba atual (toque abre a barra inteira), o + e "voltar ao topo". */
+@Composable
+private fun CollapsedNav(nav: Nav, shown: Tab, onExpand: () -> Unit, onTop: (() -> Unit)?) {
+    val p = Fin.c
+    Row(
+        Modifier.padding(bottom = 14.dp)
+            .shadow(12.dp, RoundedCornerShape(26.dp), clip = false)
+            .background(p.surface.compositeOver(p.bg), RoundedCornerShape(26.dp)).glassBorder(p, RoundedCornerShape(26.dp))
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Mostrar a navegação", onClick = onExpand)
+                .semantics { contentDescription = "${shown.label}: mostrar a navegação" },
+            contentAlignment = Alignment.Center,
+        ) { com.finanplus.ui.components.AppIcon(shown.icon, p.accent, size = 22.dp, filled = true) }
+        AddButton(nav, size = 44.dp)
+        if (onTop != null) Box(
+            Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onTop)
+                .semantics { contentDescription = "Voltar ao topo" },
+            contentAlignment = Alignment.Center,
+        ) { com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.UP, p.muted, size = 22.dp) }
+    }
+}
+
+/** O + da barra: toque abre o menu de movimentações; segurar abre direto uma despesa nova. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun AddButton(nav: Nav, modifier: Modifier = Modifier, size: Dp) {
+    val p = Fin.c
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    Box(
+        modifier.size(size)
+            .shadow(8.dp, CircleShape)
+            .clip(CircleShape)
+            .background(p.accent)
+            .combinedClickable(
+                role = Role.Button,
+                onClickLabel = "Adicionar movimentação",
+                onLongClickLabel = "Nova despesa",
+                onLongClick = {
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                    nav.open(Sheet.TxEdit(Kind.EXPENSE))
+                },
+                onClick = { nav.open(Sheet.AddChoice) },
+            )
+            .semantics { contentDescription = "Adicionar movimentação" },
+        contentAlignment = Alignment.Center,
+    ) {
+        com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.ADD, p.onAccent, size = if (size >= 56.dp) 28.dp else 24.dp)
+    }
+}
+
+/** Uma aba da barra inferior. */
 @Composable
 private fun NavItem(t: Tab, nav: Nav, shown: Tab, modifier: Modifier) {
     val p = Fin.c
@@ -430,34 +512,6 @@ private fun NavItem(t: Tab, nav: Nav, shown: Tab, modifier: Modifier) {
             fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Normal,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun AddTransactionFab(nav: Nav, enabled: Boolean, modifier: Modifier = Modifier) {
-    val p = Fin.c
-    val opacity by animateFloatAsState(
-        targetValue = if (enabled) 1f else 0f,
-        animationSpec = tween(durationMillis = if (enabled) 150 else 100),
-        label = "Visibilidade do botão adicionar",
-    )
-    val action = if (enabled) Modifier
-        .clickable(role = Role.Button, onClickLabel = "Adicionar movimentação") { nav.open(Sheet.AddChoice) }
-        .semantics { contentDescription = "Adicionar movimentação" }
-    else Modifier.clearAndSetSemantics {}
-    // A sombra, o fundo e o ícone são circulares e desaparecem juntos. Não animamos
-    // uma camada retangular com fade, que pode mostrar um quadrado ao aparecer.
-    Box(
-        modifier.size(56.dp)
-            .shadow(8.dp * opacity, CircleShape)
-            .clip(CircleShape)
-            .background(p.accent.copy(alpha = opacity))
-            .then(action),
-        contentAlignment = Alignment.Center,
-    ) {
-        com.finanplus.ui.components.AppIcon(
-            com.finanplus.ui.components.Ico.ADD, p.onAccent.copy(alpha = opacity), size = 26.dp,
         )
     }
 }

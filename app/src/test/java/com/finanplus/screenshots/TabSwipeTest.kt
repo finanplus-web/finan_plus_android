@@ -51,7 +51,8 @@ class TabSwipeTest {
     private fun selectedTab(): String = compose.onAllNodes(
         SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and SemanticsMatcher.expectValue(SemanticsProperties.Selected, true),
     ).fetchSemanticsNodes().mapNotNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.joinToString("") }
-        .single { it in marker.keys }
+        // Ajustes saiu da barra (NAVEGACAO.md): deslizando além do Resumo, nenhuma aba da barra fica marcada
+        .singleOrNull { it in marker.keys } ?: "Ajustes"
 
     private fun assertInSync() {
         compose.waitForIdle()

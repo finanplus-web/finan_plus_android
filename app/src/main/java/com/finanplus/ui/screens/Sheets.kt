@@ -129,7 +129,8 @@ fun SheetHost(s: AppState, sheet: Sheet, onClose: () -> Unit) {
 @Composable
 private fun AddChoiceEditor() {
     val nav = com.finanplus.ui.LocalNav.current
-    Header("Adicionar movimentação", "Escolha o que deseja registrar.")
+    val st = com.finanplus.data.Repo.state.value
+    Header("Adicionar movimentação", "Escolha o que deseja registrar. Dica: segure o + para lançar uma despesa direto.")
     AddChoiceRow("Despesa", "Dinheiro que saiu", com.finanplus.ui.components.Ico.EXPENSE, Fin.c.dangerContainer, Fin.c.red) {
         nav.open(Sheet.TxEdit(Kind.EXPENSE))
     }
@@ -142,6 +143,15 @@ private fun AddChoiceEditor() {
         com.finanplus.ui.components.Ico.TRANSFER, Fin.c.accent2, Fin.c.accent,
     ) {
         nav.open(Sheet.TransferEdit())
+    }
+    // estorno no cartão (ESTORNOS.md): só com cartão cadastrado; abre no primeiro cartão (dá para trocar em "Pagar com")
+    st.cards.firstOrNull()?.let { c ->
+        AddChoiceRow("Estorno no cartão", "Valor devolvido na fatura", com.finanplus.ui.components.Ico.INCOME, Fin.c.cardContainer, Fin.c.card) {
+            nav.open(Sheet.TxEdit(Kind.EXPENSE, refundCard = c.id))
+        }
+    }
+    AddChoiceRow("Ler boleto ou fatura", "PDF, linha digitável ou Pix", com.finanplus.ui.components.Ico.RECEIPT, Fin.c.accent2, Fin.c.accent) {
+        nav.open(Sheet.BillImport())
     }
     AddChoiceRow("Nova recorrência", "Configure uma movimentação que se repete", com.finanplus.ui.components.Ico.REPEAT, Fin.c.accent2, Fin.c.accent) {
         nav.open(Sheet.RecurringEdit())

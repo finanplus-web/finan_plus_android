@@ -1,5 +1,9 @@
 # Changelog
 
+## Não lançado
+
+- **Navegação com o + no centro** ([NAVEGACAO.md](NAVEGACAO.md)): a barra inferior passa a ter Início, Lançamentos, o **+** no centro, Meu dinheiro e Resumo. Ajustes vai para a engrenagem no topo do Início. Tocar no + abre o menu de movimentações (agora com Estorno no cartão e Ler boleto ou fatura); segurar abre direto uma despesa nova. Ao rolar uma lista para baixo, a barra recolhe numa pílula com a aba atual, o + e "voltar ao topo", e volta inteira ao rolar para cima. O + deixa de flutuar por cima da lista, e toda aba tem o mesmo respiro no fim, para o último item nunca ficar atrás da barra.
+
 ## 1.14.0 — Estorno no cartão (10/12/2026)
 
 - **Estorno no cartão** ([#39](https://github.com/finanplus-web/finan_plus_android/issues/39)): novo botão "Lançar estorno neste cartão" no detalhe do cartão e interruptor "Estorno no cartão" na nova despesa (com o cartão em "Pagar com"). O valor devolvido abate a fatura do mês em que aconteceu (o que sobrar passa para a fatura seguinte), volta para o limite e abate o gasto da categoria no Resumo, nos limites, nos relatórios e no assistente. O saldo das contas não muda. Na lista aparece como "Estorno no cartão", com "+" em verde. Backup e CSV preservam o estorno; no acesso pela rede ele continua só no celular. Detalhes em [ESTORNOS.md](ESTORNOS.md).

@@ -137,6 +137,13 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
                     Spacer(Modifier.width(5.dp))
                     Text(if (hide) "Mostrar valores" else "Ocultar valores", color = if (hide) p.green else p.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
+                // Ajustes saiu da barra inferior (NAVEGACAO.md): fica aqui, no topo do Início
+                Box(
+                    Modifier.padding(start = 8.dp).size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(p.accent2)
+                        .clickable(role = Role.Button) { nav.tab = com.finanplus.ui.Tab.PREFS }
+                        .semantics { contentDescription = "Ajustes" },
+                    contentAlignment = Alignment.Center,
+                ) { AppIcon(Ico.SETTINGS, p.accent, size = 20.dp) }
             }
         }
         // saldo atual e previsto num cartão só; a conta do previsto fica no botão "info"

@@ -397,16 +397,11 @@ private fun MainScaffold(s: AppState, dev: DeviceSettings, activity: MainActivit
 @Composable
 private fun BottomNav(nav: Nav, shown: Tab, collapsed: Boolean, onExpand: () -> Unit, onTop: (() -> Unit)?, modifier: Modifier) {
     val p = Fin.c
-    // Fundo atrás da barra e da área de gesto: o conteúdo rolável não aparece por baixo dela.
+    // Sem faixa de fundo atrás da barra: ela flutua sobre o fundo (como na web e na barra recolhida). A faixa
+    // antiga, com o espaço extra para o + subir, aparecia como um retângulo claro acima da barra, que não
+    // acompanhava o degradê do fundo. O respiro no fim das listas (bottomSpace) evita o conteúdo preso atrás dela.
     Box(
-        modifier.fillMaxWidth()
-            // efeito vidro: a faixa some aos poucos em vez de cortar os brilhos do fundo
-            .then(
-                if (collapsed) Modifier
-                else if (p.glass) Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(p.bg.copy(alpha = 0f), p.bg.copy(alpha = 0.92f), p.bg.copy(alpha = 0.92f))))
-                else Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(p.bg.copy(alpha = 0f), p.bg, p.bg)))
-            )
-            .navigationBarsPadding(),
+        modifier.fillMaxWidth().navigationBarsPadding(),
         contentAlignment = Alignment.Center,
     ) {
         androidx.compose.animation.AnimatedContent(

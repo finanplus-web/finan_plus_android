@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -415,8 +414,8 @@ private fun BottomNav(nav: Nav, shown: Tab, collapsed: Boolean, onExpand: () -> 
         ) { small ->
             if (small) CollapsedNav(nav, shown, onExpand, onTop)
             else Row(
-                Modifier.padding(start = 12.dp, end = 12.dp, top = 22.dp, bottom = 12.dp).widthIn(max = 536.dp).fillMaxWidth()
-                    // sem recorte (clip): sombras, o + que sobe da barra e as áreas de toque permanecem visíveis.
+                Modifier.padding(horizontal = 12.dp, vertical = 12.dp).widthIn(max = 536.dp).fillMaxWidth()
+                    // sem recorte (clip): sombras e áreas de toque permanecem visíveis.
                     .shadow(16.dp, RoundedCornerShape(28.dp), clip = false)
                     .background(p.surface.compositeOver(p.bg), RoundedCornerShape(28.dp)).glassBorder(p, RoundedCornerShape(28.dp))
                     .padding(horizontal = 6.dp, vertical = 8.dp),
@@ -424,7 +423,8 @@ private fun BottomNav(nav: Nav, shown: Tab, collapsed: Boolean, onExpand: () -> 
             ) {
                 NavItem(Tab.HOME, nav, shown, Modifier.weight(1f))
                 NavItem(Tab.MOVES, nav, shown, Modifier.weight(1f))
-                AddButton(nav, Modifier.padding(horizontal = 4.dp).offset(y = (-14).dp), size = 60.dp)
+                // o + fica centralizado na barra, na mesma linha das abas
+                AddButton(nav, Modifier.padding(horizontal = 4.dp), size = 56.dp)
                 NavItem(Tab.ACCOUNTS, nav, shown, Modifier.weight(1f))
                 NavItem(Tab.REPORTS, nav, shown, Modifier.weight(1f))
             }

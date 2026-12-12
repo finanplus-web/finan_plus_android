@@ -513,18 +513,15 @@ private fun Collapsible(title: String, summary: String, first: Boolean = false, 
 private fun AboutText() {
     val p = Fin.c
     val paras = listOf(
-        "Finan+ é um aplicativo para gerenciamento financeiro pessoal, desenvolvido com foco em simplicidade, privacidade, leveza e funcionamento offline.",
-        "O aplicativo permite organizar receitas, despesas, contas, cartões, categorias, limites mensais, metas e lançamentos recorrentes, além de acompanhar saldos e relatórios financeiros.",
-        "Esta versão é nativa para Android, construída com Kotlin e Jetpack Compose. Os dados ficam no aparelho, criptografados com AES-256 e chave no Android Keystore, sem conta, cadastro ou servidor externo. O acesso pela rede é opcional, fica desligado até você ligar e funciona só na sua rede local.",
-        "Inclui widget de saldo na tela inicial, avisos de vencimento, desbloqueio por PIN ou biometria e backup em JSON compatível com o Finan+ web.",
-        "O assistente (sugestão de categoria, resumo do mês, dicas de economia e perguntas rápidas) funciona inteiro no aparelho, sem internet e sem modelo de IA externo: são regras e um classificador simples, com código aberto e explicação em cada resposta.",
-        "A interface combina conceitos do Material 3 com elementos visuais inspirados em Liquid Glass, com os temas Claro, Gruvbox, OLED Cinza, Gruvbox OLED, Tokyo Night e Nord, ou o do sistema.",
+        "Finan+ organiza suas finanças pessoais de forma simples e leve: receitas, despesas, contas, cartões, metas, limites e lançamentos recorrentes, com saldos e relatórios.",
+        "Funciona sem internet, sem conta e sem cadastro. Os dados ficam só no aparelho, criptografados (AES-256, com chave no Android Keystore). O acesso pela rede é opcional e funciona apenas na sua rede local.",
+        "O assistente também roda no aparelho, com regras simples e código aberto, sem IA externa.",
     )
     paras.forEach { Text(it, color = p.muted, modifier = Modifier.padding(bottom = 12.dp)) }
-    Text("Privacidade em primeiro lugar: seus dados financeiros permanecem no seu dispositivo.", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 14.dp))
+    Text("Seus dados financeiros ficam no seu celular.", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 14.dp))
     Text("Desenvolvimento", style = MaterialTheme.typography.titleMedium)
     Text(
-        "Finan+ é um projeto independente desenvolvido de forma colaborativa com auxílio de inteligência artificial. A concepção, as decisões de produto, os testes e o direcionamento da experiência são realizados por Juscelino Be, autor e idealizador do projeto, enquanto a inteligência artificial auxilia na implementação, revisão e evolução do código.",
+        "Projeto independente de Juscelino Be, que concebe, decide e testa o app. A inteligência artificial ajuda a escrever e revisar o código.",
         color = p.muted, modifier = Modifier.padding(vertical = 8.dp),
     )
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.accent2).padding(17.dp)) {

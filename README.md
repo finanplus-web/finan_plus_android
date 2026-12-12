@@ -6,6 +6,10 @@ Esta é a versão nativa para Android, em **Kotlin + Jetpack Compose**: dados cr
 
 **English:** [README.en.md](README.en.md)
 
+## Novidades da versão 1.15.0
+
+- **Navegação com o + no centro:** a barra inferior agora tem Início, Lançamentos, o **+** no centro, Meu dinheiro e Resumo. Ajustes fica na engrenagem no topo do Início. Tocar no + abre o menu de movimentações (com Estorno no cartão e Ler boleto ou fatura); segurar abre direto uma despesa nova. Ao rolar uma lista para baixo, a barra recolhe e volta ao rolar para cima. Detalhes em [NAVEGACAO.md](NAVEGACAO.md).
+
 ## Novidades da versão 1.14.0
 
 - **Estorno no cartão:** lance o valor devolvido na fatura (ex.: produto com defeito) pelo botão "Lançar estorno neste cartão" no detalhe do cartão, ou pelo interruptor "Estorno no cartão" na nova despesa. O estorno abate a fatura, volta para o limite e abate o gasto da categoria, sem mexer no saldo das contas. Detalhes em [ESTORNOS.md](ESTORNOS.md).

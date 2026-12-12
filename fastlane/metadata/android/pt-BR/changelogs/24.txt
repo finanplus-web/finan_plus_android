@@ -1,0 +1,1 @@
+Navegação nova: a barra tem Início, Lançamentos, o + no centro, Meu dinheiro e Resumo. Ajustes fica na engrenagem no topo do Início. Tocar no + abre o menu de movimentações, agora com Estorno no cartão e Ler boleto ou fatura; segurar abre direto uma despesa nova. Ao rolar uma lista para baixo a barra recolhe, e volta ao rolar para cima.

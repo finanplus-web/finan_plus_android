@@ -1,5 +1,9 @@
 # Changelog
 
+## Não lançado
+
+- **Apoiar o Finan+** ([DOACAO.md](DOACAO.md)): em *Ajustes › Aplicativo › Sobre*, uma seção discreta para doar por Pix, de qualquer valor, com **Copiar Pix copia e cola** e **Copiar chave Pix**. O código é montado no próprio app, sem internet, com chave aleatória. Sem lembretes nem pedidos em outras telas.
+
 ## 1.17.0 — Avisos de vencimento sob medida (12/12/2026)
 
 - **Sobre mais curto:** o texto de *Ajustes › Aplicativo › Sobre* foi enxugado para o essencial (o que o app faz, privacidade e quem desenvolve). Saíram a lista de temas, detalhes técnicos e recursos que já têm tela própria em Ajustes.

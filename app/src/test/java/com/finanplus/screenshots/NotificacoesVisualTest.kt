@@ -54,8 +54,9 @@ class NotificacoesVisualTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNode(hasContentDescription("Ajustes")).performClick()
             compose.waitForIdle()
-            assertTrue("resumo do item", has("Avisos: seg, qua, sex · 3 dias antes"))
             compose.onNode(hasScrollToNodeAction() and androidx.compose.ui.test.hasAnyDescendant(hasText("Aparência"))).performScrollToNode(hasText("Notificações e widget"))
+            compose.waitForIdle()
+            assertTrue("resumo do item", has("Avisos: seg, qua, sex · 3 dias antes"))
             compose.onNode(hasText("Notificações e widget")).performClick()
             compose.waitForIdle()
             assertTrue(has("Contas atrasadas") && has("Faturas do cartão") && has("3 dias antes") && has("Nos outros dias, avisar o que vence hoje"))

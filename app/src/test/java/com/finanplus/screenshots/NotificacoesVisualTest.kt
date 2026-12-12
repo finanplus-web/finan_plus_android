@@ -10,7 +10,9 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.finanplus.MainActivity
@@ -54,10 +56,10 @@ class NotificacoesVisualTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNode(hasContentDescription("Ajustes")).performClick()
             compose.waitForIdle()
-            compose.onNode(hasScrollToNodeAction() and androidx.compose.ui.test.hasAnyDescendant(hasText("Aparência"))).performScrollToNode(hasText("Notificações e widget"))
+            compose.onAllNodes(hasScrollToNodeAction() and androidx.compose.ui.test.hasAnyDescendant(hasText("Aparência"))).onLast().performScrollToNode(hasText("Notificações e widget"))
             compose.waitForIdle()
             assertTrue("resumo do item", has("Avisos: seg, qua, sex · 3 dias antes"))
-            compose.onNode(hasText("Notificações e widget")).performClick()
+            compose.onNode(hasText("Notificações e widget") and androidx.compose.ui.test.hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
             compose.waitForIdle()
             assertTrue(has("Contas atrasadas") && has("Faturas do cartão") && has("3 dias antes") && has("Nos outros dias, avisar o que vence hoje"))
             captureScreenRoboImage(File(dir, "ajustes-notificacoes.png").path)

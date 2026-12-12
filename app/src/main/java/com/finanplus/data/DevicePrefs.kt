@@ -45,6 +45,10 @@ data class DeviceSettings(
     /** Meu dinheiro: seções Contas e Cartões abertas (padrão: as duas abertas; ver MEU-DINHEIRO.md) */
     val moneyAccountsOpen: Boolean = true,
     val moneyCardsOpen: Boolean = true,
+    /** busca de atualizações no GitHub (ATUALIZACOES.md): opcional, DESLIGADA por padrão */
+    val updateCheck: Boolean = false,
+    /** o lembrete do Início ("dá para ativar a busca de atualizações") já foi dispensado ou atendido */
+    val updateReminderDismissed: Boolean = false,
 ) {
     val hasPin get() = pinHash.isNotEmpty()
     /** O app pede desbloqueio se houver PIN, digital, ou os dois. */
@@ -72,6 +76,8 @@ class DevicePrefs private constructor(context: Context) {
         glass = sp.getBoolean("glass", false),
         moneyAccountsOpen = sp.getBoolean("moneyAccountsOpen", true),
         moneyCardsOpen = sp.getBoolean("moneyCardsOpen", true),
+        updateCheck = sp.getBoolean("updateCheck", false),
+        updateReminderDismissed = sp.getBoolean("updateReminderDismissed", false),
     )
 
     fun update(f: (DeviceSettings) -> DeviceSettings) {
@@ -84,6 +90,7 @@ class DevicePrefs private constructor(context: Context) {
             putBoolean("accumulateBalance", n.accumulateBalance)
             putBoolean("glass", n.glass)
             putBoolean("moneyAccountsOpen", n.moneyAccountsOpen); putBoolean("moneyCardsOpen", n.moneyCardsOpen)
+            putBoolean("updateCheck", n.updateCheck); putBoolean("updateReminderDismissed", n.updateReminderDismissed)
             // guarda só as últimas 200 dicas dispensadas (os ids incluem o mês, então as antigas deixam de importar)
             putStringSet("dismissedTips", HashSet(n.dismissedTips.toList().takeLast(200)))
         }
@@ -104,6 +111,21 @@ class DevicePrefs private constructor(context: Context) {
     var categoriesMigrated: Boolean
         get() = sp.getBoolean("categoriesMigrated", false)
         set(v) = sp.edit(commit = true) { putBoolean("categoriesMigrated", v) }
+
+    /** Última busca de atualizações que respondeu (ms); a automática roda no máximo uma vez por dia. */
+    var lastUpdateCheck: Long
+        get() = sp.getLong("lastUpdateCheck", 0L)
+        set(v) = sp.edit { putLong("lastUpdateCheck", v) }
+
+    /** Versão nova que o usuário dispensou no Início ("Agora não"): não aparece de novo até sair outra. */
+    var dismissedUpdate: String
+        get() = sp.getString("dismissedUpdate", "") ?: ""
+        set(v) = sp.edit { putString("dismissedUpdate", v) }
+
+    /** Última versão nova encontrada (para o aviso continuar no Início entre aberturas, sem buscar de novo). */
+    var knownUpdate: String
+        get() = sp.getString("knownUpdate", "") ?: ""
+        set(v) = sp.edit { putString("knownUpdate", v) }
 
     /** Marca o que já foi notificado hoje, para não repetir a mesma notificação. */
     var lastNotified: String

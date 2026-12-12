@@ -1,5 +1,9 @@
 # Changelog
 
+## Não lançado
+
+- **Busca de atualizações no GitHub** ([ATUALIZACOES.md](ATUALIZACOES.md)): nova opção em *Ajustes › Aplicativo › Atualizações*, **desligada por padrão**. Ligada, o app consulta uma vez por dia, ao abrir, a última versão publicada no GitHub e avisa no Início quando houver uma nova, com **Baixar** (abre o APK no navegador), **Novidades** e **Agora não**. Também dá para **Verificar agora**. Nada é baixado nem instalado sozinho, e nenhum dado do usuário é enviado. Uma única vez, o Início lembra que dá para ligar a busca (não aparece para quem instalou pelo F-Droid ou por outra loja que já atualiza o app).
+
 ## 1.15.0 — Navegação com o + no centro (11/12/2026)
 
 - **Navegação com o + no centro** ([NAVEGACAO.md](NAVEGACAO.md)): a barra inferior passa a ter Início, Lançamentos, o **+** no centro, Meu dinheiro e Resumo. Ajustes vai para a engrenagem no topo do Início. Tocar no + abre o menu de movimentações (agora com Estorno no cartão e Ler boleto ou fatura); segurar abre direto uma despesa nova. Ao rolar uma lista para baixo, a barra recolhe numa pílula com a aba atual, o + e "voltar ao topo", e volta inteira ao rolar para cima. O + deixa de flutuar por cima da lista, e toda aba tem o mesmo respiro no fim, para o último item nunca ficar atrás da barra.

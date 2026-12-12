@@ -97,6 +97,7 @@ class MeuDinheiroVisualTest {
     private fun start() {
         prefs.askedNotifications = true
         prefs.welcomeSeen = true
+        prefs.update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         prefs.categoriesMigrated = false
     }
     private fun openCard(title: String) { compose.onNode(hasText(title) and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }

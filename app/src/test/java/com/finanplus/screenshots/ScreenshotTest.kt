@@ -65,6 +65,7 @@ class ScreenshotTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         DevicePrefs.get(app).askedNotifications = true
         DevicePrefs.get(app).welcomeSeen = true
+        DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         Repo.showForScreenshots(DemoData.state().copy(theme = ThemeId.LIGHT))
         ActivityScenario.launch(MainActivity::class.java).use {
             tab("Lançamentos")
@@ -90,6 +91,7 @@ class ScreenshotTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         DevicePrefs.get(app).askedNotifications = true
         DevicePrefs.get(app).welcomeSeen = true
+        DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         Repo.showForScreenshots(AppState(theme = ThemeId.LIGHT))
         ActivityScenario.launch(MainActivity::class.java).use {
             tab("Meu dinheiro")
@@ -143,6 +145,7 @@ class ScreenshotTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         DevicePrefs.get(app).askedNotifications = true // sem o pedido de permissão de notificação na primeira abertura
         DevicePrefs.get(app).welcomeSeen = true
+        DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         val demo = DemoData.state()
         Repo.showForScreenshots(demo.copy(theme = ThemeId.LIGHT))
         ActivityScenario.launch(MainActivity::class.java).use {

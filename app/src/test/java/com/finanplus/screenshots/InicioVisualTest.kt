@@ -95,6 +95,7 @@ class InicioVisualTest {
     fun inicioNosTemasEscurosComESemVidro() {
         DevicePrefs.get(app).askedNotifications = true
         DevicePrefs.get(app).welcomeSeen = true
+        DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         val s = state()
         for ((theme, name) in listOf(ThemeId.GRUVBOX to "gruvbox", ThemeId.GRUVBOX_OLED to "gruvbox-oled")) for (glass in listOf(false, true)) {
             DevicePrefs.get(app).update { it.copy(glass = glass) }
@@ -121,6 +122,7 @@ class InicioVisualTest {
     fun ocultarValoresTambemNoAssistente() {
         DevicePrefs.get(app).askedNotifications = true
         DevicePrefs.get(app).welcomeSeen = true
+        DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         DevicePrefs.get(app).update { it.copy(glass = true) }
         Repo.showForScreenshots(state().copy(theme = ThemeId.GRUVBOX, privacy = true))
         ActivityScenario.launch(MainActivity::class.java).use {
@@ -136,6 +138,7 @@ class InicioVisualTest {
     fun folhaDoPrevisto() {
         DevicePrefs.get(app).askedNotifications = true
         DevicePrefs.get(app).welcomeSeen = true
+        DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         DevicePrefs.get(app).update { it.copy(glass = false) }
         Repo.showForScreenshots(state().copy(theme = ThemeId.GRUVBOX))
         ActivityScenario.launch(MainActivity::class.java).use {
@@ -151,6 +154,7 @@ class InicioVisualTest {
     fun iconesPorTipoEmLancamentos() {
         DevicePrefs.get(app).askedNotifications = true
         DevicePrefs.get(app).welcomeSeen = true
+        DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         DevicePrefs.get(app).update { it.copy(glass = false) }
         Repo.showForScreenshots(state().copy(theme = ThemeId.GRUVBOX_OLED))
         ActivityScenario.launch(MainActivity::class.java).use {

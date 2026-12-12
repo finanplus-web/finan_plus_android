@@ -237,6 +237,8 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
         }
         // assistente logo abaixo: um aviso principal que cruza as informações (pode ser desligado em Ajustes)
         item { HomeAssistantCard(s) }
+        // versão nova no GitHub, ou (uma vez) o lembrete de que dá para ligar a busca (ATUALIZACOES.md)
+        item { HomeUpdateCards() }
         item {
             Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.home_upcoming), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).semantics { heading() })

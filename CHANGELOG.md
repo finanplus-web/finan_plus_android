@@ -1,5 +1,9 @@
 # Changelog
 
+## Não lançado
+
+- **Fundo sem pontinhos:** a grade pontilhada do fundo saiu, em todos os temas. Os brilhos suaves do fundo continuam iguais.
+
 ## 1.16.0 — Recursos opcionais e busca de atualizações (12/12/2026)
 
 - **Recursos opcionais** ([RECURSOS.md](RECURSOS.md)): em *Ajustes › Personalização › Recursos do app*, dá para ocultar o que não usa: Metas, Limites, Recorrências, Dívidas, Cartões de crédito, Despesas compartilhadas, Assistente, Calendário, Simulador e Acesso pela rede. Ocultar só tira da tela: nada é apagado e as contas continuam iguais. Ocultar um recurso com dados pede confirmação e explica o que continua valendo. O card do Assistente ganhou "Ocultar do app" (com Desfazer), e o fim de Meu dinheiro tem o atalho "Escolher o que aparece no app". A escolha vai no backup.

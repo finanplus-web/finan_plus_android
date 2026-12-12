@@ -251,6 +251,8 @@ fun FinanRoot(activity: MainActivity) {
         // Bloqueou: fecha qualquer diálogo aberto. Um AlertDialog é uma janela própria e ficaria utilizável por cima
         // da tela de bloqueio (ex.: "Definir PIN" deixado aberto permitia trocar o PIN sem saber o atual).
         LaunchedEffect(showLock) { if (showLock) dialogs.close() }
+        // busca de atualizações no GitHub (ATUALIZACOES.md): só se o usuário ligou, no máximo uma vez por dia
+        LaunchedEffect(dev.updateCheck) { if (dev.updateCheck) com.finanplus.data.Updates.checkIfDue(activity) }
         // PDF recebido por "Compartilhar → Finan+": abre a leitura da fatura só depois do desbloqueio
         val shared by com.finanplus.ui.screens.SharedBill.pending.collectAsStateWithLifecycle()
         LaunchedEffect(shared, showLock) {

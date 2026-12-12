@@ -378,7 +378,10 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
         } }
 
         item { SettingsGroup("Aplicativo") {
-            Collapsible("Sobre", first = true, summary = "Conheça o Finan+ · versão ${BuildConfig.VERSION_NAME}") {
+            Collapsible("Atualizações", first = true, summary = if (dev.updateCheck) "Busca no GitHub ligada" else "Busca no GitHub desligada") {
+                UpdateSettings()
+            }
+            Collapsible("Sobre", summary = "Conheça o Finan+ · versão ${BuildConfig.VERSION_NAME}") {
                 Pill("Ver apresentação", Modifier.fillMaxWidth().padding(bottom = 8.dp), icon = com.finanplus.ui.components.Ico.ASSIST) { Welcome.reopen.value = true }
                 AboutText()
             }
@@ -444,6 +447,7 @@ private fun Collapsible(title: String, summary: String, first: Boolean = false, 
         "Acesso pela rede" -> com.finanplus.ui.components.Ico.WIFI
         "Dados e backup" -> com.finanplus.ui.components.Ico.DATABASE
         FEATURES_PAGE -> com.finanplus.ui.components.Ico.TUNE
+        "Atualizações" -> com.finanplus.ui.components.Ico.DOWN
         else -> com.finanplus.ui.components.Ico.INFO
     }
     when (page.value) {

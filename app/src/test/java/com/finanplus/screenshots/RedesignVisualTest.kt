@@ -93,6 +93,7 @@ class RedesignVisualTest {
     fun telasDoRedesign() {
         prefs.askedNotifications = true
         prefs.welcomeSeen = true
+        prefs.update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         for ((theme, name, glass) in listOf(Triple(ThemeId.GRUVBOX, "gruvbox", false), Triple(ThemeId.GRUVBOX_OLED, "gruvbox-oled-vidro", true))) {
             prefs.update { it.copy(glass = glass, accumulateBalance = true) }
             Repo.showForScreenshots(estado().copy(theme = theme))
@@ -130,6 +131,7 @@ class RedesignVisualTest {
     fun eSeEconomizarComPlanoQueNaoFecha() {
         prefs.askedNotifications = true
         prefs.welcomeSeen = true
+        prefs.update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         Repo.showForScreenshots(estado().copy(theme = ThemeId.GRUVBOX))
         ActivityScenario.launch(MainActivity::class.java).use {
             tab("Meu dinheiro")

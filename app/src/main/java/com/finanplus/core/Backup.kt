@@ -176,6 +176,7 @@ object Backup {
                 recurringId = safeId(o["recurringId"]), groupId = safeId(o["groupId"]),
                 parcelN = if (okParcel) pN else 0, parcelTotal = if (okParcel) pTotal else 0,
                 scheduledDate = scheduledDate, goalId = goalId, transferId = transferId,
+                note = Tx.cleanNote(o["note"]),
             ))
         }
 
@@ -267,6 +268,7 @@ object Backup {
                 if (t.scheduledDate != null) put("scheduledDate", t.scheduledDate.toString())
                 if (t.goalId.isNotEmpty()) put("goalId", t.goalId)
                 if (t.transferId.isNotEmpty()) put("transferId", t.transferId)
+                if (t.note.isNotEmpty()) put("note", t.note)
             }
         }
         m["goals"] = s.goals.map { linkedMapOf("id" to it.id, "name" to it.name, "target" to Money.toReaisJson(it.target), "saved" to Money.toReaisJson(it.saved), "deadline" to (it.deadline?.toString() ?: ""), "monthly" to Money.toReaisJson(it.monthly)) }

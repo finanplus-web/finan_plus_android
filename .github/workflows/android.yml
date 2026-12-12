@@ -36,6 +36,18 @@ jobs:
         with:
           persist-credentials: false
 
+      # Acesso pela rede: o APK leva uma cópia do Finan+ web (assets/lan/pwa). Só avisa (não falha) quando
+      # o web publicado já está numa versão mais nova; para atualizar, ver ACESSO-PELA-REDE.md (tools/sync-pwa.sh).
+      - name: Cópia do Finan+ web em dia?
+        continue-on-error: true
+        run: |
+          embutida=$(grep -o 'APP_VERSION = "[0-9.]*"' app/src/main/assets/lan/pwa/js/app.bundle.js | head -1 | grep -o '[0-9.]*[0-9]')
+          web=$(curl -fsSL --max-time 20 https://raw.githubusercontent.com/finanplus-web/finan_plus/main/js/ctx.js | grep -o "APP_VERSION = '[0-9.]*'" | grep -o '[0-9.]*[0-9]') || { echo "Não deu para consultar o Finan+ web agora."; exit 0; }
+          echo "Finan+ web embutido: $embutida · publicado: $web"
+          if [ "$embutida" != "$web" ]; then
+            echo "::warning title=Finan+ web desatualizado no APK::A cópia do Acesso pela rede é a $embutida, e o Finan+ web publicado é a $web. Rode tools/sync-pwa.sh (ACESSO-PELA-REDE.md)."
+          fi
+
       - name: Conferir o Gradle Wrapper
         uses: gradle/actions/wrapper-validation@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
 

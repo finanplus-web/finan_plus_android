@@ -51,8 +51,9 @@ jobs:
       - name: Testes, APK de teste e APK de release (sem assinatura, como no F-Droid)
         run: |
           set -o pipefail
+          # tenta de novo se a falha for só no download de dependências (ex.: 429 do Maven Central)
           # erros de compilação e de teste também como avisos da execução (visíveis sem abrir o log)
-          ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleRelease 2>&1 | tee gradle.log || {
+          tools/gradle-retry.sh testDebugUnitTest assembleDebug assembleRelease || {
             grep -E "^e: |What went wrong|> .*FAILED|Could not resolve|Exception|Error:|Error at|expected:" gradle.log | head -30 | while IFS= read -r l; do echo "::error::$l"; done
             exit 1; }
 
@@ -148,7 +149,7 @@ jobs:
         run: |
           export FINAN_KEYSTORE_FILE="$RUNNER_TEMP/finan-plus.jks"
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$FINAN_KEYSTORE_FILE"
-          ./gradlew --no-daemon assembleRelease
+          tools/gradle-retry.sh assembleRelease
           rm -f "$FINAN_KEYSTORE_FILE"
           cp app/build/outputs/apk/release/app-release.apk "finan-plus_${V}.apk"
           # o runner tem várias versões do build-tools: usa só a mais nova (o glob direto passava todas como argumentos)

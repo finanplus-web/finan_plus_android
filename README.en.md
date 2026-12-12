@@ -10,6 +10,11 @@ This is the native Android version, written in **Kotlin + Jetpack Compose**: dat
 
 The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The detailed feature documents are in Portuguese.
 
+## What's new in 1.16.0
+
+- **Optional features:** in *Ajustes › Personalização › Recursos do app*, hide what you don't use (goals, limits, recurring entries, debts, cards, shared expenses, assistant, calendar, simulator and network access). Hiding only removes it from the screen: nothing is deleted and the numbers stay the same. Details: [RECURSOS.md](RECURSOS.md).
+- **Update check on GitHub:** an option in *Ajustes › Aplicativo › Atualizações*, off by default. When on, the app checks once a day for a new version and shows a notice on Início. Nothing is downloaded or installed on its own, and no data is sent. Details: [ATUALIZACOES.md](ATUALIZACOES.md).
+
 ## What's new in 1.15.0
 
 - **Navigation with the + in the center:** the bottom bar now has Início, Lançamentos, the **+** in the center, Meu dinheiro and Resumo. Settings (Ajustes) moved to the gear at the top of Início. Tap the + for the add menu (now with card refund and bill reading); hold it to start a new expense right away. Scrolling a list down collapses the bar; scrolling up brings it back. Details: [NAVEGACAO.md](NAVEGACAO.md).

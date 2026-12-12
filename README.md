@@ -6,6 +6,11 @@ Esta é a versão nativa para Android, em **Kotlin + Jetpack Compose**: dados cr
 
 **English:** [README.en.md](README.en.md)
 
+## Novidades da versão 1.16.0
+
+- **Recursos opcionais:** em *Ajustes › Personalização › Recursos do app*, oculte o que não usa (Metas, Limites, Recorrências, Dívidas, Cartões, Despesas compartilhadas, Assistente, Calendário, Simulador e Acesso pela rede). Ocultar só tira da tela: nada é apagado e as contas continuam iguais. Detalhes em [RECURSOS.md](RECURSOS.md).
+- **Busca de atualizações no GitHub:** opção em *Ajustes › Aplicativo › Atualizações*, desligada por padrão. Ligada, o app verifica uma vez por dia se há versão nova e avisa no Início. Nada é baixado nem instalado sozinho, e nenhum dado é enviado. Detalhes em [ATUALIZACOES.md](ATUALIZACOES.md).
+
 ## Novidades da versão 1.15.0
 
 - **Navegação com o + no centro:** a barra inferior agora tem Início, Lançamentos, o **+** no centro, Meu dinheiro e Resumo. Ajustes fica na engrenagem no topo do Início. Tocar no + abre o menu de movimentações (com Estorno no cartão e Ler boleto ou fatura); segurar abre direto uma despesa nova. Ao rolar uma lista para baixo, a barra recolhe e volta ao rolar para cima. Detalhes em [NAVEGACAO.md](NAVEGACAO.md).

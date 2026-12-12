@@ -1,5 +1,9 @@
 # Changelog
 
+## Não lançado
+
+- **Atalhos no ícone do app** ([ATALHOS.md](ATALHOS.md)): segurar o ícone do Finan+ na tela inicial ou na gaveta de apps mostra **Nova despesa**, **Nova receita**, **Transferência entre contas** e **Ler boleto ou fatura**. Cada atalho abre a tela direto; com PIN ou digital ligados, o app pede o desbloqueio antes. Os atalhos também podem ser arrastados para a tela inicial como ícones próprios (no launcher que permitir).
+
 ## 1.16.0 — Recursos opcionais e busca de atualizações (12/12/2026)
 
 - **Recursos opcionais** ([RECURSOS.md](RECURSOS.md)): em *Ajustes › Personalização › Recursos do app*, dá para ocultar o que não usa: Metas, Limites, Recorrências, Dívidas, Cartões de crédito, Despesas compartilhadas, Assistente, Calendário, Simulador e Acesso pela rede. Ocultar só tira da tela: nada é apagado e as contas continuam iguais. Ocultar um recurso com dados pede confirmação e explica o que continua valendo. O card do Assistente ganhou "Ocultar do app" (com Desfazer), e o fim de Meu dinheiro tem o atalho "Escolher o que aparece no app". A escolha vai no backup.

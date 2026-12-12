@@ -259,6 +259,12 @@ fun FinanRoot(activity: MainActivity) {
             val p = shared
             if (p != null && !showLock) { nav.open(p); com.finanplus.ui.screens.SharedBill.pending.value = null }
         }
+        // atalho do ícone do app (ATALHOS.md): abre a tela pedida só depois do desbloqueio e fora das boas-vindas
+        val shortcut by com.finanplus.ui.screens.AppShortcuts.pending.collectAsStateWithLifecycle()
+        LaunchedEffect(shortcut, showLock, showWelcome) {
+            val p = shortcut
+            if (p != null && !showLock && !showWelcome) { nav.open(p); com.finanplus.ui.screens.AppShortcuts.pending.value = null }
+        }
         CompositionLocalProvider(LocalDialogs provides dialogs, LocalPrivacy provides s.privacy) {
             AppBackground {
                 // Bloqueado: o conteúdo do app nem é composto (nada acessível por trás).

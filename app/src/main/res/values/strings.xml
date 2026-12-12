@@ -2,6 +2,15 @@
 <resources>
     <string name="app_name">Finan+</string>
     <string name="widget_name">Saldo Finan+</string>
+    <!-- Atalhos ao segurar o ícone do app (ATALHOS.md): o curto aparece no menu; o longo, quando cabe -->
+    <string name="shortcut_expense_short">Despesa</string>
+    <string name="shortcut_expense_long">Nova despesa</string>
+    <string name="shortcut_income_short">Receita</string>
+    <string name="shortcut_income_long">Nova receita</string>
+    <string name="shortcut_transfer_short">Transferir</string>
+    <string name="shortcut_transfer_long">Transferência entre contas</string>
+    <string name="shortcut_bill_short">Ler boleto</string>
+    <string name="shortcut_bill_long">Ler boleto ou fatura</string>
     <string name="widget_description">Saldo atual, previsto no fim do mês e próximo vencimento</string>
 
     <!-- Lançamentos: reservas para meta no total do dia (o valor já vem formatado, ex.: "R$ 100,00") -->

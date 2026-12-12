@@ -1,0 +1,20 @@
+// Finan+ — Copyright (C) 2026 Juscelino Be
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Só no CI (usado por tools/gradle-retry.sh; o F-Droid e quem compila em casa não usam este arquivo).
+// O Maven Central (repo.maven.apache.org) às vezes recusa os downloads do GitHub Actions com "429 Too Many
+// Requests" e a compilação falha, como aconteceu na tag v1.18.0. Aqui o espelho oficial do Maven Central
+// mantido pelo Google vem PRIMEIRO; o que não estiver nele (404, ex.: pacotes do Google) segue para os
+// repositórios de sempre, na ordem do settings.gradle.kts. Os arquivos são os mesmos do Maven Central.
+def MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+settingsEvaluated { settings ->
+    [settings.pluginManagement.repositories, settings.dependencyResolutionManagement.repositories].each { repos ->
+        def mirror = repos.maven {
+            name = 'MavenCentralEspelhoGoogle'
+            url = MIRROR
+        }
+        repos.remove(mirror)
+        repos.addFirst(mirror)
+    }
+}

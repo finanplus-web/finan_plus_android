@@ -16,6 +16,8 @@ espera=${ESPERA:-60}
 
 # O Gradle já repete cada download algumas vezes; aqui com mais paciência (só no CI).
 opts=(-Dorg.gradle.internal.repository.max.retries=5 -Dorg.gradle.internal.repository.initial.backoff=2000)
+# Espelho do Maven Central antes do repo.maven.apache.org, que às vezes recusa o CI com 429 (ver o arquivo).
+opts+=(--init-script "$(dirname "$0")/ci-maven-mirror.gradle")
 
 for ((i = 1; i <= tentativas; i++)); do
   if ./gradlew --no-daemon "${opts[@]}" "$@" 2>&1 | tee gradle.log; then

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Atalhos ao segurar o ícone do Finan+ (ATALHOS.md). Cada um abre a MainActivity com uma ação própria;
+     a tela pedida só abre depois do desbloqueio (PIN/digital), como o "Compartilhar → Finan+". -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="nova_despesa"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_expense"
+        android:shortcutShortLabel="@string/shortcut_expense_short"
+        android:shortcutLongLabel="@string/shortcut_expense_long">
+        <intent
+            android:action="com.finanplus.action.NOVA_DESPESA"
+            android:targetPackage="com.finanplus"
+            android:targetClass="com.finanplus.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="nova_receita"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_income"
+        android:shortcutShortLabel="@string/shortcut_income_short"
+        android:shortcutLongLabel="@string/shortcut_income_long">
+        <intent
+            android:action="com.finanplus.action.NOVA_RECEITA"
+            android:targetPackage="com.finanplus"
+            android:targetClass="com.finanplus.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="transferencia"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_transfer"
+        android:shortcutShortLabel="@string/shortcut_transfer_short"
+        android:shortcutLongLabel="@string/shortcut_transfer_long">
+        <intent
+            android:action="com.finanplus.action.TRANSFERENCIA"
+            android:targetPackage="com.finanplus"
+            android:targetClass="com.finanplus.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="ler_boleto"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_bill"
+        android:shortcutShortLabel="@string/shortcut_bill_short"
+        android:shortcutLongLabel="@string/shortcut_bill_long">
+        <intent
+            android:action="com.finanplus.action.LER_BOLETO"
+            android:targetPackage="com.finanplus"
+            android:targetClass="com.finanplus.MainActivity" />
+    </shortcut>
+</shortcuts>

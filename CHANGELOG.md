@@ -5,6 +5,9 @@
 - **Sobre mais curto:** o texto de *Ajustes › Aplicativo › Sobre* foi enxugado para o essencial (o que o app faz, privacidade e quem desenvolve). Saíram a lista de temas, detalhes técnicos e recursos que já têm tela própria em Ajustes.
 - **Fundo sem pontinhos:** a grade pontilhada do fundo saiu, em todos os temas. Os brilhos suaves do fundo continuam iguais.
 - **Escolher os avisos de vencimento** ([NOTIFICACOES.md](NOTIFICACOES.md)): em *Ajustes › Notificações e widget*, dá para escolher o que avisar (contas a pagar, atrasadas, valores a receber, faturas do cartão), com quanta antecedência (no dia, ou de 1 a 7 dias antes) e em quais dias da semana. Fora dos dias escolhidos, o app ainda avisa o que vence no próprio dia (dá para desligar). O padrão continua igual ao aviso de antes.
+## Não lançado
+
+- **Atalhos no ícone do app** ([ATALHOS.md](ATALHOS.md)): segurar o ícone do Finan+ na tela inicial ou na gaveta de apps mostra **Nova despesa**, **Nova receita**, **Transferência entre contas** e **Ler boleto ou fatura**. Cada atalho abre a tela direto; com PIN ou digital ligados, o app pede o desbloqueio antes. Os atalhos também podem ser arrastados para a tela inicial como ícones próprios (no launcher que permitir).
 
 ## 1.16.0 — Recursos opcionais e busca de atualizações (12/12/2026)
 

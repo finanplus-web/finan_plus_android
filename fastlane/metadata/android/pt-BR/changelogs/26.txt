@@ -1,0 +1,1 @@
+Avisos de vencimento sob medida: em Ajustes › Notificações e widget, escolha o que avisar, com quanta antecedência (no dia ou de 1 a 7 dias antes) e em quais dias da semana. Fora desses dias, o app ainda avisa o que vence no dia. Fundo sem a grade de pontinhos e texto do Sobre mais curto.

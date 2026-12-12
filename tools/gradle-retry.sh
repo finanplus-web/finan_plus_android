@@ -21,7 +21,7 @@ for ((i = 1; i <= tentativas; i++)); do
   if ./gradlew --no-daemon "${opts[@]}" "$@" 2>&1 | tee gradle.log; then
     exit 0
   fi
-  if ! grep -qE "status code (429|5[0-9][0-9])|Could not (GET|HEAD|download)|Read timed out|Connection reset" gradle.log; then
+  if ! grep -qE "status code (429|5[0-9][0-9])|Could not (GET|HEAD|download)|Failed to fetch maven artifact|Read timed out|Connection reset" gradle.log; then
     exit 1   # erro de verdade (compilação, teste, lint): não adianta repetir
   fi
   if ((i < tentativas)); then

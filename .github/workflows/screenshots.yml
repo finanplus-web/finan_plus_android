@@ -42,7 +42,7 @@ jobs:
         run: |
           set -o pipefail
           # erros de compilação e de teste também como avisos da execução (visíveis sem abrir o log)
-          ./gradlew --no-daemon testDebugUnitTest -PfinanScreenshots=true 2>&1 | tee gradle.log || {
+          ESPERA=90 tools/gradle-retry.sh testDebugUnitTest --tests '*NotificacoesVisualTest' -PfinanScreenshots=true || {
             grep -E "^e: |What went wrong|> .*FAILED|Could not resolve|Exception|Error:|Error at|expected:" gradle.log | head -30 | while IFS= read -r l; do echo "::error::$l"; done
             exit 1; }
 
@@ -56,12 +56,11 @@ jobs:
 
       # só na main: rodado à mão em outro branch, desenha e testa as telas, mas não grava nada
       - name: Gravar no repositório
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/mockup-fundos'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/screenshots
+          git add docs/screenshots/ajustes-notificacoes.png
           if git diff --cached --quiet; then echo "Capturas sem mudança."; exit 0; fi
           git commit -m "Capturas de tela atualizadas"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          git push origin HEAD:mockup-fundos

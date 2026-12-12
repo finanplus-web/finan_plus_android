@@ -58,7 +58,7 @@ class NotificacoesVisualTest {
             compose.waitForIdle()
             compose.onAllNodes(hasScrollToNodeAction() and androidx.compose.ui.test.hasAnyDescendant(hasText("Aparência"))).onLast().performScrollToNode(hasText("Notificações e widget"))
             compose.waitForIdle()
-            assertTrue("resumo do item", has("Avisos: seg, qua, sex · 3 dias antes"))
+            assertTrue("resumo do item (desligado: ${has("Avisos de vencimento desligados")}; textos: ${compose.onAllNodes(hasText("Avisos", substring = true)).fetchSemanticsNodes().map { it.config }})", has("Avisos: seg, qua, sex · 3 dias antes"))
             compose.onNode(hasText("Notificações e widget") and androidx.compose.ui.test.hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
             compose.waitForIdle()
             assertTrue(has("Contas atrasadas") && has("Faturas do cartão") && has("3 dias antes") && has("Nos outros dias, avisar o que vence hoje"))

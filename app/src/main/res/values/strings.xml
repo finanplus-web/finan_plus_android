@@ -136,6 +136,9 @@
     <string name="tx_today">Hoje</string>
     <string name="tx_description_hint">Descrição (opcional)</string>
     <string name="tx_description_suggestions">Descrições mais usadas</string>
+    <string name="tx_note_label">Anotações (opcional)</string>
+    <string name="tx_note_placeholder">Ex.: troca combinada com a loja até 20/12</string>
+    <string name="tx_note_count">%1$d de %2$d caracteres</string>
     <string name="tx_more">Mais opções</string>
     <string name="tx_less">Menos opções</string>
     <string name="tx_save_expense">Salvar despesa</string>

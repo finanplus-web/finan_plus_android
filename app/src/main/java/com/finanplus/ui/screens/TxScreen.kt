@@ -85,6 +85,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -106,6 +107,7 @@ import com.finanplus.core.AppState
 import com.finanplus.core.Kind
 import com.finanplus.core.Ops
 import com.finanplus.core.RepsMode
+import com.finanplus.core.Tx
 import com.finanplus.core.TxDraft
 import com.finanplus.core.TxForm
 import com.finanplus.data.Repo
@@ -178,6 +180,7 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
     var category by rememberSaveable { mutableStateOf(initialCategory) }
     var date by rememberSaveable { mutableStateOf<LocalDate?>(initialDate) }
     var desc by rememberSaveable { mutableStateOf(tx?.desc ?: "") }
+    var note by rememberSaveable { mutableStateOf(tx?.note ?: "") }
     var paid by rememberSaveable { mutableStateOf(initialPaid) }
     // Se a pessoa escolher a situação, mudar a data não a sobrescreve.
     var paidTouched by rememberSaveable { mutableStateOf(false) }
@@ -195,7 +198,7 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
     val nav = com.finanplus.ui.LocalNav.current
 
     val dirty = kind != initialKind || amount != initialAmount || category != initialCategory || date != initialDate ||
-        desc != (tx?.desc ?: "") || paid != initialPaid || useCard != initialUseCard || accountId != initialAccount || cardId != initialCard || refund != initialRefund ||
+        desc != (tx?.desc ?: "") || note != (tx?.note ?: "") || paid != initialPaid || useCard != initialUseCard || accountId != initialAccount || cardId != initialCard || refund != initialRefund ||
         (tx == null && (reps != 1 || repsMode != RepsMode.TOTAL || recurring))
     fun leaveThen(after: () -> Unit) {
         if (dirty) dialogs.confirm("Descartar alterações?", "O que você digitou neste formulário será perdido.", ok = "Descartar", cancel = "Continuar editando", danger = true) { close(); after() }
@@ -227,7 +230,7 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
         val cats = s.cats.of(kind)
         val cat = category.ifBlank { cats.firstOrNull { it == TxForm.OTHERS } ?: cats[0] }
         val draft = TxDraft(kind, desc, amount, cat, date, paid, accountId, if (card) cardId else "",
-            if (isRefund) 1 else reps, repsMode, recurring && !isRefund, refund = isRefund)
+            if (isRefund) 1 else reps, repsMode, recurring && !isRefund, refund = isRefund, note = note)
         val before = Repo.state.value
         val err = Repo.commit(Ops.saveTx(before, tx?.id, draft))
         if (err == null) {
@@ -346,6 +349,28 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
                 }
                 // Assistente: sugere categoria com base na descrição (como antes)
                 CategoryHint(s, kind, desc, category, enabled = tx == null || desc != tx.desc) { category = it }
+
+                // ---- anotações (opcional): texto livre, várias linhas, fora de qualquer cálculo (ANOTACOES.md)
+                FormLabel(stringResource(R.string.tx_note_label))
+                val noteHint = stringResource(R.string.tx_note_placeholder)
+                val noteLen = note.codePointCount(0, note.length)
+                TextField(
+                    note, { v -> note = if (v.codePointCount(0, v.length) <= Tx.NOTE_MAX) v else v.substring(0, v.offsetByCodePoints(0, Tx.NOTE_MAX)) },
+                    Modifier.fillMaxWidth().semantics { contentDescription = noteHint },
+                    placeholder = { Text(noteHint) }, minLines = 2, maxLines = 8, shape = RoundedCornerShape(16.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = p.surface, unfocusedContainerColor = p.surface,
+                        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                        focusedTextColor = p.text, unfocusedTextColor = p.text, cursorColor = p.accent,
+                        focusedPlaceholderColor = p.muted, unfocusedPlaceholderColor = p.muted,
+                    ),
+                )
+                // contador só perto do limite, como no web
+                if (noteLen >= Tx.NOTE_MAX * 8 / 10) Text(
+                    stringResource(R.string.tx_note_count, noteLen, Tx.NOTE_MAX),
+                    Modifier.padding(start = 4.dp, top = 4.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodySmall, color = p.muted,
+                )
 
                 // ---- mais opções, recolhido com resumo: forma de pagamento, situação, parcelas e repetição
                 val payName = if (card) s.card(cardId)?.name ?: "" else s.account(accountId)?.name ?: ""

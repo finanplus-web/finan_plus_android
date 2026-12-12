@@ -1,16 +1,12 @@
 # Changelog
 
-## Não lançado
-
-- **Anotações nos lançamentos** ([ANOTACOES.md](ANOTACOES.md)): a tela de despesa e receita ganhou o campo **Anotações (opcional)**, para observações de várias linhas além da descrição, como no Finan+ web. A primeira linha aparece na lista, a busca procura nas anotações e o CSV ganhou a coluna `anotacoes`. Na 1.18.0 o app só guardava as anotações vindas do web; agora dá para ver e editar no celular.
-
-## 1.18.0 — Atalhos no ícone, atualização sem travar e doação por Pix (12/12/2026)
+## 1.18.0 — Anotações, atalhos no ícone, atualização sem travar e doação por Pix (12/12/2026)
 
 - **Atalhos no ícone do app** ([ATALHOS.md](ATALHOS.md)): segurar o ícone do Finan+ na tela inicial ou na gaveta de apps mostra **Nova despesa**, **Nova receita**, **Transferência entre contas** e **Ler boleto ou fatura**. Cada atalho abre a tela direto; com PIN ou digital ligados, o app pede o desbloqueio antes. Os atalhos também podem ser arrastados para a tela inicial como ícones próprios (no launcher que permitir).
 - **Baixar a atualização sem travar** ([ATUALIZACOES.md](ATUALIZACOES.md)): o botão **Baixar** do aviso de versão nova agora usa o gerenciador de downloads do Android, com o progresso nas notificações. Quando termina, tocar na notificação abre o instalador. Antes, o download abria no navegador, e alguns (como o Brave) ficavam parados em "Fazendo o download…" mesmo com o arquivo completo.
 - **Apoiar o Finan+** ([DOACAO.md](DOACAO.md)): em *Ajustes › Aplicativo › Sobre*, uma seção discreta para doar por Pix, de qualquer valor, com **Copiar Pix copia e cola** e **Copiar chave Pix**. O código é montado no próprio app, sem internet, com chave aleatória. Sem lembretes nem pedidos em outras telas.
 - **Acesso pela rede com o Finan+ web 1.8.0** ([ACESSO-PELA-REDE.md](ACESSO-PELA-REDE.md)): a página que o celular abre no navegador de outro aparelho estava na versão 1.5.0 do web. Agora é a 1.8.0, com estorno no cartão, anotações nos lançamentos, a barra com o + no centro, recursos opcionais e doação por Pix. O GitHub Actions passa a avisar quando essa cópia ficar mais velha que o web publicado.
-- **Anotações preservadas:** as anotações dos lançamentos, criadas no Finan+ web, agora passam pelo app sem se perder: no backup, na restauração e no Acesso pela rede. Antes, o app descartava esse campo. Elas ainda não aparecem nas telas do celular.
+- **Anotações nos lançamentos** ([ANOTACOES.md](ANOTACOES.md)): a tela de despesa e receita ganhou o campo **Anotações (opcional)**, para observações de várias linhas além da descrição, como no Finan+ web. A primeira linha aparece na lista, a busca procura nas anotações, o CSV ganhou a coluna `anotacoes`, e o backup e o Acesso pela rede levam o campo `note`, o mesmo do web (antes o app descartava as anotações criadas lá).
 
 ## 1.17.0 — Avisos de vencimento sob medida (12/12/2026)
 

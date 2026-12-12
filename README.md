@@ -8,10 +8,11 @@ Esta é a versão nativa para Android, em **Kotlin + Jetpack Compose**: dados cr
 
 ## Novidades da versão 1.18.0
 
+- **Anotações nos lançamentos:** campo *Anotações (opcional)* na tela de despesa e receita, para observações de várias linhas. A primeira linha aparece na lista, e a busca e o CSV incluem as anotações. Funciona junto com o Finan+ web. Detalhes em [ANOTACOES.md](ANOTACOES.md).
 - **Atalhos no ícone:** segure o ícone do Finan+ para abrir direto *Nova despesa*, *Nova receita*, *Transferência entre contas* ou *Ler boleto ou fatura*. Detalhes em [ATALHOS.md](ATALHOS.md).
 - **Atualização sem travar:** o botão *Baixar* do aviso de versão nova usa o gerenciador de downloads do Android, com o progresso nas notificações. Ao terminar, toque na notificação para instalar.
 - **Apoiar o Finan+:** em *Ajustes › Aplicativo › Sobre*, uma seção discreta para doar por Pix, de qualquer valor. Detalhes em [DOACAO.md](DOACAO.md).
-- **Acesso pela rede atualizado:** o navegador recebe o Finan+ web 1.8.0, e as anotações dos lançamentos criadas no web não se perdem mais ao passar pelo celular.
+- **Acesso pela rede atualizado:** o navegador recebe o Finan+ web 1.8.0.
 
 ## Novidades da versão 1.17.0
 

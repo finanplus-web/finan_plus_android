@@ -10,6 +10,11 @@ This is the native Android version, written in **Kotlin + Jetpack Compose**: dat
 
 The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The detailed feature documents are in Portuguese.
 
+## What's new in 1.17.0
+
+- **Due-date alerts your way:** in *Ajustes › Notificações e widget*, choose what to be alerted about (bills, overdue bills, income, card bills), how early (on the day, or 1 to 7 days before) and on which days of the week. On other days, the app still alerts about anything due that same day. Details: [NOTIFICACOES.md](NOTIFICACOES.md).
+- **Cleaner look:** the dotted grid is gone from the background, and the *Sobre* (About) text is shorter.
+
 ## What's new in 1.16.0
 
 - **Optional features:** in *Ajustes › Personalização › Recursos do app*, hide what you don't use (goals, limits, recurring entries, debts, cards, shared expenses, assistant, calendar, simulator and network access). Hiding only removes it from the screen: nothing is deleted and the numbers stay the same. Details: [RECURSOS.md](RECURSOS.md).

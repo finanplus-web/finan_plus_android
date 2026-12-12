@@ -6,6 +6,11 @@ Esta é a versão nativa para Android, em **Kotlin + Jetpack Compose**: dados cr
 
 **English:** [README.en.md](README.en.md)
 
+## Novidades da versão 1.17.0
+
+- **Avisos de vencimento sob medida:** em *Ajustes › Notificações e widget*, escolha o que avisar (contas a pagar, atrasadas, valores a receber, faturas do cartão), com quanta antecedência (no dia, ou de 1 a 7 dias antes) e em quais dias da semana. Fora desses dias, o app ainda avisa o que vence no próprio dia. Detalhes em [NOTIFICACOES.md](NOTIFICACOES.md).
+- **Visual mais limpo:** o fundo perdeu a grade de pontinhos e o texto de *Sobre* ficou mais curto.
+
 ## Novidades da versão 1.16.0
 
 - **Recursos opcionais:** em *Ajustes › Personalização › Recursos do app*, oculte o que não usa (Metas, Limites, Recorrências, Dívidas, Cartões, Despesas compartilhadas, Assistente, Calendário, Simulador e Acesso pela rede). Ocultar só tira da tela: nada é apagado e as contas continuam iguais. Detalhes em [RECURSOS.md](RECURSOS.md).

@@ -1,0 +1,1 @@
+Due-date alerts your way: in Settings › Notifications and widget, choose what to be alerted about, how early (on the day or 1 to 7 days before) and on which days of the week. On other days, the app still alerts about anything due that day. The dotted background grid is gone and the About text is shorter.

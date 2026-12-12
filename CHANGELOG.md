@@ -1,5 +1,9 @@
 # Changelog
 
+## Não lançado
+
+- **Baixar a atualização sem travar** ([ATUALIZACOES.md](ATUALIZACOES.md)): o botão **Baixar** do aviso de versão nova agora usa o gerenciador de downloads do Android, com o progresso nas notificações. Quando termina, tocar na notificação abre o instalador. Antes, o download abria no navegador, e alguns (como o Brave) ficavam parados em "Fazendo o download…" mesmo com o arquivo completo.
+
 ## 1.17.0 — Avisos de vencimento sob medida (12/12/2026)
 
 - **Sobre mais curto:** o texto de *Ajustes › Aplicativo › Sobre* foi enxugado para o essencial (o que o app faz, privacidade e quem desenvolve). Saíram a lista de temas, detalhes técnicos e recursos que já têm tela própria em Ajustes.

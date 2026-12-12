@@ -183,7 +183,7 @@ class FinanceTest {
         assertTrue(csv.contains("\"'=HYPERLINK(\"\"x\"\")\""))
         assertTrue(csv.contains("\"Ca;sa \"\"1\"\"\""))
         assertTrue(csv.contains("\"10,50\""))
-        assertTrue(csv.endsWith("\"Nu\""))
+        assertTrue(csv.endsWith("\"Nu\";\"\""))  // cartão e anotação vazia
     }
 }
 

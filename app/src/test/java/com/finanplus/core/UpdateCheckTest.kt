@@ -84,4 +84,12 @@ class UpdateCheckTest {
         assertFalse(UpdateCheck.shouldRemind(false, false, "org.fdroid.fdroid"))
         assertFalse(UpdateCheck.shouldRemind(false, false, "com.android.vending"))
     }
+
+    /** Nome do APK baixado: só versões válidas, nunca um caminho (ex.: "../x"). */
+    @Test fun nomeDoApkBaixado() {
+        assertEquals("finan-plus_1.17.0.apk", UpdateCheck.apkFileName("1.17.0"))
+        assertNull(UpdateCheck.apkFileName("../1.17.0"))
+        assertNull(UpdateCheck.apkFileName("1.17.0/x"))
+        assertNull(UpdateCheck.apkFileName(""))
+    }
 }

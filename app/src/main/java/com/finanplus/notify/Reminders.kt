@@ -22,7 +22,6 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.finanplus.MainActivity
 import com.finanplus.R
-import com.finanplus.core.Finance
 import com.finanplus.core.Money
 import com.finanplus.core.ReminderType
 import com.finanplus.data.DevicePrefs
@@ -70,7 +69,7 @@ object Reminders {
         val prefs = DevicePrefs.get(ctx)
         if (!prefs.value.notifications || !canNotify(ctx)) return
         val s = Repo.state.value
-        val items = Finance.reminders(s, today)
+        val items = com.finanplus.core.NotifyRules.select(s, today, prefs.value.notify)
         if (items.isEmpty()) return
         val key = today.toString() + ":" + items.joinToString(",") { it.refId + it.date }
         if (prefs.lastNotified == key) return

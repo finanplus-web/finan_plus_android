@@ -1,5 +1,9 @@
 # Changelog
 
+## Não lançado
+
+- **Recursos opcionais** ([RECURSOS.md](RECURSOS.md)): em *Ajustes › Personalização › Recursos do app*, dá para ocultar o que não usa: Metas, Limites, Recorrências, Dívidas, Cartões de crédito, Despesas compartilhadas, Assistente, Calendário, Simulador e Acesso pela rede. Ocultar só tira da tela: nada é apagado e as contas continuam iguais. Ocultar um recurso com dados pede confirmação e explica o que continua valendo. O card do Assistente ganhou "Ocultar do app" (com Desfazer), e o fim de Meu dinheiro tem o atalho "Escolher o que aparece no app". A escolha vai no backup.
+
 ## 1.15.0 — Navegação com o + no centro (11/12/2026)
 
 - **Navegação com o + no centro** ([NAVEGACAO.md](NAVEGACAO.md)): a barra inferior passa a ter Início, Lançamentos, o **+** no centro, Meu dinheiro e Resumo. Ajustes vai para a engrenagem no topo do Início. Tocar no + abre o menu de movimentações (agora com Estorno no cartão e Ler boleto ou fatura); segurar abre direto uma despesa nova. Ao rolar uma lista para baixo, a barra recolhe numa pílula com a aba atual, o + e "voltar ao topo", e volta inteira ao rolar para cima. O + deixa de flutuar por cima da lista, e toda aba tem o mesmo respiro no fim, para o último item nunca ficar atrás da barra.

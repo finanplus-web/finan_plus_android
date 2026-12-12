@@ -109,7 +109,9 @@ fun MovesScreen(s: AppState, listState: LazyListState = rememberLazyListState())
     }
     // lista agrupada por dia (a ordem do mapa segue a lista: mais recentes primeiro)
     val groups = androidx.compose.runtime.remember(list) { list.groupBy { it.date } }
-    val calendar = nav.movesView == com.finanplus.ui.MovesView.CALENDAR
+    // Calendário oculto (RECURSOS.md): só a lista, sem o seletor
+    val calendarOn = com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.CALENDAR)
+    val calendar = calendarOn && nav.movesView == com.finanplus.ui.MovesView.CALENDAR
     // busca recolhível: o texto fica nos filtros (vale ao trocar de mês); aberta, "Voltar" só recolhe o campo
     var searchOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     androidx.activity.compose.BackHandler(enabled = searchOpen && !calendar) { searchOpen = false }
@@ -131,7 +133,7 @@ fun MovesScreen(s: AppState, listState: LazyListState = rememberLazyListState())
                 )
                 // busca só na lista (o calendário mostra o mês inteiro)
                 if (!calendar) SearchToggle(searchOpen, active = f.query.isNotEmpty()) { searchOpen = !searchOpen }
-                MovesViewSwitch(nav)
+                if (calendarOn) MovesViewSwitch(nav)
             }
         }
         if (!calendar) item(key = "moves-search") {

@@ -166,7 +166,7 @@ fun ReportsScreen(s: AppState) {
                         MiniBox("A pagar", pend.toPay, p.red, Modifier.weight(1f))
                     }
                 } else Text("Os relatórios mostram o que já foi pago ou recebido. Troque o período ou marque lançamentos como pagos.", style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 2.dp))
-                Row(
+                if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.CALENDAR)) Row(
                     Modifier.padding(top = 6.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) {
                         nav.movesView = MovesView.CALENDAR
                         nav.calMonth = (f.from ?: today).ym()

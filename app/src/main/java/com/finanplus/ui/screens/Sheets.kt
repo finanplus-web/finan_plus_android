@@ -145,7 +145,7 @@ private fun AddChoiceEditor() {
         nav.open(Sheet.TransferEdit())
     }
     // estorno no cartão (ESTORNOS.md): só com cartão cadastrado; abre no primeiro cartão (dá para trocar em "Pagar com")
-    st.cards.firstOrNull()?.let { c ->
+    st.cards.firstOrNull()?.takeIf { com.finanplus.core.Features.visible(st, com.finanplus.core.Feature.CARDS) }?.let { c ->
         AddChoiceRow("Estorno no cartão", "Valor devolvido na fatura", com.finanplus.ui.components.Ico.INCOME, Fin.c.cardContainer, Fin.c.card) {
             nav.open(Sheet.TxEdit(Kind.EXPENSE, refundCard = c.id))
         }
@@ -153,10 +153,10 @@ private fun AddChoiceEditor() {
     AddChoiceRow("Ler boleto ou fatura", "PDF, linha digitável ou Pix", com.finanplus.ui.components.Ico.RECEIPT, Fin.c.accent2, Fin.c.accent) {
         nav.open(Sheet.BillImport())
     }
-    AddChoiceRow("Nova recorrência", "Configure uma movimentação que se repete", com.finanplus.ui.components.Ico.REPEAT, Fin.c.accent2, Fin.c.accent) {
+    if (com.finanplus.core.Features.visible(st, com.finanplus.core.Feature.RECURRING)) AddChoiceRow("Nova recorrência", "Configure uma movimentação que se repete", com.finanplus.ui.components.Ico.REPEAT, Fin.c.accent2, Fin.c.accent) {
         nav.open(Sheet.RecurringEdit())
     }
-    AddChoiceRow("Despesa compartilhada", "Divida com outras pessoas e veja quem já pagou", com.finanplus.ui.components.Ico.GROUP, Fin.c.accent2, Fin.c.accent) {
+    if (com.finanplus.core.Features.visible(st, com.finanplus.core.Feature.SHARED)) AddChoiceRow("Despesa compartilhada", "Divida com outras pessoas e veja quem já pagou", com.finanplus.ui.components.Ico.GROUP, Fin.c.accent2, Fin.c.accent) {
         nav.open(Sheet.SharedEdit())
     }
 }

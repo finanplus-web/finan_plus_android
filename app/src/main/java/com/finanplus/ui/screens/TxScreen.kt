@@ -205,7 +205,8 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
     BackHandler(onBack = leave)
 
     val isExpense = kind == Kind.EXPENSE
-    val canCard = isExpense && s.cards.isNotEmpty()
+    // Cartões oculto (RECURSOS.md): "Pagar com" só oferece contas, a não ser que este lançamento já seja no cartão
+    val canCard = isExpense && s.cards.isNotEmpty() && (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.CARDS) || tx?.isCard == true)
     val card = useCard && canCard
     // estorno só existe no cartão: trocar para conta ou receita desliga sem perder a escolha
     val isRefund = refund && card

@@ -1,0 +1,1 @@
+Recursos opcionais: em Ajustes › Personalização › Recursos do app, oculte o que não usa (Metas, Limites, Recorrências, Dívidas, Cartões, Assistente, Calendário e outros), sem apagar nada. Nova busca de atualizações no GitHub, desligada por padrão: ligada, o app avisa no Início quando houver versão nova.

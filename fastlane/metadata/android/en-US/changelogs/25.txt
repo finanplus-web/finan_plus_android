@@ -1,0 +1,1 @@
+Optional features: in Settings › Personalization › App features, hide what you don't use (goals, limits, recurring entries, debts, cards, assistant, calendar and more) without deleting anything. New update check on GitHub, off by default: when on, the app shows a notice on Home when a new version is out.

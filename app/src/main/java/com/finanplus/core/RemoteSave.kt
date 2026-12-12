@@ -99,6 +99,13 @@ object RemoteSave {
     fun keepShared(current: AppState, incoming: AppState, hasField: Boolean): AppState =
         if (hasField) incoming else incoming.copy(shared = current.shared)
 
+    /**
+     * Recursos ocultos (RECURSOS.md): o Finan+ web anterior à 1.8 não conhece o campo e o mandaria vazio.
+     * Sem o campo na gravação, o celular mantém a escolha que tem.
+     */
+    fun keepHiddenFeatures(current: AppState, incoming: AppState, hasField: Boolean): AppState =
+        if (hasField) incoming else incoming.copy(hiddenFeatures = current.hiddenFeatures)
+
     private const val TITLE = "Reserva para meta"
     private const val TRANSFER_TITLE = "Transferência entre contas"
     private const val REFUND_TITLE = "Estorno no cartão"

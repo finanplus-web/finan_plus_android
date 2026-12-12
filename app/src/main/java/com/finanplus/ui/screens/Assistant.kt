@@ -123,6 +123,8 @@ private fun TipItem(t: Insight, onDismiss: (() -> Unit)?, onOpen: (() -> Unit)?)
 
 private fun visibleTips(s: AppState, dev: DeviceSettings, money: MoneyFmt, today: LocalDate) =
     Insights.tips(s, today, money).filter { it.id !in dev.dismissedTips }
+        // Limites oculto (RECURSOS.md): sem a dica de ritmo do limite
+        .filter { it.type != com.finanplus.core.assist.InsightType.LIMIT_PACE || com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.LIMITS) }
 
 // ------------------------------------------------------------------ cartão no Início
 
@@ -132,6 +134,8 @@ fun HomeAssistantCard(s: AppState) {
     val prefs = DevicePrefs.get(ctx)
     val dev by prefs.flow.collectAsStateWithLifecycle()
     if (!dev.assistTips && !dev.assistAsk) return
+    // Assistente oculto em Ajustes › Recursos do app (RECURSOS.md)
+    if (!com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.ASSISTANT)) return
     val nav = LocalNav.current
     val money = rememberMoneyFmt()
     val today = com.finanplus.ui.components.LocalToday.current
@@ -147,7 +151,8 @@ fun HomeAssistantCard(s: AppState) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.ASSIST, p.accent, size = 22.dp, filled = true)
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.home_assistant), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), modifier = Modifier.semantics { heading() })
+            Text(stringResource(R.string.home_assistant), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), modifier = Modifier.weight(1f).semantics { heading() })
+            FeatureCardMenu(com.finanplus.core.Feature.ASSISTANT)
         }
         if (dev.assistTips) {
             val line = (report.highlights + report.lines).firstOrNull { !com.finanplus.core.HomeAdvice.repeatsCards(it) }

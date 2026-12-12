@@ -201,7 +201,9 @@ object Backup {
 
         val autoLock = intIn(r["autoLock"], 0, 30, 0).takeIf { it in AppState.AUTOLOCK_OPTIONS } ?: 0
         // transferência com um lado só ou lados que não combinam vira lançamento comum (Transfers.sanitize)
-        val state = AppState(Transfers.sanitize(txs), goals, accounts, cards, recurring, cats, limits, r["privacy"] == true, autoLock, ThemeId.of(r["theme"]), shared)
+        // recursos ocultos (RECURSOS.md): só ids conhecidos; backup sem o campo = tudo visível
+        val hiddenFeatures = Features.sanitize((r["hiddenFeatures"] as? List<*>).orEmpty().filterIsInstance<String>())
+        val state = AppState(Transfers.sanitize(txs), goals, accounts, cards, recurring, cats, limits, r["privacy"] == true, autoLock, ThemeId.of(r["theme"]), shared, hiddenFeatures)
         if (!state.hasSafeMoneyTotals()) throw BackupException("O total dos valores excede o limite seguro")
         val version = num(r["backupVersion"])?.takeIf { it >= 0 && it <= Int.MAX_VALUE.toDouble() }?.roundToInt()
         return Normalized(state, d, version)
@@ -280,6 +282,7 @@ object Backup {
         m["privacy"] = s.privacy
         m["autoLock"] = s.autoLock
         m["theme"] = s.theme.json
+        if (s.hiddenFeatures.isNotEmpty()) m["hiddenFeatures"] = Features.sanitize(s.hiddenFeatures).toList()
         // só aparece quando há despesas compartilhadas (o Finan+ web ignora o campo)
         if (s.shared.isNotEmpty()) m["shared"] = s.shared.map { e ->
             linkedMapOf<String, Any?>(

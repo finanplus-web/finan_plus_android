@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -173,6 +174,9 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
 
     // cada item abre a sua tela (o padrão "card de navegação"); Voltar ou "‹ Ajustes" retornam à lista
     val page = rememberSaveable { mutableStateOf<String?>(null) }
+    // outra tela pediu para abrir uma página de Ajustes (ex.: "Escolher o que aparece" em Meu dinheiro)
+    val requested by SettingsOpen.page.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(requested) { requested?.let { page.value = it; SettingsOpen.page.value = null } }
     androidx.activity.compose.BackHandler(enabled = page.value != null) { page.value = null }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     androidx.compose.runtime.LaunchedEffect(page.value) { listState.scrollToItem(0) }
@@ -218,6 +222,10 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
                 }
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) Text("Material You usa as cores do papel de parede a partir do Android 12.", style = MaterialTheme.typography.bodySmall, color = p.muted)
             }
+            // recursos opcionais (RECURSOS.md): o que aparece no app
+            Collapsible(FEATURES_PAGE, if (s.hiddenFeatures.isEmpty()) "Tudo visível" else com.finanplus.core.Words.count(com.finanplus.core.Features.hidden(s).size, "recurso oculto", "recursos ocultos")) {
+                FeaturesSettings(s)
+            }
             Collapsible("Notificações e widget", if (dev.notifications && Reminders.canNotify(ctx)) "Avisos de vencimento ligados" else "Avisos de vencimento desligados") {
                 SwitchRow("Avisar vencimentos", "Contas a pagar, valores a receber e faturas, por volta das 9h", dev.notifications && Reminders.canNotify(ctx)) { v ->
                     if (v && Build.VERSION.SDK_INT >= 33 && !Reminders.canNotify(ctx)) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -239,8 +247,8 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
                     dev.accumulateBalance,
                 ) { v -> prefs.update { it.copy(accumulateBalance = v) } }
             }
-            Collapsible("Assistente", "${listOf(dev.assistCategory, dev.assistTips, dev.assistAsk).count { it }} de 3 funções ligadas") { AssistantSettings(s, dev) }
-            Collapsible("Recorrências", if (s.recurring.isEmpty()) "Nenhuma recorrência cadastrada" else (if (s.recurring.size == 1) "1 recorrência cadastrada" else "${s.recurring.size} recorrências cadastradas")) {
+            if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.ASSISTANT)) Collapsible("Assistente", "${listOf(dev.assistCategory, dev.assistTips, dev.assistAsk).count { it }} de 3 funções ligadas") { AssistantSettings(s, dev) }
+            if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.RECURRING)) Collapsible("Recorrências", if (s.recurring.isEmpty()) "Nenhuma recorrência cadastrada" else (if (s.recurring.size == 1) "1 recorrência cadastrada" else "${s.recurring.size} recorrências cadastradas")) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { Pill("Nova", icon = com.finanplus.ui.components.Ico.ADD) { nav.open(Sheet.RecurringEdit()) } }
                 if (s.recurring.isEmpty()) Text("Você também pode marcar “Repetir mensalmente” ao criar um lançamento.", style = MaterialTheme.typography.bodySmall, color = p.muted)
                 s.recurring.forEach { r ->
@@ -339,7 +347,8 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
                 )
             }
             val lan by com.finanplus.lan.Lan.ui.collectAsState()
-            Collapsible("Acesso pela rede", if (lan.running) "Ligado · " + (if (lan.devices.size == 1) "1 aparelho conectado" else "${lan.devices.size} aparelhos conectados") else "Lançar e exportar pelo navegador de outro aparelho") {
+            // oculto, mas ligado: continua aqui para poder desligar
+            if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.LAN) || lan.running) Collapsible("Acesso pela rede", if (lan.running) "Ligado · " + (if (lan.devices.size == 1) "1 aparelho conectado" else "${lan.devices.size} aparelhos conectados") else "Lançar e exportar pelo navegador de outro aparelho") {
                 com.finanplus.lan.LanSettings(lan)
             }
             val auto by com.finanplus.data.AutoBackup.state.collectAsState()
@@ -437,6 +446,7 @@ private fun Collapsible(title: String, summary: String, first: Boolean = false, 
         "Recorrências" -> com.finanplus.ui.components.Ico.REPEAT
         "Acesso pela rede" -> com.finanplus.ui.components.Ico.WIFI
         "Dados e backup" -> com.finanplus.ui.components.Ico.DATABASE
+        FEATURES_PAGE -> com.finanplus.ui.components.Ico.TUNE
         "Atualizações" -> com.finanplus.ui.components.Ico.DOWN
         else -> com.finanplus.ui.components.Ico.INFO
     }

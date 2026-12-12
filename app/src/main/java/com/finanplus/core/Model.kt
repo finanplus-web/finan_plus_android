@@ -117,6 +117,8 @@ data class AppState(
     val theme: ThemeId = ThemeId.AUTO,
     /** despesas compartilhadas (core/Shared.kt): quem pagou, quem divide e quem já devolveu */
     val shared: List<SharedExpense> = emptyList(),
+    /** recursos ocultos pelo usuário (core/Features.kt, RECURSOS.md): só esconde da tela, não apaga nada */
+    val hiddenFeatures: Set<String> = emptySet(),
 ) {
     fun account(id: String) = accounts.firstOrNull { it.id == id }
     fun card(id: String) = cards.firstOrNull { it.id == id }

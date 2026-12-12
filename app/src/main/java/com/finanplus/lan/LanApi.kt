@@ -260,7 +260,7 @@ class LanRoutes(
             // nem o transferId (transferências entre contas, TRANSFERENCIAS.md)
             val next = when (val o = RemoteSave.protectTransfers(s, reserved)) {
                 is Outcome.Err -> return@apply o
-                is Outcome.Ok -> RemoteSave.keepShared(s, o.state, data.containsKey("shared"))
+                is Outcome.Ok -> RemoteSave.keepHiddenFeatures(s, RemoteSave.keepShared(s, o.state, data.containsKey("shared")), data.containsKey("hiddenFeatures"))
             }.let { st ->
                 // nem estorno no cartão (valor negativo, ESTORNOS.md): o celular mantém os estornos que tem
                 when (val o = RemoteSave.keepCardRefunds(s, st)) {

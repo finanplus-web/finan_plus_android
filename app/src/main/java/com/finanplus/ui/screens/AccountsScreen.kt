@@ -144,21 +144,24 @@ private fun androidx.compose.foundation.lazy.LazyListScope.overview(s: AppState)
         Text(stringResource(R.string.money_subtitle), style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted)
     }
     item { SummaryCard(s) }
-    item { GoalAlert(s) }
+    if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.GOALS)) item { GoalAlert(s) }
     item {
         val nav = LocalNav.current
         val hide = LocalPrivacy.current
         val today = com.finanplus.ui.components.LocalToday.current
         val usage = remember(s, today) { Finance.budgetUsage(s, today.ym()) }
-        val counts = Words.count(s.accounts.size, "conta", "contas") + " · " + Words.count(s.cards.size, "cartão", "cartões")
+        val counts = Words.count(s.accounts.size, "conta", "contas") +
+            if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.CARDS)) " · " + Words.count(s.cards.size, "cartão", "cartões") else ""
         NavCard(Ico.BANK, stringResource(R.string.money_accounts_cards), counts) { nav.moneyPage = PAGE_ACCOUNTS }
-        NavCard(Ico.DEBT, stringResource(R.string.money_debts), Debts.summary(s, hide) ?: stringResource(R.string.money_debts_empty)) { nav.moneyPage = PAGE_DEBTS }
-        NavCard(Ico.SPEED, stringResource(R.string.money_limits), MoneyView.limitsSummary(s.limits, usage) ?: stringResource(R.string.money_limits_none)) { nav.moneyPage = PAGE_LIMITS }
+        // recursos ocultos (RECURSOS.md) não aparecem aqui; os dados continuam guardados
+        if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.DEBTS)) NavCard(Ico.DEBT, stringResource(R.string.money_debts), Debts.summary(s, hide) ?: stringResource(R.string.money_debts_empty)) { nav.moneyPage = PAGE_DEBTS }
+        if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.LIMITS)) NavCard(Ico.SPEED, stringResource(R.string.money_limits), MoneyView.limitsSummary(s.limits, usage) ?: stringResource(R.string.money_limits_none)) { nav.moneyPage = PAGE_LIMITS }
         val saved = if (hide) "R$ ••••" else Money.format(s.goals.sumOf { it.saved })
-        NavCard(Ico.GOAL, stringResource(R.string.money_goals), if (s.goals.isEmpty()) stringResource(R.string.money_goals_empty) else Words.count(s.goals.size, "meta", "metas") + " · $saved guardados") { nav.moneyPage = PAGE_GOALS }
-        NavCard(Ico.GROUP, stringResource(R.string.money_shared), sharedCardSubtitle(s, hide)) { nav.open(Sheet.SharedList) }
-        NavCard(Ico.SCIENCE, stringResource(R.string.money_whatif), stringResource(R.string.money_whatif_sub)) { nav.open(Sheet.Simulator()) }
+        if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.GOALS)) NavCard(Ico.GOAL, stringResource(R.string.money_goals), if (s.goals.isEmpty()) stringResource(R.string.money_goals_empty) else Words.count(s.goals.size, "meta", "metas") + " · $saved guardados") { nav.moneyPage = PAGE_GOALS }
+        if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.SHARED)) NavCard(Ico.GROUP, stringResource(R.string.money_shared), sharedCardSubtitle(s, hide)) { nav.open(Sheet.SharedList) }
+        if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.SIMULATOR)) NavCard(Ico.SCIENCE, stringResource(R.string.money_whatif), stringResource(R.string.money_whatif_sub)) { nav.open(Sheet.Simulator()) }
         NavCard(Ico.TAG, stringResource(R.string.cats_title), "${s.cats.expense.size} de despesa · ${s.cats.income.size} de receita") { nav.moneyPage = PAGE_CATEGORIES }
+        FeaturesHint(s)
     }
 }
 
@@ -172,8 +175,9 @@ private fun SummaryCard(s: AppState) {
         Text(stringResource(R.string.money_in_accounts_title), style = MaterialTheme.typography.bodyMedium, color = p.muted, fontWeight = FontWeight.SemiBold)
         MoneyText(o.inAccounts, color = if (o.inAccounts < 0) p.red else p.text, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold))
         Row(Modifier.fillMaxWidth().padding(top = 12.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile(stringResource(R.string.money_open_invoice), o.openInvoices, p.card, p.cardContainer, Modifier.weight(1f).fillMaxHeight())
-            Tile(stringResource(R.string.money_saved_goals), o.inGoals, p.goal, p.goalContainer, Modifier.weight(1f).fillMaxHeight())
+            // recurso oculto (RECURSOS.md): o quadro some só se não houver valor; valor existente continua à vista
+            if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.CARDS) || o.openInvoices != 0L) Tile(stringResource(R.string.money_open_invoice), o.openInvoices, p.card, p.cardContainer, Modifier.weight(1f).fillMaxHeight())
+            if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.GOALS) || o.inGoals != 0L) Tile(stringResource(R.string.money_saved_goals), o.inGoals, p.goal, p.goalContainer, Modifier.weight(1f).fillMaxHeight())
         }
     }
 }
@@ -258,12 +262,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.accountsPage(s: AppSt
             nav.open(Sheet.TransferEdit())
         }
     }
-    item {
+    // Cartões oculto (RECURSOS.md): a seção some; as faturas continuam em Próximos vencimentos no Início
+    if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.CARDS)) item {
         val nav = LocalNav.current
         SectionAdd(stringResource(R.string.money_cards), stringResource(R.string.money_add_card), stringResource(R.string.money_add_card_cd)) { nav.open(Sheet.CardEdit()) }
         if (s.cards.isEmpty()) Text(stringResource(R.string.money_cards_empty), style = MaterialTheme.typography.bodySmall, color = Fin.c.muted, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
     }
-    item {
+    if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.CARDS)) item {
         val nav = LocalNav.current
         val today = com.finanplus.ui.components.LocalToday.current
         val cards = remember(s, today) { MoneyView.cards(s, today) }

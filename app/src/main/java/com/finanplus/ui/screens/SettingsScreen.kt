@@ -226,11 +226,13 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
             Collapsible(FEATURES_PAGE, if (s.hiddenFeatures.isEmpty()) "Tudo visível" else com.finanplus.core.Words.count(com.finanplus.core.Features.hidden(s).size, "recurso oculto", "recursos ocultos")) {
                 FeaturesSettings(s)
             }
-            Collapsible("Notificações e widget", if (dev.notifications && Reminders.canNotify(ctx)) "Avisos de vencimento ligados" else "Avisos de vencimento desligados") {
-                SwitchRow("Avisar vencimentos", "Contas a pagar, valores a receber e faturas, por volta das 9h", dev.notifications && Reminders.canNotify(ctx)) { v ->
+            val notifOn = dev.notifications && Reminders.canNotify(ctx)
+            Collapsible("Notificações e widget", if (notifOn) "Avisos: " + com.finanplus.core.NotifyRules.daysLabel(dev.notify.weekdays).replaceFirstChar { it.lowercase() } + " · " + com.finanplus.core.NotifyRules.daysBeforeLabel(dev.notify.daysBefore).replaceFirstChar { it.lowercase() } else "Avisos de vencimento desligados") {
+                SwitchRow("Avisar vencimentos", "Por volta das 9h, só quando houver algo para avisar", notifOn) { v ->
                     if (v && Build.VERSION.SDK_INT >= 33 && !Reminders.canNotify(ctx)) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     else prefs.update { it.copy(notifications = v) }
                 }
+                if (notifOn) NotifySettings(dev.notify) { f -> prefs.update { it.copy(notify = f(it.notify)) } }
                 SwitchRow("Mostrar valores no widget", "Desligado, o widget mostra “R$ ••••”", dev.widgetValues) { v ->
                     prefs.update { it.copy(widgetValues = v) }
                     scope.launch { com.finanplus.widget.BalanceWidget.refresh(ctx) }
@@ -389,6 +391,37 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
 
     }
     }
+}
+
+/** Escolhas do aviso de vencimentos (NOTIFICACOES.md): o que avisar, com quanta antecedência e em que dias. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun NotifySettings(o: com.finanplus.core.NotifyOptions, set: ((com.finanplus.core.NotifyOptions) -> com.finanplus.core.NotifyOptions) -> Unit) {
+    val p = Fin.c
+    val rules = com.finanplus.core.NotifyRules
+    Text("Avisar sobre", Modifier.padding(top = 14.dp, bottom = 2.dp, start = 2.dp).semantics { heading() }, style = MaterialTheme.typography.labelLarge, color = p.muted, fontWeight = FontWeight.SemiBold)
+    SwitchRow("Contas a pagar", "Despesas pendentes que vencem em breve", o.bills) { v -> set { it.copy(bills = v) } }
+    SwitchRow("Contas atrasadas", "Despesas vencidas que ainda não foram pagas", o.overdue) { v -> set { it.copy(overdue = v) } }
+    SwitchRow("Valores a receber", "Receitas previstas para o dia", o.income) { v -> set { it.copy(income = v) } }
+    SwitchRow("Faturas do cartão", "Faturas fechadas com valor a pagar", o.invoices) { v -> set { it.copy(invoices = v) } }
+    SelectField(
+        "Avisar com antecedência",
+        com.finanplus.core.NotifyOptions.DAYS_BEFORE_OPTIONS.map { it to rules.daysBeforeLabel(it) },
+        o.daysBefore, { v -> set { it.copy(daysBefore = v) } }, Modifier.padding(top = 10.dp),
+    )
+    Text("Dias da semana", Modifier.padding(top = 14.dp, bottom = 2.dp, start = 2.dp).semantics { heading() }, style = MaterialTheme.typography.labelLarge, color = p.muted, fontWeight = FontWeight.SemiBold)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (d in 1..7) {
+            val on = d in o.weekdays
+            FormChip(rules.dayShort(d), on, null) { set { it.copy(weekdays = if (on) it.weekdays - d else it.weekdays + d) } }
+        }
+    }
+    Text(rules.daysLabel(o.weekdays), style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(start = 2.dp, bottom = 4.dp))
+    if (o.weekdays != com.finanplus.core.NotifyOptions.ALL_DAYS) SwitchRow(
+        "Nos outros dias, avisar o que vence hoje",
+        "Fora dos dias escolhidos, o aviso sai só se alguma conta, fatura ou receita vencer no próprio dia",
+        o.dueTodayAnyDay,
+    ) { v -> set { it.copy(dueTodayAnyDay = v) } }
 }
 
 /** Cabeçalho de grupo que facilita localizar preferências sem aumentar o número de telas. */

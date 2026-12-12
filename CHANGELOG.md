@@ -1,5 +1,9 @@
 # Changelog
 
+## Não lançado
+
+- **Escolher os avisos de vencimento** ([NOTIFICACOES.md](NOTIFICACOES.md)): em *Ajustes › Notificações e widget*, dá para escolher o que avisar (contas a pagar, atrasadas, valores a receber, faturas do cartão), com quanta antecedência (no dia, ou de 1 a 7 dias antes) e em quais dias da semana. Fora dos dias escolhidos, o app ainda avisa o que vence no próprio dia (dá para desligar). O padrão continua igual ao aviso de antes.
+
 ## 1.16.0 — Recursos opcionais e busca de atualizações (12/12/2026)
 
 - **Recursos opcionais** ([RECURSOS.md](RECURSOS.md)): em *Ajustes › Personalização › Recursos do app*, dá para ocultar o que não usa: Metas, Limites, Recorrências, Dívidas, Cartões de crédito, Despesas compartilhadas, Assistente, Calendário, Simulador e Acesso pela rede. Ocultar só tira da tela: nada é apagado e as contas continuam iguais. Ocultar um recurso com dados pede confirmação e explica o que continua valendo. O card do Assistente ganhou "Ocultar do app" (com Desfazer), e o fim de Meu dinheiro tem o atalho "Escolher o que aparece no app". A escolha vai no backup.

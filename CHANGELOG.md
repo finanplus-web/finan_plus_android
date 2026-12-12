@@ -3,6 +3,7 @@
 ## Não lançado
 
 - **Sobre mais curto:** o texto de *Ajustes › Aplicativo › Sobre* foi enxugado para o essencial (o que o app faz, privacidade e quem desenvolve). Saíram a lista de temas, detalhes técnicos e recursos que já têm tela própria em Ajustes.
+- **Fundo sem pontinhos:** a grade pontilhada do fundo saiu, em todos os temas. Os brilhos suaves do fundo continuam iguais.
 
 ## 1.16.0 — Recursos opcionais e busca de atualizações (12/12/2026)
 

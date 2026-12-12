@@ -12,10 +12,11 @@ The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The 
 
 ## What's new in 1.18.0
 
+- **Notes on transactions:** an *Anotações (opcional)* (notes) field on the expense and income screen, for multi-line remarks. The first line shows in the list, and search and CSV include notes. Works together with Finan+ web. See [ANOTACOES.md](ANOTACOES.md).
 - **Icon shortcuts:** long-press the Finan+ icon to jump straight to *Nova despesa* (new expense), *Nova receita* (new income), *Transferência entre contas* (transfer) or *Ler boleto ou fatura* (read a bill). See [ATALHOS.md](ATALHOS.md).
 - **Updates that don't get stuck:** the *Baixar* (Download) button in the new-version notice now uses Android's download manager, with progress in the notifications. When it finishes, tap the notification to install.
 - **Support Finan+:** in *Ajustes › Aplicativo › Sobre* (About), a low-key section to donate any amount via Pix. See [DOACAO.md](DOACAO.md).
-- **Network access updated:** the browser now gets Finan+ web 1.8.0, and transaction notes created on the web are no longer lost when they pass through the phone.
+- **Network access updated:** the browser now gets Finan+ web 1.8.0.
 
 ## What's new in 1.17.0
 

@@ -6,6 +6,13 @@ Esta é a versão nativa para Android, em **Kotlin + Jetpack Compose**: dados cr
 
 **English:** [README.en.md](README.en.md)
 
+## Novidades da versão 1.18.0
+
+- **Atalhos no ícone:** segure o ícone do Finan+ para abrir direto *Nova despesa*, *Nova receita*, *Transferência entre contas* ou *Ler boleto ou fatura*. Detalhes em [ATALHOS.md](ATALHOS.md).
+- **Atualização sem travar:** o botão *Baixar* do aviso de versão nova usa o gerenciador de downloads do Android, com o progresso nas notificações. Ao terminar, toque na notificação para instalar.
+- **Apoiar o Finan+:** em *Ajustes › Aplicativo › Sobre*, uma seção discreta para doar por Pix, de qualquer valor. Detalhes em [DOACAO.md](DOACAO.md).
+- **Acesso pela rede atualizado:** o navegador recebe o Finan+ web 1.8.0, e as anotações dos lançamentos criadas no web não se perdem mais ao passar pelo celular.
+
 ## Novidades da versão 1.17.0
 
 - **Avisos de vencimento sob medida:** em *Ajustes › Notificações e widget*, escolha o que avisar (contas a pagar, atrasadas, valores a receber, faturas do cartão), com quanta antecedência (no dia, ou de 1 a 7 dias antes) e em quais dias da semana. Fora desses dias, o app ainda avisa o que vence no próprio dia. Detalhes em [NOTIFICACOES.md](NOTIFICACOES.md).

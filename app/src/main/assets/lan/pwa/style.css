@@ -351,6 +351,19 @@ dialog{color:var(--text)}
 .bottomNav button.active{color:var(--accent);font-weight:800}
 .bottomNav button.active::before{opacity:1;transform:scale(1)}
 .bottomNav .fab{width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--onAccent);box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 40%,transparent);min-height:0;justify-self:center}
+/* + no centro da barra (NAVEGACAO.md do Android): centralizado na linha das abas; segurar abre uma despesa nova */
+.bottomNav .navFab{width:56px;height:56px;-webkit-touch-callout:none;user-select:none;touch-action:manipulation}
+.bottomNav .navTop{display:none}
+/* barra recolhida ao rolar: aba atual, + e voltar ao topo */
+.bottomNav{transition:width .22s ease,padding .22s ease}
+body.navCollapsed .bottomNav{width:auto;grid-template-columns:repeat(3,auto);gap:10px;padding:4px 6px;border-radius:26px}
+body.navCollapsed .bottomNav button[data-view]:not(.active){display:none}
+body.navCollapsed .bottomNav button[data-view].active{min-height:48px;width:48px;border-radius:50%}
+body.navCollapsed .bottomNav button[data-view].active span{display:none}
+body.navCollapsed .bottomNav .navFab{width:44px;height:44px}
+body.navCollapsed .bottomNav .navTop{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.bottomNav{transition:none}}
+.headGear{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--accent2);color:var(--accent)}
 .fab:active{transform:scale(.94)!important}
 
 /* "Liquid Glass": brilho no toque */
@@ -677,7 +690,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .dueRow .meta small.dueGo{color:var(--accent);font-weight:700;margin-top:4px}
 /* botão + flutuante (só celular, em Início e Lançamentos) */
 .floatFab{position:fixed;z-index:6;right:18px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 104px);display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--accent);color:var(--onAccent);box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 40%,transparent)}
-@media (max-width:899px){body[data-view=home] .app,body[data-view=moves] .app{padding-bottom:180px}.toasts{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 104px)}}
+/* respiro igual no fim de toda aba: o último item sempre rola para cima da barra (e do + no centro dela) */
+@media (max-width:899px){.app{padding-bottom:calc(140px + env(safe-area-inset-bottom))}.toasts{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 104px)}}
 /* aviso com ação (Desfazer) */
 .toast.withAction{display:flex;align-items:center;gap:12px;text-align:left;pointer-events:auto}
 .toast.withAction span{flex:1}
@@ -1054,6 +1068,10 @@ textarea{resize:vertical}
 .txDesc{width:100%;min-height:56px;padding:14px 16px;border-radius:20px;border:1px solid var(--line);background:var(--surface);font-size:16px}
 :root[data-theme=light] .txDesc{background:#fff;border-color:transparent}
 .txDesc:focus{outline:none;border-color:var(--accent)}
+/* anotações do lançamento (web 1.7): cresce com o texto até ~240px; a primeira linha aparece na lista */
+.txNote{display:block;min-height:64px;line-height:1.4;resize:none;overflow-y:auto}
+.txNoteCount{display:block;min-height:0;text-align:right;margin-top:4px}
+.tx .meta small.txNoteLine{white-space:nowrap;font-style:italic;color:var(--muted)}
 .sugRow{display:flex;gap:8px;overflow-x:auto;padding:10px 1px 4px;scrollbar-width:none}
 .sugRow::-webkit-scrollbar{display:none}
 .sugChip{flex:none;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--muted);color:var(--text);font-weight:600;white-space:nowrap}
@@ -1090,3 +1108,23 @@ textarea{resize:vertical}
 .usageLine small:last-child{white-space:nowrap}
 .assistCard{margin-top:14px}
 @media (min-width:900px){.moneyTop:not(.withAlert){grid-template-columns:minmax(0,1fr)}.moneyTop:not(.withAlert) .moneySum{max-width:none}.cols .assistCard{margin-top:0}}
+/* transferência entre contas (Android 1.13): valor e situação em cor neutra; De / inverter / Para */
+.tx.transfer .amount{color:var(--text)}
+.transferAccounts{display:grid;gap:4px}
+.transferSwap{display:flex;justify-content:center;margin:-4px 0}
+.transferSwap .ic{transform:rotate(90deg)}
+
+/* recursos opcionais (Ajustes › Recursos do app) */
+.assistHead{position:relative}
+.featMenu{margin-left:auto;position:relative}
+.featMenu>summary{list-style:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--muted);cursor:pointer}
+.featMenu>summary::-webkit-details-marker{display:none}
+.featMenu[open]>summary{background:var(--accent2);color:var(--accent)}
+.featMenuList{position:absolute;right:0;top:46px;z-index:5;min-width:236px;padding:6px;border-radius:16px;background:var(--solid);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;flex-direction:column}
+.featMenuList .btn{justify-content:flex-start;text-align:left;min-height:44px;width:100%}
+.featHint{margin-top:10px;min-height:48px}
+/* Ajustes › Sobre › Apoiar o Finan+ */
+.pixDonate{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:6px 0 14px}
+.pixQr{width:168px;height:168px;border-radius:14px;flex:none}
+.pixDonateActs{display:flex;flex-direction:column;gap:8px;flex:1;min-width:200px}
+.pixDonateActs .btn{min-height:48px}

@@ -122,6 +122,9 @@ cd ../finan_plus && npm install && npm run build
 ../finan_plus_android/tools/sync-pwa.sh .
 ```
 
+Faça isso a cada versão nova do Finan+ web. O GitHub Actions avisa ("Finan+ web desatualizado no APK") quando a
+cópia embutida fica atrás do web publicado.
+
 Detalhes do lado do PWA: `MODO-REMOTO.md` no repositório do Finan+ web.
 
 ## 4. Como a segurança funciona

@@ -13,10 +13,10 @@ Opção para quem instalou o APK pelo GitHub saber quando sai uma versão nova. 
 - Ela faz um único pedido à API pública do GitHub: `https://api.github.com/repos/finanplus-web/finan_plus_android/releases/latest`. Vai só o cabeçalho `User-Agent` com a versão do app, que a API exige. **Nenhum dado seu é enviado**: lançamentos, contas e ajustes continuam só no celular.
 - Rascunhos e pré-versões são ignorados. O app só abre links de `https://github.com/`.
 - Achou uma versão mais nova que a instalada? O **Início** mostra o aviso **"Versão X disponível"** com:
-  - **Baixar**: abre o APK da versão no navegador (ou a página da versão, se não houver APK);
+  - **Baixar**: baixa o APK pelo **gerenciador de downloads do Android**, que mostra o progresso nas notificações. Ao terminar, toque na notificação para abrir o instalador. O navegador não entra mais nesse caminho, porque alguns (Brave, Firefox) travam em 100% com APKs do GitHub. Se a versão não tiver APK, ou o gerenciador de downloads estiver desativado, abre no navegador como antes;
   - **Novidades**: abre a página da versão no GitHub;
   - **Agora não**: esconde o aviso dessa versão. Ele volta só quando sair outra.
-- **Nada é baixado nem instalado sozinho.** Quem instala é você, pelo navegador, como da primeira vez.
+- **Nada é baixado nem instalado sozinho.** O download só começa quando você toca em **Baixar**, e quem instala é você, confirmando no instalador do Android (que confere a assinatura do APK). O app não pede a permissão de instalar apps.
 - Desligar a busca tira o aviso do Início na hora.
 
 ## O lembrete

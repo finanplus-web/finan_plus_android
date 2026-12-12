@@ -58,6 +58,9 @@ data class Tx(
     /** Transferência entre contas: os dois lados (saída da origem e entrada no destino) têm o mesmo [transferId].
      *  Mexe no saldo de cada conta, mas não é gasto nem ganho: o patrimônio total não muda (TRANSFERENCIAS.md). */
     val transferId: String = "",
+    /** Anotação livre (criada no Finan+ web 1.7.0): só texto, fora de qualquer cálculo. O app guarda e devolve
+     *  no backup e no Acesso pela rede, para a anotação não se perder ao passar pelo celular. */
+    val note: String = "",
 ) {
     /** Receita ou despesa de verdade (fica de fora: pagamento de fatura, reserva para meta e transferência) */
     val isFlow get() = cardPayment.isEmpty() && goalId.isEmpty() && transferId.isEmpty()
@@ -66,6 +69,18 @@ data class Tx(
     val isTransfer get() = transferId.isNotEmpty()
     /** Estorno no cartão: crédito na fatura (valor negativo numa despesa do cartão). Abate a fatura e o gasto da categoria. */
     val isRefund get() = cardId.isNotEmpty() && kind == Kind.EXPENSE && value < 0
+
+    companion object {
+        /** igual ao NOTE_MAX do Finan+ web */
+        const val NOTE_MAX = 1000
+
+        /** Anotação limpa, como no web (cleanNote): quebras do Windows viram \n, sem espaços nas pontas, até NOTE_MAX caracteres. */
+        fun cleanNote(v: Any?): String {
+            val s = (v as? String ?: return "").replace(Regex("\r\n?"), "\n").trim()
+            val cps = s.codePoints().limit(NOTE_MAX.toLong()).toArray()
+            return String(cps, 0, cps.size).trimEnd()
+        }
+    }
 }
 
 data class Account(val id: String, val name: String, val initial: Cents)

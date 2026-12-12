@@ -7,6 +7,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.finanplus.BuildConfig
 import com.finanplus.core.UpdateCheck
+import com.finanplus.data.ApkDownload
 import com.finanplus.data.DevicePrefs
 import com.finanplus.data.Updates
 import com.finanplus.security.AppLock
@@ -67,9 +69,9 @@ fun HomeUpdateCards() {
         dev.updateCheck && rel != null && UpdateCheck.shouldShow(rel, BuildConfig.VERSION_NAME, dismissed) -> UpdateCard(
             icon = Ico.DOWN,
             title = "Versão ${rel.version} disponível",
-            text = "Você usa a ${BuildConfig.VERSION_NAME}. A versão nova está no GitHub do Finan+; o download abre no navegador.",
+            text = "Você usa a ${BuildConfig.VERSION_NAME}. A versão nova está no GitHub do Finan+. O download aparece nas notificações; quando terminar, toque nele para instalar.",
             action = "Baixar",
-            onAction = { openLink(ctx, rel.downloadUrl) },
+            onAction = { download(ctx, rel) },
             secondary = "Novidades",
             onSecondary = { openLink(ctx, rel.pageUrl) },
             onDismiss = { prefs.dismissedUpdate = rel.version; dismissed = rel.version },
@@ -147,8 +149,17 @@ fun UpdateSettings() {
             }
         }
         status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = p.text, modifier = Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
-        link?.let { r -> Pill("Baixar a ${r.version}", Modifier.fillMaxWidth().padding(top = 6.dp), selected = true) { openLink(ctx, r.downloadUrl) } }
+        link?.let { r -> Pill("Baixar a ${r.version}", Modifier.fillMaxWidth().padding(top = 6.dp), selected = true) { download(ctx, r) } }
     }
+}
+
+/**
+ * Baixa o APK pelo gerenciador de downloads do Android (ApkDownload). Se não der (versão sem APK, gerenciador
+ * desativado), abre no navegador como antes.
+ */
+private fun download(ctx: Context, r: UpdateCheck.Release) {
+    if (ApkDownload.start(ctx, r)) Toast.makeText(ctx, "Baixando a ${r.version}. Quando terminar, toque na notificação para instalar.", Toast.LENGTH_LONG).show()
+    else openLink(ctx, r.downloadUrl)
 }
 
 /** Abre um link do GitHub no navegador (só https://github.com/, ver UpdateCheck.parse). */

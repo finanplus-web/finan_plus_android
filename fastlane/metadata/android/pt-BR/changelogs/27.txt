@@ -1,0 +1,1 @@
+Atalhos ao segurar o ícone (nova despesa, receita, transferência e ler boleto). "Baixar" a atualização usa o gerenciador de downloads do Android e não trava mais no navegador. Doação por Pix de qualquer valor em Ajustes › Sobre. Acesso pela rede com o Finan+ web 1.8.0, e anotações do web preservadas.

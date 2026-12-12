@@ -82,4 +82,9 @@ object UpdateCheck {
     /** Lembrete único no Início: busca desligada, lembrete não dispensado e o app não veio de uma loja que já atualiza. */
     fun shouldRemind(enabled: Boolean, reminderDismissed: Boolean, installer: String?) =
         !enabled && !reminderDismissed && installer !in STORES
+
+    const val APK_MIME = "application/vnd.android.package-archive"
+
+    /** Nome do APK baixado (ex.: finan-plus_1.17.0.apk). null se a versão não for só números e pontos. */
+    fun apkFileName(version: String): String? = if (parts(version) == null) null else "finan-plus_$version.apk"
 }

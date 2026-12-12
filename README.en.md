@@ -10,6 +10,13 @@ This is the native Android version, written in **Kotlin + Jetpack Compose**: dat
 
 The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The detailed feature documents are in Portuguese.
 
+## What's new in 1.18.0
+
+- **Icon shortcuts:** long-press the Finan+ icon to jump straight to *Nova despesa* (new expense), *Nova receita* (new income), *Transferência entre contas* (transfer) or *Ler boleto ou fatura* (read a bill). See [ATALHOS.md](ATALHOS.md).
+- **Updates that don't get stuck:** the *Baixar* (Download) button in the new-version notice now uses Android's download manager, with progress in the notifications. When it finishes, tap the notification to install.
+- **Support Finan+:** in *Ajustes › Aplicativo › Sobre* (About), a low-key section to donate any amount via Pix. See [DOACAO.md](DOACAO.md).
+- **Network access updated:** the browser now gets Finan+ web 1.8.0, and transaction notes created on the web are no longer lost when they pass through the phone.
+
 ## What's new in 1.17.0
 
 - **Due-date alerts your way:** in *Ajustes › Notificações e widget*, choose what to be alerted about (bills, overdue bills, income, card bills), how early (on the day, or 1 to 7 days before) and on which days of the week. On other days, the app still alerts about anything due that same day. Details: [NOTIFICACOES.md](NOTIFICACOES.md).

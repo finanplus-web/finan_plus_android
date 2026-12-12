@@ -179,7 +179,7 @@ class FinanceTest {
     @Test fun csvEscapesAndBlocksFormulas() {
         val s = AppState(cards = listOf(Card("c", "Nu", 1, 1, 2)), txs = listOf(Tx("a", Kind.EXPENSE, 1050, d("2026-10-01"), "=HYPERLINK(\"x\")", "Ca;sa \"1\"", true, "main", "c")))
         val csv = Csv.build(s)
-        assertTrue(csv.startsWith("\uFEFFdata;tipo;categoria;descricao;valor;situacao;conta;cartao"))
+        assertTrue(csv.startsWith("\uFEFFdata;tipo;categoria;descricao;valor;situacao;conta;cartao;anotacoes"))
         assertTrue(csv.contains("\"'=HYPERLINK(\"\"x\"\")\""))
         assertTrue(csv.contains("\"Ca;sa \"\"1\"\"\""))
         assertTrue(csv.contains("\"10,50\""))

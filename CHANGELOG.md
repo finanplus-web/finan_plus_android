@@ -1,5 +1,9 @@
 # Changelog
 
+## Não lançado
+
+- **Anotações nos lançamentos** ([ANOTACOES.md](ANOTACOES.md)): a tela de despesa e receita ganhou o campo **Anotações (opcional)**, para observações de várias linhas além da descrição, como no Finan+ web. A primeira linha aparece na lista, a busca procura nas anotações e o CSV ganhou a coluna `anotacoes`. Na 1.18.0 o app só guardava as anotações vindas do web; agora dá para ver e editar no celular.
+
 ## 1.18.0 — Atalhos no ícone, atualização sem travar e doação por Pix (12/12/2026)
 
 - **Atalhos no ícone do app** ([ATALHOS.md](ATALHOS.md)): segurar o ícone do Finan+ na tela inicial ou na gaveta de apps mostra **Nova despesa**, **Nova receita**, **Transferência entre contas** e **Ler boleto ou fatura**. Cada atalho abre a tela direto; com PIN ou digital ligados, o app pede o desbloqueio antes. Os atalhos também podem ser arrastados para a tela inicial como ícones próprios (no launcher que permitir).

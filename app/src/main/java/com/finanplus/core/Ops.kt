@@ -36,6 +36,8 @@ data class TxDraft(
     val recurring: Boolean = false,
     /** estorno no cartão (ESTORNOS.md): só despesa no cartão, sem parcelas nem repetição; gravado com valor negativo */
     val refund: Boolean = false,
+    /** anotação livre (ANOTACOES.md); null = não mexer na anotação que o lançamento já tem */
+    val note: String? = null,
 )
 
 /** Data efetiva se realizado; data prevista se pendente. */
@@ -78,11 +80,11 @@ object Ops {
             if (t.isGoal) return err("Este lançamento é de uma meta. Para mudar o valor, guarde ou retire pela meta; ou exclua o lançamento.", "Lançamento de meta")
             if (t.isTransfer) return err("Este lançamento é uma transferência entre contas. Edite pela própria transferência.", "Transferência")
             val upd = if (t.cardPayment.isNotEmpty()) {
-                t.copy(desc = desc, value = value, category = category, date = date, accountId = accountId, paid = true)
+                t.copy(desc = desc, value = value, category = category, date = date, accountId = accountId, paid = true, note = d.note?.let(Tx::cleanNote) ?: t.note)
             } else {
                 val (entryDate, scheduledDate) = transactionDates(t, date, paid, card, today)
                 t.copy(kind = d.kind, desc = desc, value = signed, category = category, date = entryDate, paid = paid,
-                    accountId = accountId, cardId = cardId, scheduledDate = scheduledDate)
+                    accountId = accountId, cardId = cardId, scheduledDate = scheduledDate, note = d.note?.let(Tx::cleanNote) ?: t.note)
             }
             return ok(s.copy(txs = s.txs.map { if (it.id == editId) upd else it }))
         }
@@ -90,7 +92,7 @@ object Ops {
         val n = d.reps.coerceIn(1, 60)
         if (n > 1 && d.recurring) return err("Escolha parcelas ou repetição mensal, não os dois.", "Revise o lançamento")
         val (entryDate, scheduledDate) = transactionDates(null, date, paid, card, today)
-        val base = Tx(Ids.new(), d.kind, signed, entryDate, desc, category, paid, accountId, cardId, scheduledDate = scheduledDate)
+        val base = Tx(Ids.new(), d.kind, signed, entryDate, desc, category, paid, accountId, cardId, scheduledDate = scheduledDate, note = Tx.cleanNote(d.note))
         val added = if (n > 1) {
             val values = if (d.repsMode == RepsMode.EACH) List(n) { value } else Finance.splitInstallments(value, n)
             if (values.any { it <= 0 }) return err("O valor é pequeno demais para tantas parcelas.", "Valor inválido")

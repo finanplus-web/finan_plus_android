@@ -260,13 +260,14 @@ object Csv {
     }
 
     fun build(s: AppState): String {
-        val head = listOf("data", "tipo", "categoria", "descricao", "valor", "situacao", "conta", "cartao")
+        val head = listOf("data", "tipo", "categoria", "descricao", "valor", "situacao", "conta", "cartao", "anotacoes")
         val rows = s.txs.sortedBy { it.date }.map { t ->
             listOf(
                 cell(t.date), cell(if (t.isRefund) "estorno no cartão" else if (t.isGoal) (if (t.kind == Kind.EXPENSE) "reserva para meta" else "retirada de meta") else if (t.isTransfer) (if (t.kind == Kind.EXPENSE) "transferência enviada" else "transferência recebida") else if (t.kind == Kind.INCOME) "receita" else "despesa"), cell(t.category), cell(t.desc),
                 cell(Money.input(t.value)), cell(if (t.paid) "realizado" else "pendente"),
                 cell(if (t.isCard) "" else s.account(t.accountId)?.name ?: ""),
                 cell(s.card(t.cardId.ifEmpty { t.cardPayment })?.name ?: ""),
+                cell(t.note),
             ).joinToString(";")
         }
         return "﻿" + head.joinToString(";") + "\r\n" + rows.joinToString("\r\n")

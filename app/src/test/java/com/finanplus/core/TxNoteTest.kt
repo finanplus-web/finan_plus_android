@@ -7,6 +7,7 @@ import org.junit.Test
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** Anotações dos lançamentos (criadas no Finan+ web): o app Android guarda e devolve, sem perder. */
 class TxNoteTest {
@@ -35,5 +36,23 @@ class TxNoteTest {
         val s = state("guardar nota fiscal")
         val r = Ops.saveTx(s, "t1", TxDraft(kind = Kind.EXPENSE, value = "25,00", desc = "Mercado", category = "Mercado", date = d, paid = true, accountId = "main"), d)
         assertEquals("guardar nota fiscal", (r as Outcome.Ok).state.txs.single().note)
+    }
+
+    @Test fun novoLancamentoComAnotacao() {
+        val r = Ops.saveTx(AppState(), null, TxDraft(kind = Kind.EXPENSE, value = "10,00", desc = "Loja", category = "Outros", date = d, paid = true, accountId = "main", reps = 3, note = "  troca até 20/12\r\n"), d)
+        val txs = (r as Outcome.Ok).state.txs
+        assertEquals(3, txs.size)
+        assertTrue(txs.all { it.note == "troca até 20/12" })
+    }
+
+    @Test fun editarPodeApagarAAnotacao() {
+        val r = Ops.saveTx(state("antiga"), "t1", TxDraft(kind = Kind.EXPENSE, value = "19,90", desc = "Mercado", category = "Mercado", date = d, paid = true, accountId = "main", note = ""), d)
+        assertEquals("", (r as Outcome.Ok).state.txs.single().note)
+    }
+
+    @Test fun csvTemAnotacoes() {
+        val csv = Csv.build(state("ver garantia"))
+        assertTrue(csv.lines().first().endsWith(";anotacoes"))
+        assertTrue(csv.contains("\"ver garantia\""))
     }
 }

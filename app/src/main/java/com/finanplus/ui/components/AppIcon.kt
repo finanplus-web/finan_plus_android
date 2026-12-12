@@ -37,6 +37,8 @@ enum class Ico(@DrawableRes val res: Int, @DrawableRes val filled: Int = 0, @Dra
     CHECK(R.drawable.ph_check, filled = 0, duo = R.drawable.ph_check_duotone),
     CARD(R.drawable.ph_credit_card, filled = 0, duo = R.drawable.ph_credit_card_duotone),
     INFO(R.drawable.ph_info, filled = 0, duo = R.drawable.ph_info_duotone),
+    /** Apoiar o Finan+ (DOACAO.md): mão com coração, para não confundir com a categoria Saúde. */
+    DONATE(R.drawable.ph_hand_heart, filled = 0, duo = R.drawable.ph_hand_heart_duotone),
     EDIT(R.drawable.ph_pencil_simple, filled = 0, duo = R.drawable.ph_pencil_simple_duotone),
     GAMES(R.drawable.ph_game_controller, filled = 0, duo = R.drawable.ph_game_controller_duotone),
     TREND(R.drawable.ph_trend_up, filled = 0, duo = R.drawable.ph_trend_up_duotone),

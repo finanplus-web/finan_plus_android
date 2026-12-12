@@ -10,6 +10,10 @@ This is the native Android version, written in **Kotlin + Jetpack Compose**: dat
 
 The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The detailed feature documents are in Portuguese.
 
+## What's new in 1.15.0
+
+- **Navigation with the + in the center:** the bottom bar now has Início, Lançamentos, the **+** in the center, Meu dinheiro and Resumo. Settings (Ajustes) moved to the gear at the top of Início. Tap the + for the add menu (now with card refund and bill reading); hold it to start a new expense right away. Scrolling a list down collapses the bar; scrolling up brings it back. Details: [NAVEGACAO.md](NAVEGACAO.md).
+
 ## What's new in 1.14.0
 
 - **Credit card refunds:** record an amount refunded on the card bill (e.g. a defective product) with the "Lançar estorno neste cartão" button in the card details, or the "Estorno no cartão" switch in a new expense. The refund lowers the bill, frees up the limit and lowers the spending of its category, without changing account balances. Details: [ESTORNOS.md](ESTORNOS.md).

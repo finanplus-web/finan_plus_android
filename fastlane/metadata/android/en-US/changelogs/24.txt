@@ -1,0 +1,1 @@
+New navigation: the bar has Home, Transactions, the + in the center, My money and Summary. Settings moved to the gear at the top of Home. Tap the + for the add menu, now with card refund and bill reading; hold it to start a new expense right away. Scrolling a list down collapses the bar; scrolling up brings it back.

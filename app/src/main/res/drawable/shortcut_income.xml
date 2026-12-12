@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Atalho do ícone do app (ATALHOS.md): círculo claro com o ícone Phosphor "arrow-up" (Regular), v2.1.1
+     (Phosphor Icons, MIT License) — https://github.com/phosphor-icons/core — modificado pelo Finan+: mesmo traçado, colorido e centralizado -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#FFEEF4FF" android:pathData="M24,0a24,24 0,1 1,0 48a24,24 0,1 1,0 -48z" />
+    <group android:translateX="12" android:translateY="12" android:scaleX="0.09375" android:scaleY="0.09375">
+        <path android:fillColor="#FF20825C" android:pathData="M205.66,117.66a8,8,0,0,1-11.32,0L136,59.31V216a8,8,0,0,1-16,0V59.31L61.66,117.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0l72,72A8,8,0,0,1,205.66,117.66Z" />
+    </group>
+</vector>

@@ -48,6 +48,10 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/pdf" />
             </intent-filter>
+            <!-- Atalhos ao segurar o ícone (ATALHOS.md): Nova despesa, Nova receita, Transferência, Ler boleto -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <service

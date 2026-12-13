@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.pluralStringResource
@@ -129,8 +130,17 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
             val heroInner = if (p.dark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.16f)
             val heroNegative = if (p.dark) p.red else Color(0xFFFFD9DF)
             val heroChipBg = if (p.dark) Color.White.copy(alpha = 0.08f) else Color.White
+            // vidro azul (REDESENHO.md): o azul um pouco translúcido, um brilho suave em cima e a mesma borda clara
+            // dos outros cartões (mais forte em cima, como o reflexo na borda de um vidro)
+            val heroShape = RoundedCornerShape(32.dp)
+            val sheen = Brush.verticalGradient(listOf(Color.White.copy(alpha = if (p.dark) 0.06f else 0.14f), Color.Transparent))
+            val rim = Brush.verticalGradient(listOf(Color.White.copy(alpha = if (p.dark) 0.22f else 0.75f), Color.White.copy(alpha = if (p.dark) 0.06f else 0.22f)))
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(heroBg).padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 16.dp),
+                Modifier.fillMaxWidth()
+                    .shadow(14.dp, heroShape, clip = false, ambientColor = p.accent, spotColor = p.accent)
+                    .clip(heroShape).background(heroBg, alpha = if (p.dark) 1f else 0.94f).background(sheen)
+                    .border(1.dp, rim, heroShape)
+                    .padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 16.dp),
             ) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

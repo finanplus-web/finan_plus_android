@@ -39,6 +39,12 @@ Todos os temas (claro, escuros, OLED, Gruvbox…) usam os mesmos componentes; as
 - **Categoria** em quadradinhos com ícone e nome embaixo: as mesmas 4 mais usadas e "Todas", que abre a lista completa como antes.
 - O resto do formulário (data, descrição e sugestões, anotações, Mais opções, Salvar) e a tela de Lançamentos já seguem a base visual da parte 1 e não mudam.
 
+## Meu dinheiro, Contas e cartões e Metas (parte 4)
+
+- Todos os cartões dessas telas (e de Despesas compartilhadas e Categorias) usam o mesmo canto de 28 dp (`FinRadius.card`), no lugar dos 18–26 dp variados de antes: a mesma "família" visual do Início.
+- Os quadradinhos de ícone dos itens de Meu dinheiro passam a 44 dp, como na proposta.
+- A ordem, os textos e o que cada item abre não mudam.
+
 ## Partes
 
 1. Base visual (este documento)

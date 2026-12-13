@@ -322,20 +322,26 @@ private fun MainScaffold(s: AppState, dev: DeviceSettings, activity: MainActivit
     // Os botões da barra inferior continuam funcionando; os dois caminhos mudam o mesmo nav.tab.
     val homeListState = rememberLazyListState()
     val movesListState = rememberLazyListState()
-    val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = nav.tab.ordinal) { Tab.entries.size }
+    // Ajustes não é aba da barra (fica na engrenagem do Início, NAVEGACAO.md): o deslize lateral passa só
+    // pelas 4 abas e para em Resumo; Ajustes abre por cima, sem página "fantasma" depois de Resumo.
+    val swipeTabs = Tab.entries.filter { it != Tab.PREFS }
+    val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = swipeTabs.indexOf(nav.tab).coerceAtLeast(0)) { swipeTabs.size }
     // tocou num botão da barra (ou "Voltar" para o Início): leva o pager até a aba
-    LaunchedEffect(nav.tab) { if (pager.currentPage != nav.tab.ordinal) pager.animateScrollToPage(nav.tab.ordinal) }
+    LaunchedEffect(nav.tab) {
+        val i = swipeTabs.indexOf(nav.tab)
+        if (i >= 0 && pager.currentPage != i) pager.animateScrollToPage(i)
+    }
     // O pager parou: a aba atual passa a ser a página em que ele parou.
     // Observa o PAR (rolando?, página onde parou): com gestos rápidos em sequência, a página pode mudar
     // ainda durante o próximo gesto; observando só a página, essa parada final se perdia e a barra
     // ficava marcando outra aba (e o app tentava voltar para ela, brigando com o dedo).
     LaunchedEffect(pager) {
         androidx.compose.runtime.snapshotFlow { pager.isScrollInProgress to pager.settledPage }.collect { (moving, page) ->
-            if (!moving && nav.tab.ordinal != page) nav.tab = Tab.entries[page]
+            if (!moving && nav.tab != Tab.PREFS && nav.tab != swipeTabs[page]) nav.tab = swipeTabs[page]
         }
     }
     // a barra acompanha o gesto na hora: marca a página para onde o pager está indo
-    val shownTab = Tab.entries[pager.targetPage]
+    val shownTab = if (nav.tab == Tab.PREFS) Tab.PREFS else swipeTabs[pager.targetPage]
     // Barra que recolhe ao rolar a lista para baixo e volta inteira ao rolar para cima (ou ao trocar de aba).
     // Só olha o movimento vertical: o deslize entre abas (horizontal) não mexe nela.
     val navCollapsed = remember { mutableStateOf(false) }
@@ -356,20 +362,25 @@ private fun MainScaffold(s: AppState, dev: DeviceSettings, activity: MainActivit
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             androidx.compose.foundation.pager.HorizontalPager(
-                pager, Modifier.fillMaxSize().nestedScroll(collapseOnScroll), key = { Tab.entries[it].name },
-                // folha (formulário) aberta: sem troca de aba por gesto por trás dela
-                userScrollEnabled = nav.sheet == null,
+                pager, Modifier.fillMaxSize().nestedScroll(collapseOnScroll), key = { swipeTabs[it].name },
+                // folha (formulário) ou Ajustes aberto: sem troca de aba por gesto por trás
+                userScrollEnabled = nav.sheet == null && nav.tab != Tab.PREFS,
             ) { page ->
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                    when (Tab.entries[page]) {
+                    when (swipeTabs[page]) {
                         Tab.HOME -> HomeScreen(s, homeListState)
                         Tab.MOVES -> MovesScreen(s, movesListState)
                         Tab.ACCOUNTS -> AccountsScreen(s)
                         Tab.REPORTS -> ReportsScreen(s)
-                        Tab.PREFS -> SettingsScreen(s, dev, activity)
+                        Tab.PREFS -> Unit
                     }
                 }
             }
+            // Ajustes: por cima das abas, aberto pela engrenagem; "Voltar" leva ao Início, como antes
+            if (nav.tab == Tab.PREFS) Box(
+                Modifier.fillMaxSize().background(Fin.c.bg).nestedScroll(collapseOnScroll),
+                contentAlignment = Alignment.TopCenter,
+            ) { SettingsScreen(s, dev, activity) }
             // Faixa atrás da barra de status: o conteúdo rolado não fica sob os ícones do sistema.
             // com o efeito vidro, levemente translúcida: os brilhos do fundo continuam até o topo
             Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(if (Fin.c.glass) Fin.c.bg.copy(alpha = 0.9f) else Fin.c.bg))

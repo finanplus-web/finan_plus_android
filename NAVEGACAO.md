@@ -4,7 +4,7 @@ A barra inferior tem **4 abas e o + no centro**: Início, Lançamentos, **+**, M
 
 ## O que mudou
 
-- **Ajustes saiu da barra.** Abre pela **engrenagem no topo do Início**, ao lado de "Ocultar valores". Deslizar para o lado além do Resumo também chega em Ajustes; ali nenhuma aba da barra fica marcada. Voltar leva ao Início, como antes.
+- **Ajustes saiu da barra.** Abre pela **engrenagem no topo do Início**, ao lado de "Ocultar valores". O deslize lateral passa só pelas 4 abas da barra e para em Resumo; Ajustes abre por cima das abas e "Voltar" leva ao Início, como antes.
 - **O + fica no centro da barra**, centralizado na mesma linha das abas, e não flutua mais por cima do conteúdo da lista.
   - **Tocar:** abre o menu **Adicionar movimentação** (Despesa, Receita, Transferência entre contas, Estorno no cartão, Ler boleto ou fatura, Nova recorrência e Despesa compartilhada). "Estorno no cartão" só aparece com um cartão cadastrado e abre no primeiro cartão (dá para trocar em "Pagar com").
   - **Segurar:** abre direto uma **despesa nova**, com vibração curta.
@@ -18,4 +18,4 @@ A barra inferior tem **4 abas e o + no centro**: Início, Lançamentos, **+**, M
 - `ui/Root.kt`: `BottomNav` (barra inteira e recolhida, com `AnimatedContent`), `CollapsedNav`, `AddButton` (`combinedClickable`: toque e segurar), `NavItem`; a barra recolhe por um `NestedScrollConnection` no pager (só o movimento vertical); `bottomSpace()` igual para todas as abas.
 - `ui/screens/HomeScreen.kt`: engrenagem de Ajustes no topo.
 - `ui/screens/Sheets.kt` (`AddChoiceEditor`): Estorno no cartão e Ler boleto ou fatura no menu do +.
-- Testes de tela: Ajustes abre pela engrenagem (`ScreenshotTest`, `RedesignVisualTest`, `LicensesScreenTest`); `TabSwipeTest` aceita Ajustes sem aba marcada.
+- Testes de tela: Ajustes abre pela engrenagem (`ScreenshotTest`, `RedesignVisualTest`, `LicensesScreenTest`); `TabSwipeTest` confere que o deslize para em Resumo, sem página de Ajustes.

@@ -47,7 +47,7 @@ fun MonthSummaryCard(t: Totals.Month, accumulate: Boolean, modifier: Modifier = 
         past -> stringResource(R.string.ms_result) to t.result
         else -> stringResource(R.string.ms_result_forecast) to t.resultForecast
     }
-    Glass(modifier.padding(top = 10.dp), radius = 28.dp, padding = 16.dp) {
+    Glass(modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 16.dp) {
         Text(title, style = MaterialTheme.typography.bodyMedium, color = p.muted, fontWeight = FontWeight.SemiBold)
         MoneyText(main, color = if (main < 0) p.red else p.text, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold), modifier = Modifier.padding(top = 2.dp, bottom = 8.dp))
         if (accumulate) Line(
@@ -96,7 +96,7 @@ private fun Line(label: String, value: Long, sign: Char?, color: Color) {
 fun MonthTotalsRow(t: Totals.Month, modifier: Modifier = Modifier) {
     val p = Fin.c
     val past = t.whenIs == Totals.When.PAST
-    Glass(modifier.fillMaxWidth().padding(top = 10.dp), radius = 22.dp, padding = 0.dp) {
+    Glass(modifier.fillMaxWidth().padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             if (past) {
                 Cell(stringResource(R.string.ms_in), t.realizedIn, p.green)

@@ -332,7 +332,7 @@ private fun UpcomingCard(s: AppState, groups: List<HomeAdvice.DueGroup>) {
     val nav = LocalNav.current
     val today = LocalToday.current
     if (groups.isEmpty()) {
-        Glass(radius = 20.dp, padding = 14.dp) {
+        Glass(radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(Ico.CHECK, p.green, p.green.copy(alpha = 0.12f))
                 Column(Modifier.padding(start = 12.dp)) {
@@ -343,7 +343,7 @@ private fun UpcomingCard(s: AppState, groups: List<HomeAdvice.DueGroup>) {
         }
         return
     }
-    Glass(radius = 22.dp, padding = 0.dp) {
+    Glass(radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) {
         groups.forEachIndexed { gi, g ->
             if (gi > 0) HorizontalDivider(thickness = 1.dp, color = p.border)
             val dayText = "${g.date.dayOfMonth} de ${MonthCalendar.monthName(YearMonth.from(g.date))}"

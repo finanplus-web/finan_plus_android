@@ -140,7 +140,7 @@ fun ReportsScreen(s: AppState) {
         status?.let { st -> item { StatusBadge(st) } }
         if (acc != null) item {
             val (carried, closing) = acc
-            Glass(Modifier.padding(top = 10.dp), radius = 20.dp, padding = 14.dp) {
+            Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
                 Text("Saldo acumulado", style = MaterialTheme.typography.bodySmall, color = p.muted)
                 MoneyText(closing, color = if (closing < 0) p.red else p.accent, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold))
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -156,7 +156,7 @@ fun ReportsScreen(s: AppState) {
         if (flow.income == 0L && flow.expense == 0L) item {
             // nada realizado: em vez de zeros, mostra o que está pendente e leva ao calendário
             val pend = remember(inRange) { Period.pending(inRange) }
-            Glass(Modifier.fillMaxWidth().padding(top = 10.dp), radius = 24.dp, padding = 14.dp) {
+            Glass(Modifier.fillMaxWidth().padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
                 val name = fullMonth?.let { MonthCalendar.monthName(it) } ?: "este período"
                 Text("Nada realizado em $name ainda", fontWeight = FontWeight.Bold)
                 if (pend.toReceive > 0 || pend.toPay > 0) {
@@ -188,7 +188,7 @@ fun ReportsScreen(s: AppState) {
                     status != null -> R.string.summary_result_month
                     else -> R.string.summary_result_period
                 }
-                Glass(Modifier.padding(top = 10.dp), radius = 20.dp, padding = 14.dp) {
+                Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(label), style = MaterialTheme.typography.bodySmall, color = p.muted)
@@ -256,7 +256,7 @@ fun ReportsScreen(s: AppState) {
             }
         }
         if (categories.all.isNotEmpty()) item {
-            Glass(Modifier.padding(top = 10.dp), radius = 25.dp) {
+            Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card) {
                 Column2("Despesas", stringResource(R.string.summary_categories_title))
                 categories.top.forEach { r -> CategoryLine(r, categories.total, s.limits[r.name], onClick = null) }
                 categories.others?.let { o ->
@@ -268,7 +268,7 @@ fun ReportsScreen(s: AppState) {
             }
         }
         if (evolution.isNotEmpty()) item {
-            Glass(Modifier.padding(top = 10.dp), radius = 25.dp) {
+            Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card) {
                 Column2("Evolução", stringResource(R.string.summary_evolution_sub))
                 EvolutionChart(evolution, hide) { m -> nav.open(Sheet.MonthDetail(m.ym.year, m.ym.monthValue)) }
             }
@@ -406,7 +406,7 @@ private fun MoneyFlowCard(
     val outPct = SummaryView.percents(out.map { it.value })
     val inPct = SummaryView.percents(sources.map { it.second })
     val description = stringResource(R.string.summary_flow_chart_desc, if (hide) "valor oculto" else Money.format(income), if (hide) "valor oculto" else Money.format(totalOut))
-    Glass(Modifier.padding(top = 10.dp), radius = 25.dp) {
+    Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card) {
         Column2("Análises", stringResource(R.string.summary_flow_title))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.summary_flow_in), Modifier.weight(1f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
@@ -481,7 +481,7 @@ private fun FlowLegend(parts: List<FlowPart>, percents: List<Int>, hide: Boolean
 @Composable
 private fun SumBox(label: String, icon: Ico, value: Long, color: Color, notes: List<String>, modifier: Modifier) {
     val p = Fin.c
-    Glass(modifier, radius = 22.dp, padding = 13.dp) {
+    Glass(modifier, radius = com.finanplus.ui.theme.FinRadius.card, padding = 13.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AppIcon(icon, p.muted, size = 14.dp)
             Spacer(Modifier.width(3.dp))

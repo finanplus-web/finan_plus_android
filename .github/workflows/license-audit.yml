@@ -60,13 +60,14 @@ jobs:
       - name: SBOM e dependências resolvidas
         run: |
           set -o pipefail
-          ./gradlew --no-daemon --init-script tools/license-audit/audit.init.gradle.kts \
+          # o espelho do Maven Central (tools/ci-maven-mirror.gradle) evita as recusas 429 do repo.maven.apache.org
+          ./gradlew --no-daemon --init-script tools/ci-maven-mirror.gradle --init-script tools/license-audit/audit.init.gradle.kts \
             :app:cyclonedxDirectBom :app:finanResolvedDependencies 2>&1 | tee gradle.log
           mkdir -p auditoria
           cp app/build/reports/cyclonedx-direct/bom.json auditoria/sbom.json
           cp app/build/reports/license-audit/resolved.json auditoria/resolved.json
           for c in releaseRuntimeClasspath debugRuntimeClasspath debugUnitTestRuntimeClasspath; do
-            ./gradlew --no-daemon -q :app:dependencies --configuration "$c" > "auditoria/arvore-$c.txt"
+            ./gradlew --no-daemon -q --init-script tools/ci-maven-mirror.gradle :app:dependencies --configuration "$c" > "auditoria/arvore-$c.txt"
           done
 
       - name: Conferir licenças

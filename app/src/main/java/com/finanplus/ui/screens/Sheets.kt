@@ -165,7 +165,7 @@ private fun AddChoiceEditor() {
 private fun AddChoiceRow(title: String, description: String, icon: com.finanplus.ui.components.Ico,
                          container: androidx.compose.ui.graphics.Color, tint: androidx.compose.ui.graphics.Color,
                          onClick: () -> Unit) {
-    Glass(Modifier.padding(top = 8.dp), radius = 20.dp, padding = 14.dp, onClick = onClick) {
+    Glass(Modifier.padding(top = 8.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             com.finanplus.ui.components.IconTile(icon, tint, container, size = 44.dp)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -277,7 +277,7 @@ private fun TxEditor(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
         }
     }
     if (isPayment) {
-        Glass(Modifier.padding(top = 4.dp), radius = 20.dp, padding = 13.dp) {
+        Glass(Modifier.padding(top = 4.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 13.dp) {
             Text("Este pagamento abate o valor da fatura e da conta, sem registrar uma nova despesa.", style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
         }
     } else {
@@ -286,11 +286,11 @@ private fun TxEditor(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
         }
     }
 
-    Glass(Modifier.padding(top = 8.dp), radius = 22.dp, padding = 14.dp) {
+    Glass(Modifier.padding(top = 8.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
         MoneyField(if (kind == Kind.INCOME) "Valor da receita (R$)" else "Valor da despesa (R$)", value, { value = it })
     }
 
-    Glass(Modifier.padding(top = 10.dp), radius = 22.dp, padding = 14.dp) {
+    Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
         // Assistente: sugere categoria com base na descrição, sem preencher dados financeiros fictícios.
         if (!isPayment) CategoryHint(s, kind, desc, category, enabled = tx == null || desc != tx.desc) { category = it }
         SelectField("Categoria", cats.map { it to it }, category, { category = it })
@@ -307,7 +307,7 @@ private fun TxEditor(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
 
     AnimatedVisibility(visible = advancedExpanded) {
         Column {
-            Glass(Modifier.padding(top = 10.dp), radius = 22.dp, padding = 14.dp) {
+            Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
                 Text("Detalhes adicionais", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 if (canCard) SelectField("Forma de pagamento", listOf(false to "Conta / dinheiro", true to "Cartão de crédito"), card, { useCard = it })
                 if (card) SelectField("Cartão", s.cards.map { it.id to it.name }, cardId, { cardId = it })
@@ -321,7 +321,7 @@ private fun TxEditor(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
             if (!card && !isPayment) {
                 val settled = if (kind == Kind.INCOME) "Já recebida" else "Já paga"
                 val pending = if (kind == Kind.INCOME) "A receber" else "A pagar"
-                Glass(Modifier.padding(top = 10.dp), radius = 22.dp, padding = 14.dp) {
+                Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
                     Text(if (kind == Kind.INCOME) "Situação da receita" else "Situação da despesa", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                     PaymentStatusChoice(settled, paid) { paid = true; paymentStatusTouched = true }
                     PaymentStatusChoice(pending, !paid) { paid = false; paymentStatusTouched = true }
@@ -333,7 +333,7 @@ private fun TxEditor(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
             }
 
             if (tx == null) {
-                Glass(Modifier.padding(top = 10.dp), radius = 22.dp, padding = 14.dp) {
+                Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
                     Text("Parcelamento e repetição", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                     Field("Número de parcelas", reps, { reps = it.filter(Char::isDigit) }, keyboard = KeyboardType.Number, maxLength = 2)
                     if ((reps.toIntOrNull() ?: 1) > 1) SelectField(
@@ -385,7 +385,7 @@ private fun GoalMoveView(s: AppState, tx: com.finanplus.core.Tx, close: () -> Un
     val goal = s.goals.firstOrNull { it.id == tx.goalId }
     val saved = tx.kind == Kind.EXPENSE
     Header(if (saved) "Guardado na meta" else "Retirado da meta", goal?.name ?: "Meta excluída")
-    Glass(Modifier.padding(top = 4.dp), radius = 22.dp, padding = 14.dp) {
+    Glass(Modifier.padding(top = 4.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
         Text(Money.format(tx.value), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Fin.c.accent)
         Text("${tx.date.br()} · ${s.account(tx.accountId)?.name ?: "Conta"}", style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted)
         Text(
@@ -425,7 +425,7 @@ private fun GoalEditor(s: AppState, sheet: Sheet.GoalEdit, close: () -> Unit) {
     if (g != null) {
         MoneyField("Guardar ou retirar agora (R$)", move, { move = it }, placeholder = "Ex.: 100 ou -50")
         val mv = Money.parse(move)
-        if (mv != null && mv != 0L) Glass(Modifier.padding(top = 6.dp), radius = 20.dp, padding = 13.dp) {
+        if (mv != null && mv != 0L) Glass(Modifier.padding(top = 6.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 13.dp) {
             val withdraw = mv < 0
             SwitchRow(
                 if (withdraw) "Devolver para a conta" else "Tirar da conta",

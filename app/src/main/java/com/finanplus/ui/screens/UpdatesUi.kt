@@ -93,7 +93,7 @@ private fun UpdateCard(
     secondary: String? = null, onSecondary: (() -> Unit)? = null, onDismiss: () -> Unit,
 ) {
     val p = Fin.c
-    Glass(Modifier.padding(top = 12.dp), radius = 26.dp, padding = 16.dp) {
+    Glass(Modifier.padding(top = 12.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AppIcon(icon, p.accent, size = 22.dp, filled = true)
             Spacer(Modifier.width(8.dp))

@@ -45,6 +45,11 @@ Todos os temas (claro, escuros, OLED, Gruvbox…) usam os mesmos componentes; as
 - Os quadradinhos de ícone dos itens de Meu dinheiro passam a 44 dp, como na proposta.
 - A ordem, os textos e o que cada item abre não mudam.
 
+## Resumo, Ajustes, Boas-vindas e o resto (parte 5)
+
+- O mesmo canto de 28 dp em todos os cartões que ainda tinham raios próprios: Resumo, resumo do mês, Ajustes, Boas-vindas, Lançamentos e calendário, Assistente, aviso de atualização, Início (Próximos vencimentos e Falta receber/pagar) e as telas de lançamento, transferência e leitura de boleto.
+- Com isso, o app inteiro usa uma só forma de cartão, como na proposta. Textos, ordem e funções não mudam.
+
 ## Partes
 
 1. Base visual (este documento)

@@ -147,7 +147,7 @@ fun HomeAssistantCard(s: AppState) {
     // UM aviso principal, que cruza informações (ver INICIO.md):
     // 1) risco no próximo dia com contas; 2) a frase mais útil do resumo que não repete os cartões de cima;
     // 3) a dica principal. O resumo completo, as dicas e as perguntas ficam na folha do assistente.
-    Glass(Modifier.padding(top = 12.dp), radius = 26.dp, padding = 16.dp) {
+    Glass(Modifier.padding(top = 12.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.ASSIST, p.accent, size = 22.dp, filled = true)
             Spacer(Modifier.width(8.dp))

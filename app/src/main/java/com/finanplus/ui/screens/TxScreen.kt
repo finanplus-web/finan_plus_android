@@ -378,7 +378,7 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
                 val status = when { isRefund -> stringResource(R.string.tx_refund_short); card -> stringResource(R.string.tx_more_card); paid -> stringResource(if (isExpense) R.string.tx_paid else R.string.tx_received); else -> stringResource(if (isExpense) R.string.tx_to_pay else R.string.tx_to_receive) }
                 val parts = if (reps > 1 && !isRefund) "${reps}x" else stringResource(R.string.tx_single)
                 val rot by androidx.compose.animation.core.animateFloatAsState(if (moreOpen) 180f else 0f, tween(200), label = "mais opções")
-                Glass(Modifier.fillMaxWidth().padding(top = 14.dp), radius = 18.dp, padding = 0.dp) {
+                Glass(Modifier.fillMaxWidth().padding(top = 14.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) {
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.Button) { moreOpen = !moreOpen }.padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,

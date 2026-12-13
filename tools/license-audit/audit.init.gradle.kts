@@ -20,6 +20,9 @@ import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 
 initscript {
     repositories {
+        // espelho oficial do Maven Central mantido pelo Google, antes do portal: o repo.maven.apache.org às vezes
+        // recusa o GitHub Actions com 429 (ver tools/ci-maven-mirror.gradle); o que não estiver nele segue para o portal
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         gradlePluginPortal()
     }
     dependencies {

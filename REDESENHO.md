@@ -26,6 +26,13 @@ Proposta visual (protótipo navegável): https://claude.ai/artifact/JwB3XzYrwSNU
 
 Todos os temas (claro, escuros, OLED, Gruvbox…) usam os mesmos componentes; as cores vêm da paleta de cada tema.
 
+## Início (parte 2)
+
+- **Topo na cor de ação**, com cantos de 32 dp: "Finan+", a data, "Ocultar valores", Ajustes, o **Saldo atual** em destaque e o **Previsto** (com o ⓘ e a comparação com o mês anterior) num bloco translúcido. A barra "Despesas equivalem a …% das receitas" continua no mesmo lugar. Texto branco sobre o azul (contraste ≥ 4,5:1); nos temas escuros o topo usa o tom suave do destaque.
+- **Atalhos redondos** logo abaixo: Despesa, Receita, Transferir e Ler boleto, que abrem as mesmas telas do menu do +.
+- O resto do Início não muda: Falta receber / Falta pagar, Assistente, avisos de atualização e Próximos vencimentos.
+- O menu do + ("Adicionar movimentação") já segue a base visual da parte 1 e não muda.
+
 ## Partes
 
 1. Base visual (este documento)

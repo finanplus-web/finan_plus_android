@@ -33,6 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -117,55 +120,69 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
     val monthFrom = ym.atDay(1)
 
     LazyColumn(state = listState, contentPadding = screenPadding(), modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
-        // topo: nome, data e "Ocultar valores" (o slogan fica só na tela de boas-vindas)
+        // topo (REDESENHO.md): um bloco na cor de ação com nome, data, "Ocultar valores", Ajustes, o saldo atual e o
+        // previsto. Nos temas escuros o bloco usa o tom suave do destaque, para o texto manter o contraste.
         item {
-            Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f)) {
-                    Text("Finan+", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-                    // data dinâmica (ex.: "Quinta, 8 de outubro"); muda sozinha com o dia
-                    Text(MonthCalendar.dayTitle(today, today), style = MaterialTheme.typography.labelSmall, color = p.muted)
+            val heroBg = if (p.dark) Brush.linearGradient(listOf(p.accent2, p.surface.compositeOver(p.bg)))
+                else Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(p.accent, Color.Black, 0.10f), p.accent)) // texto branco ≥ 4,5:1
+            val heroText = if (p.dark) p.text else Color.White
+            val heroMuted = if (p.dark) p.muted else Color.White.copy(alpha = 0.92f)
+            val heroInner = if (p.dark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.16f)
+            val heroNegative = if (p.dark) p.red else Color(0xFFFFD9DF)
+            val heroChipBg = if (p.dark) Color.White.copy(alpha = 0.08f) else Color.White
+            // vidro azul (REDESENHO.md): o azul um pouco translúcido, um brilho suave em cima e a mesma borda clara
+            // dos outros cartões (mais forte em cima, como o reflexo na borda de um vidro)
+            val heroShape = RoundedCornerShape(32.dp)
+            val sheen = Brush.verticalGradient(listOf(Color.White.copy(alpha = if (p.dark) 0.06f else 0.14f), Color.Transparent))
+            val rim = Brush.verticalGradient(listOf(Color.White.copy(alpha = if (p.dark) 0.22f else 0.75f), Color.White.copy(alpha = if (p.dark) 0.06f else 0.22f)))
+            Column(
+                Modifier.fillMaxWidth()
+                    .shadow(14.dp, heroShape, clip = false, ambientColor = p.accent, spotColor = p.accent)
+                    .clip(heroShape).background(heroBg, alpha = if (p.dark) 1f else 0.94f).background(sheen)
+                    .border(1.dp, rim, heroShape)
+                    .padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 16.dp),
+            ) {
+                Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Finan+", style = MaterialTheme.typography.headlineSmall, color = heroText, modifier = Modifier.semantics { heading() })
+                        // data dinâmica (ex.: "Quinta, 8 de outubro"); muda sozinha com o dia
+                        Text(MonthCalendar.dayTitle(today, today), style = MaterialTheme.typography.labelSmall, color = heroMuted)
+                    }
+                    Row(
+                        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(99.dp))
+                            .background(heroInner)
+                            .clickable(role = Role.Button) { com.finanplus.data.Repo.update { it.copy(privacy = !it.privacy) } }
+                            .semantics { contentDescription = if (hide) "Mostrar valores financeiros" else "Ocultar valores financeiros" }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AppIcon(Ico.SHIELD, heroText, size = 16.dp)
+                        Spacer(Modifier.width(5.dp))
+                        Text(if (hide) "Mostrar valores" else "Ocultar valores", color = heroText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    // Ajustes saiu da barra inferior (NAVEGACAO.md): fica aqui, no topo do Início
+                    Box(
+                        Modifier.padding(start = 8.dp).size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(heroInner)
+                            .clickable(role = Role.Button) { nav.tab = com.finanplus.ui.Tab.PREFS }
+                            .semantics { contentDescription = "Ajustes" },
+                        contentAlignment = Alignment.Center,
+                    ) { AppIcon(Ico.SETTINGS, heroText, size = 20.dp) }
                 }
-                Row(
-                    Modifier.clip(RoundedCornerShape(99.dp))
-                        .background(if (hide) p.successContainer else p.accent2)
-                        .clickable(role = Role.Button) { com.finanplus.data.Repo.update { it.copy(privacy = !it.privacy) } }
-                        .semantics { contentDescription = if (hide) "Mostrar valores financeiros" else "Ocultar valores financeiros" }
-                        .padding(horizontal = 11.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AppIcon(Ico.SHIELD, if (hide) p.green else p.accent, size = 16.dp)
-                    Spacer(Modifier.width(5.dp))
-                    Text(if (hide) "Mostrar valores" else "Ocultar valores", color = if (hide) p.green else p.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                }
-                // Ajustes saiu da barra inferior (NAVEGACAO.md): fica aqui, no topo do Início
-                Box(
-                    Modifier.padding(start = 8.dp).size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(p.accent2)
-                        .clickable(role = Role.Button) { nav.tab = com.finanplus.ui.Tab.PREFS }
-                        .semantics { contentDescription = "Ajustes" },
-                    contentAlignment = Alignment.Center,
-                ) { AppIcon(Ico.SETTINGS, p.accent, size = 20.dp) }
-            }
-        }
-        // saldo atual e previsto num cartão só; a conta do previsto fica no botão "info"
-        item {
-            Glass(radius = 30.dp, padding = 16.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconTile(Ico.WALLET, p.accent, p.accent2, size = 44.dp, iconSize = 22.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text("Saldo atual", style = MaterialTheme.typography.bodyMedium, color = p.muted, fontWeight = FontWeight.SemiBold)
-                }
-                Spacer(Modifier.height(10.dp))
+                Text("Saldo atual", style = MaterialTheme.typography.bodyMedium, color = heroMuted, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
                 MoneyText(
-                    balance, color = if (balance < 0) p.red else p.text,
+                    balance, color = if (balance < 0) heroNegative else heroText,
                     style = MaterialTheme.typography.headlineMedium.copy(fontSize = 34.sp, fontWeight = FontWeight.ExtraBold),
                 )
-                HorizontalDivider(Modifier.padding(top = 14.dp, bottom = 6.dp), thickness = 1.dp, color = p.border)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
+                Spacer(Modifier.height(12.dp))
+                // previsto num bloco translúcido dentro do topo (REDESENHO.md: um número grande, o resto menor)
+                // (a comparação com o mês anterior fica embaixo do valor, para o rótulo "Previsto em 31/12" não ser cortado)
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(heroInner).padding(start = 14.dp, end = 10.dp, top = 4.dp, bottom = 12.dp)) {
+                    Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 stringResource(R.string.home_forecast_label, projectionEnd.format(DM)),
-                                style = MaterialTheme.typography.bodySmall, color = p.muted, fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.bodySmall, color = heroMuted, fontWeight = FontWeight.SemiBold,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                             )
                             // botão "info": área de toque de 48dp, ícone pequeno
@@ -175,10 +192,10 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
                                     .clickable(role = Role.Button) { nav.open(Sheet.ForecastInfo) }
                                     .semantics { contentDescription = info },
                                 contentAlignment = Alignment.Center,
-                            ) { AppIcon(Ico.INFO, p.muted, size = 18.dp) }
+                            ) { AppIcon(Ico.INFO, heroMuted, size = 18.dp) }
                         }
                         MoneyText(
-                            future, color = if (future < 0) p.red else p.accent,
+                            future, color = if (future < 0) heroNegative else heroText,
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                         )
                     }
@@ -191,8 +208,8 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
                             (if (d >= 0) "+" else "−") + Money.format(kotlin.math.abs(d)),
                             MonthCalendar.monthName(ym.minusMonths(1)),
                         )
-                        Spacer(Modifier.width(8.dp))
-                        Box(Modifier.clip(RoundedCornerShape(99.dp)).background(chipColor.copy(alpha = 0.12f)).padding(horizontal = 9.dp, vertical = 5.dp)) {
+                        Spacer(Modifier.height(8.dp))
+                        Box(Modifier.clip(RoundedCornerShape(99.dp)).background(heroChipBg).padding(horizontal = 10.dp, vertical = 6.dp)) {
                             Text(chipText, color = chipColor, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -200,14 +217,23 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
                 // uso das receitas: só quando já entrou alguma receita no mês
                 if (flow.income > 0) {
                     Spacer(Modifier.height(12.dp))
-                    Bar(flow.expense.toFloat() / flow.income, p.accent, Modifier.sensitive(hide))
+                    Bar(flow.expense.toFloat() / flow.income, heroText, Modifier.sensitive(hide))
                     Spacer(Modifier.height(8.dp))
                     val used = flow.expense * 100.0 / flow.income
                     Text(
                         if (hide) "Valores ocultos." else "Despesas equivalem a ${"%.1f".format(BR, used)}% das receitas recebidas.",
-                        style = MaterialTheme.typography.bodySmall, color = p.muted, fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodySmall, color = heroMuted, fontWeight = FontWeight.SemiBold,
                     )
                 }
+            }
+        }
+        // atalhos redondos (REDESENHO.md): as ações mais usadas do menu do +, abrindo as mesmas telas
+        item {
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                com.finanplus.ui.components.ShortcutButton(Ico.EXPENSE, "Despesa", p.red) { nav.open(Sheet.TxEdit(Kind.EXPENSE)) }
+                com.finanplus.ui.components.ShortcutButton(Ico.INCOME, "Receita", p.green) { nav.open(Sheet.TxEdit(Kind.INCOME)) }
+                com.finanplus.ui.components.ShortcutButton(Ico.TRANSFER, "Transferir", p.accent) { nav.open(Sheet.TransferEdit()) }
+                com.finanplus.ui.components.ShortcutButton(Ico.RECEIPT, "Ler boleto", p.accent) { nav.open(Sheet.BillImport()) }
             }
         }
         // o que falta entrar e sair no mês; tocar abre Lançamentos já filtrado

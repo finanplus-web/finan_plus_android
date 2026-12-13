@@ -33,6 +33,12 @@ Todos os temas (claro, escuros, OLED, Gruvbox…) usam os mesmos componentes; as
 - O resto do Início não muda: Falta receber / Falta pagar, Assistente, avisos de atualização e Próximos vencimentos.
 - O menu do + ("Adicionar movimentação") já segue a base visual da parte 1 e não muda.
 
+## Nova despesa/receita e Lançamentos (parte 3)
+
+- **Despesa | Receita** em pílula, cada lado com o ícone do seu significado (seta para baixo vermelha, seta para cima verde). O fundo continua neutro; a cor forte fica no valor, como antes.
+- **Categoria** em quadradinhos com ícone e nome embaixo: as mesmas 4 mais usadas e "Todas", que abre a lista completa como antes.
+- O resto do formulário (data, descrição e sugestões, anotações, Mais opções, Salvar) e a tela de Lançamentos já seguem a base visual da parte 1 e não mudam.
+
 ## Partes
 
 1. Base visual (este documento)

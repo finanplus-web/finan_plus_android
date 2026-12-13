@@ -15,30 +15,29 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.finanplus.core.Donation
 import com.finanplus.ui.components.Ico
 import com.finanplus.ui.components.Pill
 import com.finanplus.ui.theme.Fin
 
+/** Título do item em Ajustes › Aplicativo, logo abaixo de Atualizações (DOACAO.md). */
+const val DONATE_PAGE = "Apoiar o Finan+"
+
 /**
- * Ajustes › Aplicativo › Sobre: "Apoiar o Finan+" (DOACAO.md). Discreto, sem lembretes: só copia o Pix
- * (copia e cola, sem valor fixo) ou a chave. Nada é enviado; o código é montado no próprio app.
+ * Ajustes › Aplicativo › Apoiar o Finan+ (DOACAO.md). Fica à vista na lista de Ajustes, mas sem lembretes:
+ * só copia o Pix (copia e cola, sem valor fixo) ou a chave. Nada é enviado; o código é montado no próprio app.
  */
 @Composable
 fun DonationSection() {
     val ctx = LocalContext.current
     val p = Fin.c
-    Column(Modifier.padding(top = 14.dp)) {
-        Text("Apoiar o Finan+", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+    Column {
         Text(
             "O Finan+ é gratuito, sem anúncios e sem coleta de dados. Se ele ajuda você, dá para apoiar o desenvolvimento com um Pix de qualquer valor. É opcional e nada muda no app.",
-            style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+            style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(bottom = 10.dp),
         )
-        Pill("Copiar Pix copia e cola", Modifier.fillMaxWidth(), selected = true, icon = Ico.HEALTH) {
+        Pill("Copiar Pix copia e cola", Modifier.fillMaxWidth(), selected = true, icon = Ico.DONATE) {
             copy(ctx, "Pix Finan+", Donation.pixCode, "Pix copiado. Cole no app do seu banco e escolha o valor.")
         }
         Pill("Copiar chave Pix", Modifier.fillMaxWidth().padding(top = 6.dp)) {

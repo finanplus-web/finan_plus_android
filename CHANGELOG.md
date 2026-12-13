@@ -1,5 +1,9 @@
 # Changelog
 
+## Próxima versão
+
+- **Apoiar o Finan+ mais à vista** ([DOACAO.md](DOACAO.md)): a doação por Pix saiu de dentro de *Sobre* e virou um item próprio em *Ajustes › Aplicativo*, logo abaixo de **Atualizações**, com o ícone de mão com coração. A tela é a mesma (**Copiar Pix copia e cola** e **Copiar chave Pix**), e continua sem lembretes nem pedidos em outras telas.
+
 ## 1.18.0 — Anotações, atalhos no ícone, atualização sem travar e doação por Pix (12/12/2026)
 
 - **Atalhos no ícone do app** ([ATALHOS.md](ATALHOS.md)): segurar o ícone do Finan+ na tela inicial ou na gaveta de apps mostra **Nova despesa**, **Nova receita**, **Transferência entre contas** e **Ler boleto ou fatura**. Cada atalho abre a tela direto; com PIN ou digital ligados, o app pede o desbloqueio antes. Os atalhos também podem ser arrastados para a tela inicial como ícones próprios (no launcher que permitir).

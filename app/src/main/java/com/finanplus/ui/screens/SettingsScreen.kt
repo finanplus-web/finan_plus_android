@@ -383,10 +383,12 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
             Collapsible("Atualizações", first = true, summary = if (dev.updateCheck) "Busca no GitHub ligada" else "Busca no GitHub desligada") {
                 UpdateSettings()
             }
+            Collapsible(DONATE_PAGE, summary = "Doe por Pix, de qualquer valor") {
+                DonationSection()
+            }
             Collapsible("Sobre", summary = "Conheça o Finan+ · versão ${BuildConfig.VERSION_NAME}") {
                 Pill("Ver apresentação", Modifier.fillMaxWidth().padding(bottom = 8.dp), icon = com.finanplus.ui.components.Ico.ASSIST) { Welcome.reopen.value = true }
                 AboutText()
-                DonationSection()
             }
         } }
 
@@ -482,6 +484,7 @@ private fun Collapsible(title: String, summary: String, first: Boolean = false, 
         "Dados e backup" -> com.finanplus.ui.components.Ico.DATABASE
         FEATURES_PAGE -> com.finanplus.ui.components.Ico.TUNE
         "Atualizações" -> com.finanplus.ui.components.Ico.DOWN
+        DONATE_PAGE -> com.finanplus.ui.components.Ico.DONATE
         else -> com.finanplus.ui.components.Ico.INFO
     }
     when (page.value) {

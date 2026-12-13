@@ -35,6 +35,7 @@ No Duotone, a parte clara do desenho é a mesma cor do ícone com opacidade 0,2,
 | `CHECK` | `check` | `check` |  |
 | `CARD` | `credit_card` | `credit-card` |  |
 | `INFO` | `info` | `info` |  |
+| `DONATE` | (novo) | `hand-heart` |  |
 | `EDIT` | `edit` | `pencil-simple` |  |
 | `GAMES` | `sports_esports` | `game-controller` |  |
 | `TREND` | `trending_up` | `trend-up` |  |

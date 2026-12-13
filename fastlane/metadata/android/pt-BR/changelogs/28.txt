@@ -1,0 +1,1 @@
+Visual novo: cartões mais arredondados, botões em pílula e Início com o saldo num cartão de vidro e atalhos redondos (despesa, receita, transferir, ler boleto). Crie uma categoria na tela de despesa e receita sem perder o que já preencheu. Ajustes abre com animação pela engrenagem, e o deslize entre abas para em Resumo. Doação por Pix como item próprio em Ajustes.

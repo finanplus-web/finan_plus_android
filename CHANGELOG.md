@@ -2,12 +2,14 @@
 
 ## Não lançado
 
+## 1.19.0 — Visual novo, criar categoria no lançamento e Ajustes com animação (13/12/2026)
+
+- **Visual novo** ([REDESENHO.md](REDESENHO.md)): o app ficou mais claro e fácil de usar, sem mudar nenhuma função, nome ou caminho. Cartões com cantos mais arredondados, botões e filtros em pílula, e a barra inferior flutuante com o + no centro.
+- **Início redesenhado:** o topo ganhou um cartão de vidro na cor de ação com o **Saldo atual** em destaque, o **Previsto** (com o ⓘ e a comparação com o mês anterior) e a barra de despesas sobre receitas. Logo abaixo, atalhos redondos para **Despesa**, **Receita**, **Transferir** e **Ler boleto**, as mesmas telas do menu do +.
+- **Tela de despesa e receita:** **Despesa | Receita** em pílula, com seta vermelha para baixo e verde para cima; as categorias mais usadas viraram quadradinhos com ícone e nome.
 - **Ajustes abre com animação:** tocar na engrenagem do Início abre Ajustes como um círculo que cresce a partir dela; ao voltar, o círculo encolhe até a engrenagem.
 - **Deslize entre abas para em Resumo:** deslizar para o lado passava de Resumo e abria Ajustes, como se ainda houvesse uma aba ali. Agora o deslize fica nas 4 abas da barra; Ajustes abre só pela engrenagem do Início.
 - **Criar categoria sem perder o lançamento:** na lista de categorias da tela de despesa e receita, ao buscar um nome que não existe aparece **Criar categoria “nome”**; o botão **Nova categoria**, no topo da lista, leva direto ao campo do nome, e uma dica embaixo das categorias avisa que dá para criar por ali. A categoria é criada ali mesmo, já fica escolhida, e o valor, a data e o resto do que você preencheu continuam. Antes, era preciso ir em Gerenciar categorias, e o formulário se perdia.
-
-## Próxima versão
-
 - **Apoiar o Finan+ mais à vista** ([DOACAO.md](DOACAO.md)): a doação por Pix saiu de dentro de *Sobre* e virou um item próprio em *Ajustes › Aplicativo*, logo abaixo de **Atualizações**, com o ícone de mão com coração. A tela é a mesma (**Copiar Pix copia e cola** e **Copiar chave Pix**), e continua sem lembretes nem pedidos em outras telas.
 
 ## 1.18.0 — Anotações, atalhos no ícone, atualização sem travar e doação por Pix (12/12/2026)

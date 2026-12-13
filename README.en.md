@@ -10,6 +10,13 @@ This is the native Android version, written in **Kotlin + Jetpack Compose**: dat
 
 The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The detailed feature documents are in Portuguese.
 
+## What's new in 1.19.0
+
+- **New look:** rounder cards, pill-shaped buttons and a Home screen with the current balance (*Saldo atual*) on a glass card, plus round shortcuts for expense, income, transfer and reading a bill. No feature moved. See [REDESENHO.md](REDESENHO.md).
+- **Create a category without losing the transaction:** in the category list on the expense and income screen, create a new category right there; what you already filled in stays.
+- **Animated Settings:** the gear on Home opens Settings (*Ajustes*) as a circle growing from it, and swiping between tabs stops at *Resumo* (Summary).
+- **Support Finan+:** the Pix donation is now its own item in *Ajustes › Aplicativo*.
+
 ## What's new in 1.18.0
 
 - **Notes on transactions:** an *Anotações (opcional)* (notes) field on the expense and income screen, for multi-line remarks. The first line shows in the list, and search and CSV include notes. Works together with Finan+ web. See [ANOTACOES.md](ANOTACOES.md).

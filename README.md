@@ -6,6 +6,13 @@ Esta é a versão nativa para Android, em **Kotlin + Jetpack Compose**: dados cr
 
 **English:** [README.en.md](README.en.md)
 
+## Novidades da versão 1.19.0
+
+- **Visual novo:** cartões mais arredondados, botões em pílula e um Início com o Saldo atual em destaque num cartão de vidro, mais atalhos redondos para Despesa, Receita, Transferir e Ler boleto. Nenhuma função mudou de lugar. Detalhes em [REDESENHO.md](REDESENHO.md).
+- **Criar categoria sem perder o lançamento:** na lista de categorias da tela de despesa e receita, crie uma categoria nova ali mesmo; o que você já preencheu continua.
+- **Ajustes com animação:** a engrenagem do Início abre Ajustes como um círculo que cresce a partir dela, e o deslize entre abas para em Resumo.
+- **Apoiar o Finan+:** a doação por Pix virou um item próprio em *Ajustes › Aplicativo*.
+
 ## Novidades da versão 1.18.0
 
 - **Anotações nos lançamentos:** campo *Anotações (opcional)* na tela de despesa e receita, para observações de várias linhas. A primeira linha aparece na lista, e a busca e o CSV incluem as anotações. Funciona junto com o Finan+ web. Detalhes em [ANOTACOES.md](ANOTACOES.md).

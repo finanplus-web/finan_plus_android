@@ -1,0 +1,1 @@
+New look: rounder cards, pill buttons and a Home screen with the balance on a glass card and round shortcuts (expense, income, transfer, read a bill). Create a category on the expense and income screen without losing what you filled in. Settings opens with an animation from the gear, and swiping between tabs stops at Summary. Pix donation is its own item in Settings.

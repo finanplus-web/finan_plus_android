@@ -159,7 +159,8 @@ class ScreenshotTest {
             tab("Início")
             compose.onNode(hasContentDescription("Adicionar movimentação")).performClick()
             shot("adicionar-opcoes")
-            compose.onNode(hasText("Despesa")).performClick()
+            // "Despesa" também é um atalho do Início (REDESENHO.md): toca a opção do menu pelo texto de apoio dela
+            compose.onNode(hasText("Dinheiro que saiu")).performClick()
             shot("novo-lancamento")
         }
         Repo.showForScreenshots(demo.copy(theme = ThemeId.TOKYO))

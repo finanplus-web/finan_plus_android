@@ -3,6 +3,8 @@
 
 package com.finanplus.ui
 
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.graphicsLayer
 import android.Manifest
 import android.os.Build
 import androidx.compose.ui.res.stringResource
@@ -376,9 +378,20 @@ private fun MainScaffold(s: AppState, dev: DeviceSettings, activity: MainActivit
                     }
                 }
             }
-            // Ajustes: por cima das abas, aberto pela engrenagem; "Voltar" leva ao Início, como antes
-            if (nav.tab == Tab.PREFS) Box(
-                Modifier.fillMaxSize().background(Fin.c.bg).nestedScroll(collapseOnScroll),
+            // Ajustes: por cima das abas, aberto pela engrenagem; "Voltar" leva ao Início, como antes.
+            // Abre como um círculo que cresce a partir da engrenagem e, ao voltar, encolhe até ela.
+            val prefsOpen = nav.tab == Tab.PREFS
+            val reveal = remember { androidx.compose.animation.core.Animatable(if (prefsOpen) 1f else 0f) }
+            LaunchedEffect(prefsOpen) {
+                reveal.animateTo(
+                    if (prefsOpen) 1f else 0f,
+                    tween(if (prefsOpen) 460 else 320, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                )
+            }
+            if (prefsOpen || reveal.value > 0f) Box(
+                Modifier.fillMaxSize()
+                    .graphicsLayer { clip = true; shape = RevealShape(reveal.value, com.finanplus.ui.screens.SettingsOpen.origin.value) }
+                    .background(Fin.c.bg).nestedScroll(collapseOnScroll),
                 contentAlignment = Alignment.TopCenter,
             ) { SettingsScreen(s, dev, activity) }
             // Faixa atrás da barra de status: o conteúdo rolado não fica sob os ícones do sistema.
@@ -734,5 +747,25 @@ private fun ProblemNotice(reask: Int) {
             }
             is LoadProblem.Dropped -> { dialogs.notice("Dados revisados", "${com.finanplus.core.Words.count(p.count, "registro inválido foi ignorado", "registros inválidos foram ignorados")} ao abrir os dados."); Repo.dismissProblem() }
         }
+    }
+}
+
+/**
+ * Círculo que cresce de [origin] (a engrenagem do Início) até cobrir a tela: [progress] 0 = um ponto, 1 = tela toda.
+ * Sem origem conhecida (ex.: aberto por "Recursos do app" antes de o Início aparecer), parte do canto superior direito.
+ */
+private class RevealShape(private val progress: Float, private val origin: androidx.compose.ui.geometry.Offset?) : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(
+        size: androidx.compose.ui.geometry.Size,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        density: androidx.compose.ui.unit.Density,
+    ): androidx.compose.ui.graphics.Outline {
+        if (progress >= 1f) return androidx.compose.ui.graphics.Outline.Rectangle(size.toRect())
+        val o = origin ?: androidx.compose.ui.geometry.Offset(size.width - with(density) { 44.dp.toPx() }, with(density) { 72.dp.toPx() })
+        val far = kotlin.math.hypot(kotlin.math.max(o.x, size.width - o.x), kotlin.math.max(o.y, size.height - o.y))
+        val r = far * progress
+        return androidx.compose.ui.graphics.Outline.Generic(
+            androidx.compose.ui.graphics.Path().apply { addOval(androidx.compose.ui.geometry.Rect(o, r)) },
+        )
     }
 }

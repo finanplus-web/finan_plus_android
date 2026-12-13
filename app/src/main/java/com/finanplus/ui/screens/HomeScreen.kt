@@ -3,6 +3,8 @@
 
 package com.finanplus.ui.screens
 
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -162,7 +164,9 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
                     }
                     // Ajustes saiu da barra inferior (NAVEGACAO.md): fica aqui, no topo do Início
                     Box(
-                        Modifier.padding(start = 8.dp).size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(heroInner)
+                        Modifier.padding(start = 8.dp).size(44.dp)
+                            .onGloballyPositioned { SettingsOpen.origin.value = it.boundsInRoot().center }
+                            .clip(androidx.compose.foundation.shape.CircleShape).background(heroInner)
                             .clickable(role = Role.Button) { nav.tab = com.finanplus.ui.Tab.PREFS }
                             .semantics { contentDescription = "Ajustes" },
                         contentAlignment = Alignment.Center,

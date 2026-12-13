@@ -52,7 +52,11 @@ import kotlinx.coroutines.launch
 internal const val FEATURES_PAGE = "Recursos do app"
 
 /** Pedido para abrir uma página de Ajustes a partir de outra tela (o SettingsScreen consome e limpa). */
-object SettingsOpen { val page = MutableStateFlow<String?>(null) }
+object SettingsOpen {
+    val page = MutableStateFlow<String?>(null)
+    /** centro da engrenagem do Início (coordenadas da raiz): Ajustes abre como um círculo crescendo dali */
+    val origin = androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Offset?>(null)
+}
 
 /** Abre Ajustes › Recursos do app. */
 fun openFeaturesPage(nav: com.finanplus.ui.Nav) { SettingsOpen.page.value = FEATURES_PAGE; nav.tab = Tab.PREFS }

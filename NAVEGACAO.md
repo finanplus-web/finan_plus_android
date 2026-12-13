@@ -4,7 +4,7 @@ A barra inferior tem **4 abas e o + no centro**: Início, Lançamentos, **+**, M
 
 ## O que mudou
 
-- **Ajustes saiu da barra.** Abre pela **engrenagem no topo do Início**, ao lado de "Ocultar valores". O deslize lateral passa só pelas 4 abas da barra e para em Resumo; Ajustes abre por cima das abas e "Voltar" leva ao Início, como antes.
+- **Ajustes saiu da barra.** Abre pela **engrenagem no topo do Início**, ao lado de "Ocultar valores". O deslize lateral passa só pelas 4 abas da barra e para em Resumo; Ajustes abre por cima das abas, como um círculo que cresce a partir da engrenagem (e encolhe de volta até ela), e "Voltar" leva ao Início, como antes.
 - **O + fica no centro da barra**, centralizado na mesma linha das abas, e não flutua mais por cima do conteúdo da lista.
   - **Tocar:** abre o menu **Adicionar movimentação** (Despesa, Receita, Transferência entre contas, Estorno no cartão, Ler boleto ou fatura, Nova recorrência e Despesa compartilhada). "Estorno no cartão" só aparece com um cartão cadastrado e abre no primeiro cartão (dá para trocar em "Pagar com").
   - **Segurar:** abre direto uma **despesa nova**, com vibração curta.

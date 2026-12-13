@@ -152,7 +152,7 @@ private fun PageView(pg: Page) {
         Text(pg.eyebrow.uppercase(com.finanplus.ui.components.BR), style = MaterialTheme.typography.labelMedium, color = p.accent, fontWeight = FontWeight.Bold)
         Text(pg.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })
         Text(pg.lead, style = MaterialTheme.typography.bodyLarge, color = p.muted, modifier = Modifier.padding(top = 6.dp))
-        Glass(Modifier.padding(top = 18.dp), radius = 24.dp, padding = 14.dp) {
+        Glass(Modifier.padding(top = 18.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
             pg.points.forEach { pt ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(p.accent2), contentAlignment = Alignment.Center) {

@@ -301,15 +301,18 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
                     val cur = TxForm.displayCategory(category)
                     if (category.isNotBlank() && cur !in base) listOf(cur) + base.take(3) else base
                 }
-                FlowRow(Modifier.fillMaxWidth().testTag(TxTags.CATEGORY_ROW), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // REDESENHO.md: as mesmas 4 categorias + "Todas", em quadradinhos com ícone e nome
+                Row(Modifier.fillMaxWidth().testTag(TxTags.CATEGORY_ROW), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     chips.forEach { c ->
                         val on = category.isNotBlank() && TxForm.displayCategory(category) == c
-                        FormChip(Words.ordinal(c), on, TxIcons.forCategory(c), Modifier.testTag(TxTags.chip(c))) { category = c }
+                        CategoryTile(Words.ordinal(c), on, TxIcons.forCategory(c), Modifier.weight(1f).testTag(TxTags.chip(c))) { category = c }
                     }
-                    FormChip(stringResource(R.string.tx_all_categories), false, null, Modifier.testTag(TxTags.ALL_CATEGORIES), trailing = Ico.NEXT) {
+                    CategoryTile(stringResource(R.string.tx_all_categories), false, Ico.NEXT, Modifier.weight(1f).testTag(TxTags.ALL_CATEGORIES)) {
                         focus.clearFocus(); keyboard?.hide(); drawer = true
                     }
                 }
+                // dica: criar categoria sem perder o que já foi preenchido
+                Text(stringResource(R.string.tx_category_hint), Modifier.padding(top = 6.dp, start = 2.dp), style = MaterialTheme.typography.bodySmall, color = p.muted)
 
                 // ---- data: Hoje, Ontem, Escolher
                 FormLabel(stringResource(R.string.tx_date))
@@ -377,7 +380,7 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
                 val status = when { isRefund -> stringResource(R.string.tx_refund_short); card -> stringResource(R.string.tx_more_card); paid -> stringResource(if (isExpense) R.string.tx_paid else R.string.tx_received); else -> stringResource(if (isExpense) R.string.tx_to_pay else R.string.tx_to_receive) }
                 val parts = if (reps > 1 && !isRefund) "${reps}x" else stringResource(R.string.tx_single)
                 val rot by androidx.compose.animation.core.animateFloatAsState(if (moreOpen) 180f else 0f, tween(200), label = "mais opções")
-                Glass(Modifier.fillMaxWidth().padding(top = 14.dp), radius = 18.dp, padding = 0.dp) {
+                Glass(Modifier.fillMaxWidth().padding(top = 14.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) {
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.Button) { moreOpen = !moreOpen }.padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -450,6 +453,17 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
         current = TxForm.displayCategory(category).takeIf { category.isNotBlank() },
         onPick = { category = it; drawer = false }, onClose = { drawer = false },
         onManage = { drawer = false; leaveThen { nav.tab = com.finanplus.ui.Tab.ACCOUNTS; nav.moneyPage = PAGE_CATEGORIES } },
+        // nova categoria criada aqui mesmo: entra na lista, já fica escolhida e o formulário não se perde
+        onCreate = { name ->
+            when (val r = Ops.addCategory(Repo.state.value, kind, name)) {
+                is com.finanplus.core.Outcome.Err -> dialogs.notice(r.title, r.message)
+                is com.finanplus.core.Outcome.Ok -> {
+                    Repo.replace(r.state)
+                    category = name.trim().take(40)
+                    drawer = false
+                }
+            }
+        },
     )
     // ---- pagar com / receber em
     if (payPicker) PayWithSheet(s, isExpense, canCard, card, cardId, accountId, onClose = { payPicker = false }) { isCard, id ->

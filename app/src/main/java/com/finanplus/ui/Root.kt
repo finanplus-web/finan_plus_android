@@ -3,6 +3,8 @@
 
 package com.finanplus.ui
 
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.graphicsLayer
 import android.Manifest
 import android.os.Build
 import androidx.compose.ui.res.stringResource
@@ -322,20 +324,26 @@ private fun MainScaffold(s: AppState, dev: DeviceSettings, activity: MainActivit
     // Os botões da barra inferior continuam funcionando; os dois caminhos mudam o mesmo nav.tab.
     val homeListState = rememberLazyListState()
     val movesListState = rememberLazyListState()
-    val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = nav.tab.ordinal) { Tab.entries.size }
+    // Ajustes não é aba da barra (fica na engrenagem do Início, NAVEGACAO.md): o deslize lateral passa só
+    // pelas 4 abas e para em Resumo; Ajustes abre por cima, sem página "fantasma" depois de Resumo.
+    val swipeTabs = Tab.entries.filter { it != Tab.PREFS }
+    val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = swipeTabs.indexOf(nav.tab).coerceAtLeast(0)) { swipeTabs.size }
     // tocou num botão da barra (ou "Voltar" para o Início): leva o pager até a aba
-    LaunchedEffect(nav.tab) { if (pager.currentPage != nav.tab.ordinal) pager.animateScrollToPage(nav.tab.ordinal) }
+    LaunchedEffect(nav.tab) {
+        val i = swipeTabs.indexOf(nav.tab)
+        if (i >= 0 && pager.currentPage != i) pager.animateScrollToPage(i)
+    }
     // O pager parou: a aba atual passa a ser a página em que ele parou.
     // Observa o PAR (rolando?, página onde parou): com gestos rápidos em sequência, a página pode mudar
     // ainda durante o próximo gesto; observando só a página, essa parada final se perdia e a barra
     // ficava marcando outra aba (e o app tentava voltar para ela, brigando com o dedo).
     LaunchedEffect(pager) {
         androidx.compose.runtime.snapshotFlow { pager.isScrollInProgress to pager.settledPage }.collect { (moving, page) ->
-            if (!moving && nav.tab.ordinal != page) nav.tab = Tab.entries[page]
+            if (!moving && nav.tab != Tab.PREFS && nav.tab != swipeTabs[page]) nav.tab = swipeTabs[page]
         }
     }
     // a barra acompanha o gesto na hora: marca a página para onde o pager está indo
-    val shownTab = Tab.entries[pager.targetPage]
+    val shownTab = if (nav.tab == Tab.PREFS) Tab.PREFS else swipeTabs[pager.targetPage]
     // Barra que recolhe ao rolar a lista para baixo e volta inteira ao rolar para cima (ou ao trocar de aba).
     // Só olha o movimento vertical: o deslize entre abas (horizontal) não mexe nela.
     val navCollapsed = remember { mutableStateOf(false) }
@@ -356,20 +364,36 @@ private fun MainScaffold(s: AppState, dev: DeviceSettings, activity: MainActivit
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             androidx.compose.foundation.pager.HorizontalPager(
-                pager, Modifier.fillMaxSize().nestedScroll(collapseOnScroll), key = { Tab.entries[it].name },
-                // folha (formulário) aberta: sem troca de aba por gesto por trás dela
-                userScrollEnabled = nav.sheet == null,
+                pager, Modifier.fillMaxSize().nestedScroll(collapseOnScroll), key = { swipeTabs[it].name },
+                // folha (formulário) ou Ajustes aberto: sem troca de aba por gesto por trás
+                userScrollEnabled = nav.sheet == null && nav.tab != Tab.PREFS,
             ) { page ->
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                    when (Tab.entries[page]) {
+                    when (swipeTabs[page]) {
                         Tab.HOME -> HomeScreen(s, homeListState)
                         Tab.MOVES -> MovesScreen(s, movesListState)
                         Tab.ACCOUNTS -> AccountsScreen(s)
                         Tab.REPORTS -> ReportsScreen(s)
-                        Tab.PREFS -> SettingsScreen(s, dev, activity)
+                        Tab.PREFS -> Unit
                     }
                 }
             }
+            // Ajustes: por cima das abas, aberto pela engrenagem; "Voltar" leva ao Início, como antes.
+            // Abre como um círculo que cresce a partir da engrenagem e, ao voltar, encolhe até ela.
+            val prefsOpen = nav.tab == Tab.PREFS
+            val reveal = remember { androidx.compose.animation.core.Animatable(if (prefsOpen) 1f else 0f) }
+            LaunchedEffect(prefsOpen) {
+                reveal.animateTo(
+                    if (prefsOpen) 1f else 0f,
+                    tween(if (prefsOpen) 460 else 320, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                )
+            }
+            if (prefsOpen || reveal.value > 0f) Box(
+                Modifier.fillMaxSize()
+                    .graphicsLayer { clip = true; shape = RevealShape(reveal.value, com.finanplus.ui.screens.SettingsOpen.origin.value) }
+                    .background(Fin.c.bg).nestedScroll(collapseOnScroll),
+                contentAlignment = Alignment.TopCenter,
+            ) { SettingsScreen(s, dev, activity) }
             // Faixa atrás da barra de status: o conteúdo rolado não fica sob os ícones do sistema.
             // com o efeito vidro, levemente translúcida: os brilhos do fundo continuam até o topo
             Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(if (Fin.c.glass) Fin.c.bg.copy(alpha = 0.9f) else Fin.c.bg))
@@ -424,8 +448,8 @@ private fun BottomNav(nav: Nav, shown: Tab, collapsed: Boolean, onExpand: () -> 
             else Row(
                 Modifier.padding(horizontal = 12.dp, vertical = 12.dp).widthIn(max = 536.dp).fillMaxWidth()
                     // sem recorte (clip): sombras e áreas de toque permanecem visíveis.
-                    .shadow(16.dp, RoundedCornerShape(28.dp), clip = false)
-                    .background(p.surface.compositeOver(p.bg), RoundedCornerShape(28.dp)).glassBorder(p, RoundedCornerShape(28.dp))
+                    .shadow(16.dp, RoundedCornerShape(32.dp), clip = false, ambientColor = p.accent, spotColor = p.accent)
+                    .background(p.surface.compositeOver(p.bg), RoundedCornerShape(32.dp)).glassBorder(p, RoundedCornerShape(32.dp))
                     .padding(horizontal = 6.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -723,5 +747,25 @@ private fun ProblemNotice(reask: Int) {
             }
             is LoadProblem.Dropped -> { dialogs.notice("Dados revisados", "${com.finanplus.core.Words.count(p.count, "registro inválido foi ignorado", "registros inválidos foram ignorados")} ao abrir os dados."); Repo.dismissProblem() }
         }
+    }
+}
+
+/**
+ * Círculo que cresce de [origin] (a engrenagem do Início) até cobrir a tela: [progress] 0 = um ponto, 1 = tela toda.
+ * Sem origem conhecida (ex.: aberto por "Recursos do app" antes de o Início aparecer), parte do canto superior direito.
+ */
+private class RevealShape(private val progress: Float, private val origin: androidx.compose.ui.geometry.Offset?) : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(
+        size: androidx.compose.ui.geometry.Size,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        density: androidx.compose.ui.unit.Density,
+    ): androidx.compose.ui.graphics.Outline {
+        if (progress >= 1f) return androidx.compose.ui.graphics.Outline.Rectangle(size.toRect())
+        val o = origin ?: androidx.compose.ui.geometry.Offset(size.width - with(density) { 44.dp.toPx() }, with(density) { 72.dp.toPx() })
+        val far = kotlin.math.hypot(kotlin.math.max(o.x, size.width - o.x), kotlin.math.max(o.y, size.height - o.y))
+        val r = far * progress
+        return androidx.compose.ui.graphics.Outline.Generic(
+            androidx.compose.ui.graphics.Path().apply { addOval(androidx.compose.ui.geometry.Rect(o, r)) },
+        )
     }
 }

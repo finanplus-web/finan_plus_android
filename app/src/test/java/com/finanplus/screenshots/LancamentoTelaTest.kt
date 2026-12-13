@@ -183,6 +183,35 @@ class LancamentoTelaTest {
         }
     }
 
+    /** Criar categoria sem sair do lançamento: o valor digitado continua, a nova já fica escolhida e salva junto. */
+    @Test
+    fun criaCategoriaSemPerderOLancamento() {
+        DevicePrefs.get(app).askedNotifications = true
+        DevicePrefs.get(app).welcomeSeen = true
+        DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) }
+        Repo.showForScreenshots(estado().copy(theme = ThemeId.GRUVBOX))
+        ActivityScenario.launch(MainActivity::class.java).use {
+            abrirNovo("Despesa")
+            compose.onNode(hasTestTag(TxTags.AMOUNT)).performTextInput("55,00")
+            compose.waitForIdle()
+            assertTrue("sem a dica de criar categoria", has("Toque em Todas para buscar ou criar uma nova"))
+            click(TxTags.ALL_CATEGORIES)
+            assertTrue("sem o botão Nova categoria", hasTag(TxTags.NEW_CATEGORY))
+            click(TxTags.NEW_CATEGORY)
+            compose.onNode(hasContentDescription("Buscar categoria", substring = true)).performTextInput("Pet")
+            compose.waitForIdle()
+            assertTrue("sem a opção de criar", hasTag(TxTags.CREATE_CATEGORY))
+            click(TxTags.CREATE_CATEGORY)
+            assertTrue("categoria não foi criada", Repo.state.value.cats.expense.contains("Pet"))
+            assertTrue("perdeu o valor digitado", has("55,00"))
+            assertTrue("o formulário fechou", hasTag(TxTags.SAVE))
+            val before = Repo.state.value.txs.size
+            click(TxTags.SAVE)
+            assertEquals("não salvou", before + 1, Repo.state.value.txs.size)
+            assertTrue("a despesa não saiu na categoria nova", Repo.state.value.txs.any { it.value == 5500L && it.category == "Pet" })
+        }
+    }
+
     @Test
     fun valorZeroMostraErroEBloqueia() {
         DevicePrefs.get(app).askedNotifications = true

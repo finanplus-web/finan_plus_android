@@ -171,7 +171,7 @@ private fun SummaryCard(s: AppState) {
     val p = Fin.c
     val today = com.finanplus.ui.components.LocalToday.current
     val o = remember(s, today) { MoneyView.overview(s, today) }
-    Glass(Modifier.fillMaxWidth().padding(top = 12.dp), radius = 28.dp, padding = 16.dp) {
+    Glass(Modifier.fillMaxWidth().padding(top = 12.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 16.dp) {
         Text(stringResource(R.string.money_in_accounts_title), style = MaterialTheme.typography.bodyMedium, color = p.muted, fontWeight = FontWeight.SemiBold)
         MoneyText(o.inAccounts, color = if (o.inAccounts < 0) p.red else p.text, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold))
         Row(Modifier.fillMaxWidth().padding(top = 12.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -225,9 +225,9 @@ private fun GoalAlert(s: AppState) {
 @Composable
 private fun NavCard(icon: Ico, title: String, summary: String, onClick: () -> Unit) {
     val p = Fin.c
-    Glass(Modifier.fillMaxWidth().padding(top = 10.dp), radius = 22.dp, padding = 0.dp, onClick = onClick) {
+    Glass(Modifier.fillMaxWidth().padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp, onClick = onClick) {
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconTile(icon, p.accent, p.accent2, size = 40.dp, iconSize = 22.dp)
+            IconTile(icon, p.accent, p.accent2, size = 44.dp, iconSize = 22.dp)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(summary, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -245,7 +245,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.accountsPage(s: AppSt
         val p = Fin.c
         val hide = LocalPrivacy.current
         SectionAdd(stringResource(R.string.money_accounts), stringResource(R.string.money_add_account), stringResource(R.string.money_add_account_cd)) { nav.open(Sheet.AccountEdit()) }
-        Glass(Modifier.fillMaxWidth().padding(top = 4.dp), radius = 22.dp, padding = 0.dp) {
+        Glass(Modifier.fillMaxWidth().padding(top = 4.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) {
             if (s.accounts.isEmpty()) Text(stringResource(R.string.money_accounts_empty), style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(16.dp))
             s.accounts.forEachIndexed { i, a ->
                 if (i > 0) HorizontalDivider(Modifier.padding(start = 72.dp), thickness = 1.dp, color = p.border)
@@ -289,7 +289,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.debtsPage(s: AppState
         if (debts.isEmpty()) Text(stringResource(R.string.debts_empty), style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(top = 12.dp))
         debts.forEach { d ->
             val next = d.next
-            Glass(Modifier.fillMaxWidth().padding(top = 10.dp), radius = 22.dp, padding = 14.dp, onClick = { (next ?: d.parcels.last()).let { nav.open(Sheet.TxEdit(it.kind, it.id)) } }) {
+            Glass(Modifier.fillMaxWidth().padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp, onClick = { (next ?: d.parcels.last()).let { nav.open(Sheet.TxEdit(it.kind, it.id)) } }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconTile(Ico.DEBT, if (d.done) p.muted else p.red, if (d.done) p.accent2 else p.dangerContainer, size = 40.dp, iconSize = 22.dp)
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -353,7 +353,7 @@ private fun CardCard(r: MoneyView.CardRow, primaryPay: Boolean, onOpen: () -> Un
     val p = Fin.c
     val hide = LocalPrivacy.current
     val barColor = when (r.band) { MoneyView.Band.NORMAL -> p.accent; else -> p.warning }
-    Glass(Modifier.fillMaxWidth().padding(top = 8.dp).testTag("money_card_" + r.card.id), radius = 22.dp, padding = 16.dp, onClick = onOpen) {
+    Glass(Modifier.fillMaxWidth().padding(top = 8.dp).testTag("money_card_" + r.card.id), radius = com.finanplus.ui.theme.FinRadius.card, padding = 16.dp, onClick = onOpen) {
         // 1: ícone, nome, vencimento e valor da fatura aberta
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconTile(Ico.CARD, p.accent, p.accent2, size = 40.dp, iconSize = 22.dp)

@@ -80,10 +80,13 @@ class TabSwipeTest {
         Repo.showForScreenshots(DemoData.state().copy(theme = ThemeId.LIGHT))
         ActivityScenario.launch(MainActivity::class.java).use {
             assertInSync()
-            rapid(true, true, true, true); assertInSync()    // Início → … → Ajustes
+            rapid(true, true, true, true); assertInSync()    // Início → … → Resumo (Ajustes não entra no deslize)
             rapid(false, false, false, false); assertInSync() // e de volta
             rapid(true, false, true, true, false); assertInSync()
             rapid(true, true, true, true, true, true); assertInSync() // além da última aba
+            // Ajustes saiu do deslize (NAVEGACAO.md): depois de Resumo não há página de Ajustes
+            assertEquals("Resumo", selectedTab(), "o deslize passou de Resumo")
+            assertEquals(0, compose.onAllNodes(marker.getValue("Ajustes")).fetchSemanticsNodes().size, "Ajustes apareceu no deslize")
         }
     }
 }

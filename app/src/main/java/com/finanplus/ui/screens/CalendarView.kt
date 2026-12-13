@@ -156,7 +156,7 @@ fun LazyListScope.calendarItems(s: AppState, nav: Nav, days: Map<LocalDate, CalD
     val sel = nav.calDay?.takeIf { it.ym() == nav.calMonth }
     if (sel == null) {
         item(key = "cal-hint") {
-            Glass(Modifier.padding(top = 10.dp), radius = 22.dp, padding = 16.dp) {
+            Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 16.dp) {
                 Text("Toque num dia para ver os lançamentos dele.", color = Fin.c.muted, modifier = Modifier.align(Alignment.CenterHorizontally))
             }
         }
@@ -165,7 +165,7 @@ fun LazyListScope.calendarItems(s: AppState, nav: Nav, days: Map<LocalDate, CalD
     val day = days[sel]
     item(key = "cal-day-head") { DayHeader(s, nav, sel, day, today, hide) }
     if (day == null || day.count == 0) item(key = "cal-day-empty") {
-        Glass(Modifier.fillMaxWidth(), radius = 22.dp, padding = 16.dp) {
+        Glass(Modifier.fillMaxWidth(), radius = com.finanplus.ui.theme.FinRadius.card, padding = 16.dp) {
             Text("Nada neste dia", fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally))
             Text("Use Receita ou Despesa para lançar algo com esta data.", color = Fin.c.muted, style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp))
@@ -373,7 +373,7 @@ private fun MonthTotals(s: AppState, ym: java.time.YearMonth, today: LocalDate) 
 
 @Composable
 private fun TotalTile(label: String, value: Long, color: Color, modifier: Modifier) {
-    Glass(modifier, radius = 20.dp, padding = 12.dp) {
+    Glass(modifier, radius = com.finanplus.ui.theme.FinRadius.card, padding = 12.dp) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = Fin.c.muted, maxLines = 1)
         MoneyText(value, color = color, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold))
     }
@@ -411,7 +411,7 @@ private fun DayHeader(s: AppState, nav: Nav, d: LocalDate, day: CalDay?, today: 
     // hoje ou depois: quanto deve sobrar nas contas ao fim do dia (mesma conta do "Saldo previsto" do Início)
     if (!d.isBefore(today)) {
         val forecast = remember(s, d, today) { com.finanplus.core.Totals.forecastAt(s, d, today) }
-        Glass(Modifier.padding(bottom = 6.dp), radius = 20.dp, padding = 14.dp) {
+        Glass(Modifier.padding(bottom = 6.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Saldo previsto ao fim do dia", Modifier.weight(1f), color = p.muted, style = MaterialTheme.typography.bodyMedium)
                 MoneyText(forecast, color = if (forecast < 0) p.red else p.text, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))

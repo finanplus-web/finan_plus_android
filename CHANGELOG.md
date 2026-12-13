@@ -2,6 +2,7 @@
 
 ## Não lançado
 
+- **Primeiro minuto** (`PRIMEIRO-MINUTO.md`): na primeira abertura, o app não abre mais zerado. Três perguntas (quanto você tem hoje, quando cai o salário e quais contas se repetem todo mês) montam o mês antes do primeiro lançamento, e o **Previsto em 31/12** aparece já durante as respostas. Tudo é opcional e vira dado comum do app (saldo da Conta principal e recorrências). A apresentação dos recursos continua em Ajustes › Sobre.
 - **Ajustes abre com animação:** tocar na engrenagem do Início abre Ajustes como um círculo que cresce a partir dela; ao voltar, o círculo encolhe até a engrenagem.
 - **Deslize entre abas para em Resumo:** deslizar para o lado passava de Resumo e abria Ajustes, como se ainda houvesse uma aba ali. Agora o deslize fica nas 4 abas da barra; Ajustes abre só pela engrenagem do Início.
 - **Criar categoria sem perder o lançamento:** na lista de categorias da tela de despesa e receita, ao buscar um nome que não existe aparece **Criar categoria “nome”**; o botão **Nova categoria**, no topo da lista, leva direto ao campo do nome, e uma dica embaixo das categorias avisa que dá para criar por ali. A categoria é criada ali mesmo, já fica escolhida, e o valor, a data e o resto do que você preencheu continuam. Antes, era preciso ir em Gerenciar categorias, e o formulário se perdia.

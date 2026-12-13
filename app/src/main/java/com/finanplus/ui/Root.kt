@@ -271,9 +271,14 @@ fun FinanRoot(activity: MainActivity) {
             AppBackground {
                 // Bloqueado: o conteúdo do app nem é composto (nada acessível por trás).
                 if (showLock) LockScreen(activity, dev)
-                else if (showWelcome) com.finanplus.ui.screens.WelcomeScreen { restore ->
-                    prefs.welcomeSeen = true; firstRun = false; com.finanplus.ui.screens.Welcome.reopen.value = false
-                    nav.tab = if (restore) Tab.PREFS else Tab.HOME
+                else if (showWelcome) {
+                    val done: (Boolean) -> Unit = { restore ->
+                        prefs.welcomeSeen = true; firstRun = false; com.finanplus.ui.screens.Welcome.reopen.value = false
+                        nav.tab = if (restore) Tab.PREFS else Tab.HOME
+                    }
+                    // primeira abertura: monta o mês (PRIMEIRO-MINUTO.md); "Ver apresentação" em Ajustes: o passeio pelos recursos
+                    if (firstRun && !reopen) com.finanplus.ui.screens.FirstSetupScreen(done)
+                    else com.finanplus.ui.screens.WelcomeScreen(done)
                 }
                 else holder.SaveableStateProvider("main") { MainScaffold(s, dev, activity, nav) }
             }

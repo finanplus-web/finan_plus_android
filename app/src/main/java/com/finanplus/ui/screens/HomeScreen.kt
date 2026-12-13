@@ -166,8 +166,9 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
                 )
                 Spacer(Modifier.height(12.dp))
                 // previsto num bloco translúcido dentro do topo (REDESENHO.md: um número grande, o resto menor)
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(heroInner).padding(start = 14.dp, end = 10.dp, top = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
+                // (a comparação com o mês anterior fica embaixo do valor, para o rótulo "Previsto em 31/12" não ser cortado)
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(heroInner).padding(start = 14.dp, end = 10.dp, top = 4.dp, bottom = 12.dp)) {
+                    Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 stringResource(R.string.home_forecast_label, projectionEnd.format(DM)),
@@ -197,7 +198,7 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
                             (if (d >= 0) "+" else "−") + Money.format(kotlin.math.abs(d)),
                             MonthCalendar.monthName(ym.minusMonths(1)),
                         )
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.height(8.dp))
                         Box(Modifier.clip(RoundedCornerShape(99.dp)).background(heroChipBg).padding(horizontal = 10.dp, vertical = 6.dp)) {
                             Text(chipText, color = chipColor, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }

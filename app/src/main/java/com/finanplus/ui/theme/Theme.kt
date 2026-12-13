@@ -68,9 +68,13 @@ object FinSpace {
 }
 
 object FinRadius {
-    val field = 14.dp
-    val button = 16.dp
-    val card = 24.dp
+    val field = 16.dp
+    /** botões principais e pílulas: totalmente arredondados (REDESENHO.md) */
+    val button = 28.dp
+    /** cartões de vidro: cantos mais suaves (REDESENHO.md) */
+    val card = 28.dp
+    /** quadradinho de ícone: proporcional ao tamanho (IconTile) */
+    val tileRatio = 0.32f
 }
 
 private val Light = Palette(false, Color(0xFFEEF4FF), Color(0xB8FFFFFF), Color(0xB8FFFFFF), Color(0xFF182238), Color(0xFF5B6579),

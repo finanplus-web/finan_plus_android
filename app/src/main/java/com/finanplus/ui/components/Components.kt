@@ -58,6 +58,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -194,8 +197,30 @@ fun SectionHead(eyebrow: String?, title: String, action: String? = null, actionI
 /** Quadradinho arredondado com ícone (cabeçalhos de cartão, atalhos). */
 @Composable
 fun IconTile(icon: Ico, tint: Color, bg: Color, size: Dp = 40.dp, iconSize: Dp = 20.dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.32f)).background(bg), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(size * FinRadius.tileRatio)).background(bg), contentAlignment = Alignment.Center) {
         AppIcon(icon, tint, size = iconSize, duotone = true)
+    }
+}
+
+/**
+ * Atalho redondo com nome embaixo (REDESENHO.md, "o mais usado na mão"): círculo de vidro com o ícone na cor
+ * do significado (vermelho despesa, verde receita, azul ação). Abre as mesmas telas do menu do +.
+ */
+@Composable
+fun ShortcutButton(icon: Ico, label: String, tint: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val p = Fin.c
+    Column(
+        modifier.widthIn(min = 72.dp).clip(RoundedCornerShape(FinRadius.field)).clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(60.dp).shadow(6.dp, CircleShape, clip = false, ambientColor = p.accent, spotColor = p.accent)
+                .clip(CircleShape).background(p.surface.compositeOver(p.bg)).glassBorder(p, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { AppIcon(icon, tint, size = 24.dp) }
+        Spacer(Modifier.height(6.dp))
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p.text, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -207,8 +232,8 @@ fun Pill(text: String, modifier: Modifier = Modifier, selected: Boolean = false,
     val fg = when { danger -> p.red; selected -> p.onAccent; else -> p.text }
     // minimumInteractiveComponentSize reserva 48dp de altura para o toque sem mudar o desenho da pílula
     Row(
-        modifier.minimumInteractiveComponentSize().clip(RoundedCornerShape(15.dp)).background(bg).clickable(role = Role.Button, onClick = onClick)
-            .semantics { if (selected) stateDescription = "selecionado" }.padding(horizontal = 13.dp, vertical = 10.dp),
+        modifier.minimumInteractiveComponentSize().clip(RoundedCornerShape(50)).background(bg).clickable(role = Role.Button, onClick = onClick)
+            .semantics { if (selected) stateDescription = "selecionado" }.padding(horizontal = 15.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) { AppIcon(icon, fg, size = 18.dp); Spacer(Modifier.width(5.dp)) }
@@ -219,8 +244,11 @@ fun Pill(text: String, modifier: Modifier = Modifier, selected: Boolean = false,
 @Composable
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, danger: Boolean = false, onClick: () -> Unit) {
     val p = Fin.c
+    // REDESENHO.md: um botão principal por tela, alto (56dp) e em pílula, com sombra suave na cor de ação
     Button(
-        onClick, modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(18.dp),
+        onClick, modifier.fillMaxWidth().height(56.dp)
+            .then(if (danger) Modifier else Modifier.shadow(10.dp, RoundedCornerShape(FinRadius.button), clip = false, ambientColor = p.accent, spotColor = p.accent)),
+        shape = RoundedCornerShape(FinRadius.button),
         colors = if (danger) ButtonDefaults.buttonColors(containerColor = p.red.copy(alpha = 0.14f), contentColor = p.red)
         else ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.onAccent),
     ) { Text(text, fontWeight = FontWeight.ExtraBold) }
@@ -361,11 +389,11 @@ private fun StepButton(icon: Ico, description: String, enabled: Boolean, onClick
 @Composable
 fun <T> SegmentedChoice(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
     val p = Fin.c
-    Row(modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(16.dp)).background(p.accent2.copy(alpha = 0.7f)).padding(4.dp)) {
+    Row(modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(50)).background(p.accent2.copy(alpha = 0.7f)).padding(4.dp)) {
         options.forEach { (k, l) ->
             val on = k == selected
             Box(
-                Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(13.dp)).background(if (on) MaterialTheme.colorScheme.surface else Color.Transparent)
+                Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(if (on) MaterialTheme.colorScheme.surface else Color.Transparent)
                     .clickable(role = Role.RadioButton) { onSelect(k) }.semantics { this.selected = on },
                 contentAlignment = Alignment.Center,
             ) { Text(l, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Normal, color = if (on) p.text else p.muted) }

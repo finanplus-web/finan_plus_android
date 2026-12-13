@@ -108,7 +108,7 @@ class MeuDinheiroVisualTest {
     @Test
     fun meuDinheiroNosTemasComESemVidro() {
         start()
-        for ((theme, name) in listOf(ThemeId.GRUVBOX to "gruvbox", ThemeId.GRUVBOX_OLED to "gruvbox-oled")) for (glass in listOf(false, true)) {
+        for ((theme, name) in listOf(ThemeId.LAVANDA to "lavanda", ThemeId.LAVANDA_OLED to "lavanda-oled")) for (glass in listOf(false, true)) {
             prefs.update { it.copy(glass = glass) }
             prefs.categoriesMigrated = false
             Repo.showForScreenshots(estado().copy(theme = theme))
@@ -152,7 +152,7 @@ class MeuDinheiroVisualTest {
     fun meuDinheiroComValoresOcultos() {
         start()
         prefs.update { it.copy(glass = true) }
-        Repo.showForScreenshots(estado().copy(theme = ThemeId.GRUVBOX_OLED, privacy = true))
+        Repo.showForScreenshots(estado().copy(theme = ThemeId.LAVANDA_OLED, privacy = true))
         ActivityScenario.launch(MainActivity::class.java).use {
             tab()
             assertFalse("valor vazou no topo", has("166,88") || has("100,00") || has("979,39") || has("121,40"))

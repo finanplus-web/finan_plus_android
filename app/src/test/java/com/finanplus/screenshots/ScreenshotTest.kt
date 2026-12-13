@@ -163,10 +163,10 @@ class ScreenshotTest {
             compose.onNode(hasText("Dinheiro que saiu")).performClick()
             shot("novo-lancamento")
         }
-        Repo.showForScreenshots(demo.copy(theme = ThemeId.TOKYO))
+        Repo.showForScreenshots(demo.copy(theme = ThemeId.CEU_OLED))
         ActivityScenario.launch(MainActivity::class.java).use {
-            shot("inicio-tokyo")
-            tab("Resumo"); shot("relatorios-tokyo")
+            shot("inicio-ceu-oled")
+            tab("Resumo"); shot("relatorios-ceu-oled")
         }
     }
 }

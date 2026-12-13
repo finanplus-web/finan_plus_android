@@ -34,7 +34,7 @@ class LanFixture(config: LanConfig = LanConfig(httpPort = nextPort(), httpsPort 
 
     class FakePhone : LanBackend {
         @Volatile var state = AppState()
-        @Volatile var themeId = "tokyo"
+        @Volatile var themeId = "ceuOled"
         @Volatile var blocked: String? = null
         override fun state() = state
         @Synchronized override fun apply(op: (AppState) -> Outcome): Outcome.Err? =

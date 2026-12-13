@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.compositeOver
 import com.finanplus.core.AppState
 import com.finanplus.core.Finance
 import com.finanplus.core.Kind
@@ -123,7 +125,7 @@ fun MovesScreen(s: AppState, listState: LazyListState = rememberLazyListState())
         item(key = "moves-heading") {
             Row(
                 Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -188,40 +190,61 @@ fun MovesScreen(s: AppState, listState: LazyListState = rememberLazyListState())
     }
 }
 
-/** ‹ Outubro de 2026 › + botão de período livre e situação. As setas andam um mês inteiro. Usado em Lançamentos e Relatórios. */
+/**
+ * ‹ Outubro de 2026 › numa pílula larga, com as setas dentro, e ao lado a pílula "Filtros" (período livre e situação).
+ * As setas andam um mês inteiro. Usado em Lançamentos e Relatórios.
+ */
 @Composable
 internal fun PeriodBar(nav: com.finanplus.ui.Nav, today: LocalDate) {
     val f = nav.filters
     val p = Fin.c
     val shift: (Long) -> Unit = { d -> val (a, b) = com.finanplus.core.Period.shift(f.from, f.to, d, today); f.from = a; f.to = b }
-    Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        RoundButton(com.finanplus.ui.components.Ico.PREV, p.accent2, p.accent, "Mês anterior") { shift(-1) }
-        Text(
-            com.finanplus.core.Period.label(f.from, f.to), Modifier.weight(1f).semantics { heading(); liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
-            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1,
-        )
-        RoundButton(com.finanplus.ui.components.Ico.NEXT, p.accent2, p.accent, "Próximo mês") { shift(1) }
+    Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(50)).background(p.accent2).padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ArrowButton(com.finanplus.ui.components.Ico.PREV, "Mês anterior") { shift(-1) }
+            Text(
+                com.finanplus.core.Period.label(f.from, f.to), Modifier.weight(1f).semantics { heading(); liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+                fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            ArrowButton(com.finanplus.ui.components.Ico.NEXT, "Próximo mês") { shift(1) }
+        }
         // destacado quando há período livre ou filtro de situação "Realizados" (o que os botões rápidos não mostram)
         val custom = com.finanplus.core.Period.fullMonth(f.from, f.to) == null || f.paid == true
-        RoundButton(com.finanplus.ui.components.Ico.TUNE, if (custom) p.accent else p.accent2, if (custom) p.onAccent else p.accent, "Período e filtros") {
-            nav.open(Sheet.MovesFilters)
+        val fg = if (custom) p.onSelected else p.text
+        Row(
+            Modifier.height(48.dp).clip(RoundedCornerShape(50)).background(if (custom) p.selected else p.accent2)
+                .clickable(role = Role.Button, onClickLabel = "Período e filtros") { nav.open(Sheet.MovesFilters) }
+                .semantics { if (custom) stateDescription = "filtro ativo" }
+                .padding(start = 14.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.TUNE, fg, size = 18.dp)
+            Spacer(Modifier.width(7.dp))
+            Text("Filtros", color = fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }
 
+/** Seta dentro da pílula do mês: círculo de 40dp na cor dos cartões, área de toque de 44dp. */
 @Composable
-private fun RoundButton(icon: com.finanplus.ui.components.Ico, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color, description: String, onClick: () -> Unit) {
+private fun ArrowButton(icon: com.finanplus.ui.components.Ico, description: String, onClick: () -> Unit) {
+    val p = Fin.c
     androidx.compose.foundation.layout.Box(
-        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = description },
+        Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.foundation.layout.Box(Modifier.size(38.dp).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
-            com.finanplus.ui.components.AppIcon(icon, fg, size = 21.dp)
-        }
+        androidx.compose.foundation.layout.Box(
+            Modifier.size(40.dp).clip(CircleShape).background(p.surface.compositeOver(p.bg)),
+            contentAlignment = Alignment.Center,
+        ) { com.finanplus.ui.components.AppIcon(icon, p.text, size = 19.dp) }
     }
 }
 
-/** Busca compacta, com lupa. */
+/** Busca compacta: pílula com a lupa, na cor da opção ativa quando a busca está aberta ou filtrando. */
 @Composable
 private fun SearchToggle(open: Boolean, active: Boolean, onClick: () -> Unit) {
     val p = Fin.c
@@ -229,11 +252,11 @@ private fun SearchToggle(open: Boolean, active: Boolean, onClick: () -> Unit) {
     val on = open || active
     val label = androidx.compose.ui.res.stringResource(com.finanplus.R.string.moves_search_open)
     androidx.compose.foundation.layout.Box(
-        Modifier.size(48.dp).clip(CircleShape).background(if (on) p.accent else p.accent2)
+        Modifier.size(width = 56.dp, height = 48.dp).clip(RoundedCornerShape(50)).background(if (on) p.selected else p.accent2)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label; stateDescription = if (open) "aberta" else if (active) "filtrando" else "fechada" },
         contentAlignment = Alignment.Center,
-    ) { com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.SEARCH, if (on) p.onAccent else p.accent, size = 21.dp) }
+    ) { com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.SEARCH, if (on) p.onSelected else p.text, size = 21.dp) }
 }
 
 /** Campo da busca: aparece abaixo do cabeçalho com foco e teclado; "X" limpa e recolhe. */

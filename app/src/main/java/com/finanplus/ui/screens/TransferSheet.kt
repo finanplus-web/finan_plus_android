@@ -84,10 +84,10 @@ internal fun TransferEditor(s: AppState, transferId: String?, close: () -> Unit)
         stringResource(if (legs == null) R.string.transfer_new else R.string.transfer_edit),
         stringResource(R.string.transfer_subtitle),
     )
-    Glass(Modifier.padding(top = 4.dp), radius = 22.dp, padding = 14.dp) {
+    Glass(Modifier.padding(top = 4.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
         MoneyField(stringResource(R.string.transfer_value), value, { value = it })
     }
-    Glass(Modifier.padding(top = 10.dp), radius = 22.dp, padding = 14.dp) {
+    Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
         // escolher a mesma conta nos dois campos troca as duas de lugar (nunca fica origem = destino)
         SelectField(stringResource(R.string.transfer_from), accounts, fromId, { id -> if (id == toId) toId = fromId; fromId = id })
         val swap = stringResource(R.string.transfer_swap)
@@ -102,7 +102,7 @@ internal fun TransferEditor(s: AppState, transferId: String?, close: () -> Unit)
         DateField(stringResource(R.string.transfer_date), date, { date = it })
         Field(stringResource(R.string.transfer_desc), desc, { desc = it }, placeholder = stringResource(R.string.transfer_desc_hint), maxLength = Ops.TX_DESC_MAX)
     }
-    Glass(Modifier.padding(top = 10.dp), radius = 20.dp, padding = 13.dp) {
+    Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 13.dp) {
         Text(stringResource(R.string.transfer_explain), style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
     }
     Spacer(Modifier.height(12.dp))

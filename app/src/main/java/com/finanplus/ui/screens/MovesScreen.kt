@@ -159,13 +159,13 @@ fun MovesScreen(s: AppState, listState: LazyListState = rememberLazyListState())
             MonthSummaryCard(totals, accumulate)
         } else item { PeriodSummary(flow, pending, hide, accumulated, accumulate && filtered) }
         if (list.isEmpty() && q.isNotEmpty()) item {
-            Glass(Modifier.fillMaxWidth().padding(top = 14.dp), radius = 24.dp) {
+            Glass(Modifier.fillMaxWidth().padding(top = 14.dp), radius = com.finanplus.ui.theme.FinRadius.card) {
                 Text(androidx.compose.ui.res.stringResource(com.finanplus.R.string.moves_search_empty), fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally))
                 Text(androidx.compose.ui.res.stringResource(com.finanplus.R.string.moves_search_empty_hint), color = p.muted, style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         } else if (list.isEmpty()) item {
-            Glass(Modifier.fillMaxWidth().padding(top = 14.dp), radius = 24.dp) {
+            Glass(Modifier.fillMaxWidth().padding(top = 14.dp), radius = com.finanplus.ui.theme.FinRadius.card) {
                 Text("Nenhum lançamento neste período", fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally))
                 Text("Troque o mês ou ajuste os filtros. Você também pode começar por aqui:", color = p.muted, style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp))
@@ -293,7 +293,7 @@ private fun PeriodSummary(flow: com.finanplus.core.Flow, pending: com.finanplus.
     val p = Fin.c
     val balance = acc?.balance ?: flow.balance
     val forecast = acc?.forecast ?: (flow.balance + pending.toReceive - pending.toPay)
-    Glass(Modifier.padding(top = 10.dp), radius = 24.dp, padding = 14.dp) {
+    Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SummaryCol("Receitas", flow.income, p.green, "a receber", pending.toReceive, p.green, Modifier.weight(1f))
             SummaryCol("Despesas", flow.expense, p.red, "a pagar", pending.toPay, p.red, Modifier.weight(1f))

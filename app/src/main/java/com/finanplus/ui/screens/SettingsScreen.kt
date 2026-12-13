@@ -448,7 +448,7 @@ private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> 
     val page = LocalSettingsPage.current
     if (page.value != null) { Column(content = content); return }
     SettingsGroupHeader(title)
-    Glass(Modifier.padding(bottom = 8.dp), radius = 22.dp, padding = 0.dp) { content() }
+    Glass(Modifier.padding(bottom = 8.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) { content() }
 }
 
 /** Convite discreto para ativar a digital (só quando não há bloqueio e o aparelho tem biometria forte). */
@@ -507,7 +507,7 @@ private fun Collapsible(title: String, summary: String, first: Boolean = false, 
             BackLink("Ajustes") { page.value = null }
             Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
             Text(summary, style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(bottom = 10.dp))
-            Glass(radius = 22.dp, padding = 14.dp) { content() }
+            Glass(radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) { content() }
         }
         else -> Unit
     }

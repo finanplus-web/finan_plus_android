@@ -70,6 +70,10 @@ data class Palette(
     val warning: Color get() = if (dark) Color(0xFFF2C46D) else Color(0xFFA36A13)
     val warningContainer: Color get() = if (dark) warning.copy(alpha = 0.18f) else Color(0xFFFFF4DD)
     val disabled: Color get() = if (dark) Color(0xFF777E8B) else Color(0xFFA5AEC0)
+    /** opção ativa dos seletores em pílula (lista/calendário, busca, filtros): o pastel com texto escuro nos temas
+     *  pastel claros; nos outros, a cor de ação */
+    val selected: Color get() = if (hero != null && !dark) hero else accent
+    val onSelected: Color get() = if (hero != null && !dark) text else onAccent
 }
 
 object FinSpace {

@@ -95,6 +95,7 @@ internal object TxTags {
     const val SAVE = "tx_save"
     const val CATEGORY_ROW = "tx_category_row"
     const val DRAWER = "tx_drawer"
+    const val CREATE_CATEGORY = "tx_create_category"
     const val KIND_EXPENSE = "tx_kind_expense"
     const val KIND_INCOME = "tx_kind_income"
     const val ALL_CATEGORIES = "tx_all_categories"
@@ -283,7 +284,10 @@ internal fun FieldRow(
 /** Seletor de categoria (folha): busca, lista com ícone e check na escolhida e "Gerenciar categorias". */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun CategoryDrawer(kind: Kind, choices: List<String>, current: String?, onPick: (String) -> Unit, onClose: () -> Unit, onManage: () -> Unit) {
+internal fun CategoryDrawer(
+    kind: Kind, choices: List<String>, current: String?, onPick: (String) -> Unit, onClose: () -> Unit, onManage: () -> Unit,
+    onCreate: (String) -> Unit = {},
+) {
     val p = Fin.c
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var query by rememberSaveable { mutableStateOf("") }
@@ -316,7 +320,23 @@ internal fun CategoryDrawer(kind: Kind, choices: List<String>, current: String?,
             )
             SectionLabel(stringResource(if (kind == Kind.EXPENSE) R.string.tx_drawer_expenses else R.string.tx_drawer_incomes))
             androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
-                if (shown.isEmpty()) item { Text(stringResource(R.string.tx_drawer_empty), color = p.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 16.dp)) }
+                // criar a categoria aqui mesmo, sem sair do lançamento (o que já foi preenchido continua): aparece quando o
+                // texto da busca não bate com nenhuma categoria existente
+                val typed = query.trim()
+                val exists = typed.isEmpty() || choices.any { com.finanplus.core.assist.Text.fold(it) == com.finanplus.core.assist.Text.fold(typed) }
+                if (!exists) item {
+                    val createLabel = stringResource(R.string.tx_drawer_create, typed.take(40))
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(16.dp)).background(p.accent2)
+                            .testTag(TxTags.CREATE_CATEGORY).clickable(role = Role.Button) { onCreate(typed) }.padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconTile(Ico.ADD, p.onAccent, p.accent, size = 38.dp, iconSize = 20.dp)
+                        Text(createLabel, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = p.accent)
+                    }
+                }
+                if (shown.isEmpty() && exists) item { Text(stringResource(R.string.tx_drawer_empty), color = p.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 16.dp)) }
+                if (typed.isEmpty()) item { Text(stringResource(R.string.tx_drawer_create_hint), color = p.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)) }
                 items(shown.size, key = { shown[it] }) { i ->
                     val c = shown[i]
                     val on = c == current

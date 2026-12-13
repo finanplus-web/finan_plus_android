@@ -451,6 +451,17 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
         current = TxForm.displayCategory(category).takeIf { category.isNotBlank() },
         onPick = { category = it; drawer = false }, onClose = { drawer = false },
         onManage = { drawer = false; leaveThen { nav.tab = com.finanplus.ui.Tab.ACCOUNTS; nav.moneyPage = PAGE_CATEGORIES } },
+        // nova categoria criada aqui mesmo: entra na lista, já fica escolhida e o formulário não se perde
+        onCreate = { name ->
+            when (val r = Ops.addCategory(Repo.state.value, kind, name)) {
+                is com.finanplus.core.Outcome.Err -> dialogs.notice(r.title, r.message)
+                is com.finanplus.core.Outcome.Ok -> {
+                    Repo.replace(r.state)
+                    category = name.trim().take(40)
+                    drawer = false
+                }
+            }
+        },
     )
     // ---- pagar com / receber em
     if (payPicker) PayWithSheet(s, isExpense, canCard, card, cardId, accountId, onClose = { payPicker = false }) { isCard, id ->

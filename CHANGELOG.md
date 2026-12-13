@@ -1,5 +1,9 @@
 # Changelog
 
+## Não lançado
+
+- **Criar categoria sem perder o lançamento:** na lista de categorias da tela de despesa e receita, ao buscar um nome que não existe aparece **Criar categoria “nome”**; o botão **Nova categoria**, no topo da lista, leva direto ao campo do nome, e uma dica embaixo das categorias avisa que dá para criar por ali. A categoria é criada ali mesmo, já fica escolhida, e o valor, a data e o resto do que você preencheu continuam. Antes, era preciso ir em Gerenciar categorias, e o formulário se perdia.
+
 ## Próxima versão
 
 - **Apoiar o Finan+ mais à vista** ([DOACAO.md](DOACAO.md)): a doação por Pix saiu de dentro de *Sobre* e virou um item próprio em *Ajustes › Aplicativo*, logo abaixo de **Atualizações**, com o ícone de mão com coração. A tela é a mesma (**Copiar Pix copia e cola** e **Copiar chave Pix**), e continua sem lembretes nem pedidos em outras telas.

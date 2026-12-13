@@ -2,7 +2,7 @@
 
 ## Não lançado
 
-- **Criar categoria sem perder o lançamento:** na lista de categorias da tela de despesa e receita, ao buscar um nome que não existe aparece **Criar categoria “nome”**. A categoria é criada ali mesmo, já fica escolhida, e o valor, a data e o resto do que você preencheu continuam. Antes, era preciso ir em Gerenciar categorias, e o formulário se perdia.
+- **Criar categoria sem perder o lançamento:** na lista de categorias da tela de despesa e receita, ao buscar um nome que não existe aparece **Criar categoria “nome”**; o botão **Nova categoria**, no topo da lista, leva direto ao campo do nome, e uma dica embaixo das categorias avisa que dá para criar por ali. A categoria é criada ali mesmo, já fica escolhida, e o valor, a data e o resto do que você preencheu continuam. Antes, era preciso ir em Gerenciar categorias, e o formulário se perdia.
 
 ## Próxima versão
 

@@ -96,6 +96,7 @@ internal object TxTags {
     const val CATEGORY_ROW = "tx_category_row"
     const val DRAWER = "tx_drawer"
     const val CREATE_CATEGORY = "tx_create_category"
+    const val NEW_CATEGORY = "tx_new_category"
     const val KIND_EXPENSE = "tx_kind_expense"
     const val KIND_INCOME = "tx_kind_income"
     const val ALL_CATEGORIES = "tx_all_categories"
@@ -291,6 +292,9 @@ internal fun CategoryDrawer(
     val p = Fin.c
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var query by rememberSaveable { mutableStateOf("") }
+    // "Nova categoria": leva ao campo de busca, que vira o nome da categoria nova
+    var creating by rememberSaveable { mutableStateOf(false) }
+    val searchFocus = remember { FocusRequester() }
     val shown = TxForm.filter(choices, query)
     val closeLabel = stringResource(R.string.tx_close)
     ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = MaterialTheme.colorScheme.surface, modifier = Modifier.statusBarsPadding().testTag(TxTags.DRAWER)) {
@@ -303,8 +307,8 @@ internal fun CategoryDrawer(
             val searchLabel = stringResource(R.string.tx_drawer_search)
             val clearLabel = stringResource(R.string.tx_drawer_search_clear)
             TextField(
-                query, { query = it }, Modifier.fillMaxWidth().padding(top = 4.dp).semantics { contentDescription = searchLabel },
-                placeholder = { Text(searchLabel) }, singleLine = true, shape = RoundedCornerShape(16.dp),
+                query, { query = it }, Modifier.fillMaxWidth().padding(top = 4.dp).focusRequester(searchFocus).semantics { contentDescription = searchLabel },
+                placeholder = { Text(if (creating) stringResource(R.string.tx_drawer_new_placeholder) else searchLabel) }, singleLine = true, shape = RoundedCornerShape(16.dp),
                 leadingIcon = { AppIcon(Ico.SEARCH, p.muted, size = 22.dp) },
                 trailingIcon = if (query.isEmpty()) null else ({
                     Box(Modifier.size(48.dp).clickable(role = Role.Button) { query = "" }.semantics { contentDescription = clearLabel }, contentAlignment = Alignment.Center) {
@@ -318,6 +322,19 @@ internal fun CategoryDrawer(
                     focusedPlaceholderColor = p.muted, unfocusedPlaceholderColor = p.muted,
                 ),
             )
+            // botão sempre visível: deixa claro que dá para criar a categoria sem sair do lançamento
+            if (query.isBlank()) Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp))
+                    .testTag(TxTags.NEW_CATEGORY).clickable(role = Role.Button) { creating = true; searchFocus.requestFocus() }
+                    .padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconTile(Ico.ADD, p.accent, p.accent2, size = 38.dp, iconSize = 20.dp)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(stringResource(R.string.tx_drawer_new), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = p.accent)
+                    Text(stringResource(R.string.tx_drawer_new_sub), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                }
+            }
             SectionLabel(stringResource(if (kind == Kind.EXPENSE) R.string.tx_drawer_expenses else R.string.tx_drawer_incomes))
             androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
                 // criar a categoria aqui mesmo, sem sair do lançamento (o que já foi preenchido continua): aparece quando o
@@ -336,7 +353,6 @@ internal fun CategoryDrawer(
                     }
                 }
                 if (shown.isEmpty() && exists) item { Text(stringResource(R.string.tx_drawer_empty), color = p.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 16.dp)) }
-                if (typed.isEmpty()) item { Text(stringResource(R.string.tx_drawer_create_hint), color = p.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)) }
                 items(shown.size, key = { shown[it] }) { i ->
                     val c = shown[i]
                     val on = c == current

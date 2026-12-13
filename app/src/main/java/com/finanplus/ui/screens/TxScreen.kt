@@ -311,6 +311,8 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
                         focus.clearFocus(); keyboard?.hide(); drawer = true
                     }
                 }
+                // dica: criar categoria sem perder o que já foi preenchido
+                Text(stringResource(R.string.tx_category_hint), Modifier.padding(top = 6.dp, start = 2.dp), style = MaterialTheme.typography.bodySmall, color = p.muted)
 
                 // ---- data: Hoje, Ontem, Escolher
                 FormLabel(stringResource(R.string.tx_date))

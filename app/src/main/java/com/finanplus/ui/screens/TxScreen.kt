@@ -301,12 +301,13 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
                     val cur = TxForm.displayCategory(category)
                     if (category.isNotBlank() && cur !in base) listOf(cur) + base.take(3) else base
                 }
-                FlowRow(Modifier.fillMaxWidth().testTag(TxTags.CATEGORY_ROW), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // REDESENHO.md: as mesmas 4 categorias + "Todas", em quadradinhos com ícone e nome
+                Row(Modifier.fillMaxWidth().testTag(TxTags.CATEGORY_ROW), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     chips.forEach { c ->
                         val on = category.isNotBlank() && TxForm.displayCategory(category) == c
-                        FormChip(Words.ordinal(c), on, TxIcons.forCategory(c), Modifier.testTag(TxTags.chip(c))) { category = c }
+                        CategoryTile(Words.ordinal(c), on, TxIcons.forCategory(c), Modifier.weight(1f).testTag(TxTags.chip(c))) { category = c }
                     }
-                    FormChip(stringResource(R.string.tx_all_categories), false, null, Modifier.testTag(TxTags.ALL_CATEGORIES), trailing = Ico.NEXT) {
+                    CategoryTile(stringResource(R.string.tx_all_categories), false, Ico.NEXT, Modifier.weight(1f).testTag(TxTags.ALL_CATEGORIES)) {
                         focus.clearFocus(); keyboard?.hide(); drawer = true
                     }
                 }

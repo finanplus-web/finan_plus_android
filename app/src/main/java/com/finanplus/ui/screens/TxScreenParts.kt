@@ -131,7 +131,7 @@ internal object TxIcons {
 internal fun KindSwitch(kind: Kind, onChange: (Kind) -> Unit) {
     val p = Fin.c
     Row(
-        Modifier.fillMaxWidth().padding(top = 4.dp).height(52.dp).clip(RoundedCornerShape(16.dp))
+        Modifier.fillMaxWidth().padding(top = 4.dp).height(52.dp).clip(RoundedCornerShape(50))
             .background(p.accent2.copy(alpha = 0.7f)).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -139,13 +139,46 @@ internal fun KindSwitch(kind: Kind, onChange: (Kind) -> Unit) {
             val on = k == kind
             val bg by animateColorAsState(if (on) MaterialTheme.colorScheme.surface else Color.Transparent, tween(200), label = "metade $k")
             Box(
-                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(13.dp)).background(bg)
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(50)).background(bg)
                     .testTag(if (k == Kind.EXPENSE) TxTags.KIND_EXPENSE else TxTags.KIND_INCOME)
                     .semantics { selected = on }
                     .clickable(role = Role.Tab) { onChange(k) },
                 contentAlignment = Alignment.Center,
-            ) { Text(stringResource(label), color = if (on) p.text else p.muted, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall) }
+            ) {
+                // REDESENHO.md: cada lado com o ícone do seu significado (seta para baixo vermelha = saiu,
+                // seta para cima verde = entrou); o fundo continua neutro e a cor forte fica no valor
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppIcon(if (k == Kind.EXPENSE) Ico.EXPENSE else Ico.INCOME, if (k == Kind.EXPENSE) p.red else p.green, size = 18.dp)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(label), color = if (on) p.text else p.muted, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
+                }
+            }
         }
+    }
+}
+
+/**
+ * Categoria em quadradinho com o nome embaixo (REDESENHO.md): mesma escolha dos chips de antes, mais fácil de
+ * reconhecer pelo ícone. Selecionada = fundo na cor de ação. Área de toque de 48dp ou mais.
+ */
+@Composable
+internal fun CategoryTile(label: String, selected: Boolean, icon: Ico?, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val p = Fin.c
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).semantics { this.selected = selected }
+            .clickable(role = Role.RadioButton, onClick = onClick).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(52.dp).clip(RoundedCornerShape(17.dp)).background(if (selected) p.accent else p.accent2),
+            contentAlignment = Alignment.Center,
+        ) { AppIcon(icon ?: Ico.NEXT, if (selected) p.onAccent else p.accent, size = 22.dp) }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            label, color = if (selected) p.accent else p.text, fontSize = 12.sp, lineHeight = 14.sp,
+            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+            maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
     }
 }
 

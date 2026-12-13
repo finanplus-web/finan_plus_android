@@ -424,8 +424,8 @@ private fun BottomNav(nav: Nav, shown: Tab, collapsed: Boolean, onExpand: () -> 
             else Row(
                 Modifier.padding(horizontal = 12.dp, vertical = 12.dp).widthIn(max = 536.dp).fillMaxWidth()
                     // sem recorte (clip): sombras e áreas de toque permanecem visíveis.
-                    .shadow(16.dp, RoundedCornerShape(28.dp), clip = false)
-                    .background(p.surface.compositeOver(p.bg), RoundedCornerShape(28.dp)).glassBorder(p, RoundedCornerShape(28.dp))
+                    .shadow(16.dp, RoundedCornerShape(32.dp), clip = false, ambientColor = p.accent, spotColor = p.accent)
+                    .background(p.surface.compositeOver(p.bg), RoundedCornerShape(32.dp)).glassBorder(p, RoundedCornerShape(32.dp))
                     .padding(horizontal = 6.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

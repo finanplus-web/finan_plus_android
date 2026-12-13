@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- **Acesso pela rede com o Finan+ web 1.9.0** ([ACESSO-PELA-REDE.md](ACESSO-PELA-REDE.md)): a página que o celular abre no navegador de outro aparelho passa da 1.8.0 para a 1.9.0, com o mesmo visual novo da 1.19, criar categoria sem perder o lançamento, Ajustes com animação e a doação por Pix como item próprio.
+
 ## 1.19.0 — Visual novo, criar categoria no lançamento e Ajustes com animação (13/12/2026)
 
 - **Visual novo** ([REDESENHO.md](REDESENHO.md)): o app ficou mais claro e fácil de usar, sem mudar nenhuma função, nome ou caminho. Cartões com cantos mais arredondados, botões e filtros em pílula, e a barra inferior flutuante com o + no centro.

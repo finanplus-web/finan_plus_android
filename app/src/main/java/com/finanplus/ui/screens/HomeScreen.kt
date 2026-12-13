@@ -125,13 +125,18 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
         // topo (REDESENHO.md): um bloco na cor de ação com nome, data, "Ocultar valores", Ajustes, o saldo atual e o
         // previsto. Nos temas escuros o bloco usa o tom suave do destaque, para o texto manter o contraste.
         item {
-            val heroBg = if (p.dark) Brush.linearGradient(listOf(p.accent2, p.surface.compositeOver(p.bg)))
-                else Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(p.accent, Color.Black, 0.10f), p.accent)) // texto branco ≥ 4,5:1
-            val heroText = if (p.dark) p.text else Color.White
-            val heroMuted = if (p.dark) p.muted else Color.White.copy(alpha = 0.92f)
-            val heroInner = if (p.dark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.16f)
-            val heroNegative = if (p.dark) p.red else Color(0xFFFFD9DF)
-            val heroChipBg = if (p.dark) Color.White.copy(alpha = 0.08f) else Color.White
+            // temas pastel: topo em cor sólida suave, texto escuro tingido (ou claro, no OLED), como no mockup
+            val pastel = p.hero
+            val heroBg = when {
+                pastel != null -> androidx.compose.ui.graphics.SolidColor(pastel)
+                p.dark -> Brush.linearGradient(listOf(p.accent2, p.surface.compositeOver(p.bg)))
+                else -> Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(p.accent, Color.Black, 0.10f), p.accent)) // texto branco ≥ 4,5:1
+            }
+            val heroText = p.heroText ?: if (p.dark) p.text else Color.White
+            val heroMuted = p.heroMuted ?: if (p.dark) p.muted else Color.White.copy(alpha = 0.92f)
+            val heroInner = p.heroInner ?: if (p.dark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.16f)
+            val heroNegative = if (p.dark || pastel != null) p.red else Color(0xFFFFD9DF)
+            val heroChipBg = if (pastel != null) p.surface.compositeOver(p.bg) else if (p.dark) Color.White.copy(alpha = 0.08f) else Color.White
             // vidro azul (REDESENHO.md): o azul um pouco translúcido, um brilho suave em cima e a mesma borda clara
             // dos outros cartões (mais forte em cima, como o reflexo na borda de um vidro)
             val heroShape = RoundedCornerShape(32.dp)
@@ -140,7 +145,8 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
             Column(
                 Modifier.fillMaxWidth()
                     .shadow(14.dp, heroShape, clip = false, ambientColor = p.accent, spotColor = p.accent)
-                    .clip(heroShape).background(heroBg, alpha = if (p.dark) 1f else 0.94f).background(sheen)
+                    .clip(heroShape).background(heroBg, alpha = if (p.dark || pastel != null) 1f else 0.94f)
+                    .then(if (pastel != null) Modifier else Modifier.background(sheen))
                     .border(1.dp, rim, heroShape)
                     .padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 16.dp),
             ) {
@@ -304,8 +310,14 @@ private fun PendingCard(
     val hide = LocalPrivacy.current
     val shape = RoundedCornerShape(22.dp)
     Column(
-        modifier.fillMaxHeight().clip(shape).background(p.surface, shape)
-            .background(color.copy(alpha = if (p.dark) 0.10f else 0.07f), shape)
+        modifier.fillMaxHeight().clip(shape)
+            // temas pastel: verde e rosa suaves próprios do tema; nos outros, a superfície com um toque da cor
+            .then(
+                when (val solid = when (color) { p.green -> p.incomeBg; p.red -> p.expenseBg; else -> null }) {
+                    null -> Modifier.background(p.surface, shape).background(color.copy(alpha = if (p.dark) 0.10f else 0.07f), shape)
+                    else -> Modifier.background(solid, shape)
+                },
+            )
             .border(1.dp, p.border, shape)
             .clickable(role = Role.Button, onClickLabel = action, onClick = onClick)
             .padding(13.dp),

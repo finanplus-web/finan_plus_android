@@ -86,8 +86,11 @@ import java.time.LocalDate
 private const val MAX_BACKUP_BYTES = 30_000_000
 
 private val THEME_SWATCH = mapOf(
-    ThemeId.AUTO to (0xFFD9E5FF to 0xFF181A1F), ThemeId.LIGHT to (0xFFEEF4FF to 0xFF3A5FC8), ThemeId.GRUVBOX to (0xFF282828 to 0xFF83A598),
-    ThemeId.OLED to (0xFF181A1F to 0xFF8AA8FF), ThemeId.TOKYO to (0xFF1A1B26 to 0xFF7AA2F7), ThemeId.NORD to (0xFF2E3440 to 0xFF88C0D0), ThemeId.GRUVBOX_OLED to (0xFF000000 to 0xFF83A598),
+    ThemeId.AUTO to (0xFFD9E5FF to 0xFF181A1F), ThemeId.LIGHT to (0xFFEEF4FF to 0xFF3A5FC8), ThemeId.OLED to (0xFF181A1F to 0xFF8AA8FF),
+    ThemeId.LAVANDA to (0xFFCFD2F5 to 0xFFB9BDF0), ThemeId.LAVANDA_OLED to (0xFF000000 to 0xFFB9BDF0),
+    ThemeId.SALVIA to (0xFFCFE5D6 to 0xFFA9D3B8), ThemeId.SALVIA_OLED to (0xFF000000 to 0xFFA9D3B8),
+    ThemeId.PESSEGO to (0xFFF6D9C9 to 0xFFF1C3AB), ThemeId.PESSEGO_OLED to (0xFF000000 to 0xFFF1C3AB),
+    ThemeId.CEU to (0xFFCFE3F2 to 0xFFF4E3A8), ThemeId.CEU_OLED to (0xFF000000 to 0xFFF4E3A8),
 )
 
 @Composable
@@ -197,7 +200,9 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
                     "Cartões translúcidos sobre um fundo com brilhos suaves nas cores do tema. Vale para todos os temas.",
                     dev.glass,
                 ) { v -> prefs.update { it.copy(glass = v) } }
-                ThemeId.entries.chunked(2).forEach { row ->
+                // Sistema, Claro e OLED Cinza primeiro; depois cada tema pastel com a versão OLED ao lado
+                (listOf(listOf(ThemeId.AUTO), listOf(ThemeId.LIGHT, ThemeId.OLED)) +
+                    ThemeId.entries.drop(3).chunked(2)).forEach { row ->
                     Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         row.forEach { t ->
                             val on = s.theme == t
@@ -220,7 +225,6 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
                         }
                     }
                 }
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) Text("Material You usa as cores do papel de parede a partir do Android 12.", style = MaterialTheme.typography.bodySmall, color = p.muted)
             }
             // recursos opcionais (RECURSOS.md): o que aparece no app
             Collapsible(FEATURES_PAGE, if (s.hiddenFeatures.isEmpty()) "Tudo visível" else com.finanplus.core.Words.count(com.finanplus.core.Features.hidden(s).size, "recurso oculto", "recursos ocultos")) {

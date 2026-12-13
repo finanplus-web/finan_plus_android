@@ -84,7 +84,7 @@ class LancamentosVisualTest {
         DevicePrefs.get(app).welcomeSeen = true
         DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         val s = state()
-        for ((theme, name) in listOf(ThemeId.GRUVBOX to "gruvbox", ThemeId.GRUVBOX_OLED to "gruvbox-oled")) for (glass in listOf(false, true)) {
+        for ((theme, name) in listOf(ThemeId.LAVANDA to "lavanda", ThemeId.LAVANDA_OLED to "lavanda-oled")) for (glass in listOf(false, true)) {
             DevicePrefs.get(app).update { it.copy(glass = glass) }
             Repo.showForScreenshots(s.copy(theme = theme))
             ActivityScenario.launch(MainActivity::class.java).use {
@@ -102,7 +102,7 @@ class LancamentosVisualTest {
         DevicePrefs.get(app).welcomeSeen = true
         DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         DevicePrefs.get(app).update { it.copy(glass = false) }
-        Repo.showForScreenshots(state().copy(theme = ThemeId.GRUVBOX))
+        Repo.showForScreenshots(state().copy(theme = ThemeId.LAVANDA))
         ActivityScenario.launch(MainActivity::class.java).use {
             tab("Lançamentos")
             // fechada por padrão: sem campo de texto na tela

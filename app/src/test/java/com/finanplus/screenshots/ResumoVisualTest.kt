@@ -105,7 +105,7 @@ class ResumoVisualTest {
         DevicePrefs.get(app).welcomeSeen = true
         DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         val s = semRecebimento()
-        for ((theme, name) in listOf(ThemeId.GRUVBOX to "gruvbox", ThemeId.GRUVBOX_OLED to "gruvbox-oled")) for (glass in listOf(false, true)) {
+        for ((theme, name) in listOf(ThemeId.LAVANDA to "lavanda", ThemeId.LAVANDA_OLED to "lavanda-oled")) for (glass in listOf(false, true)) {
             DevicePrefs.get(app).update { it.copy(glass = glass) }
             Repo.showForScreenshots(s.copy(theme = theme))
             ActivityScenario.launch(MainActivity::class.java).use {
@@ -139,7 +139,7 @@ class ResumoVisualTest {
         DevicePrefs.get(app).welcomeSeen = true
         DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         DevicePrefs.get(app).update { it.copy(glass = false) }
-        Repo.showForScreenshots(comRecebimento().copy(theme = ThemeId.GRUVBOX))
+        Repo.showForScreenshots(comRecebimento().copy(theme = ThemeId.LAVANDA))
         ActivityScenario.launch(MainActivity::class.java).use {
             tab("Resumo")
             scrollToItem(5)
@@ -160,7 +160,7 @@ class ResumoVisualTest {
         DevicePrefs.get(app).welcomeSeen = true
         DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         DevicePrefs.get(app).update { it.copy(glass = true) }
-        Repo.showForScreenshots(semRecebimento().copy(theme = ThemeId.GRUVBOX, privacy = true))
+        Repo.showForScreenshots(semRecebimento().copy(theme = ThemeId.LAVANDA, privacy = true))
         ActivityScenario.launch(MainActivity::class.java).use {
             tab("Resumo")
             assertTrue("valor vazou no topo", !has("126,00") && !has("1.213,62") && !has("100,00"))
@@ -178,7 +178,7 @@ class ResumoVisualTest {
         DevicePrefs.get(app).welcomeSeen = true
         DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         DevicePrefs.get(app).update { it.copy(glass = false) }
-        Repo.showForScreenshots(semRecebimento().copy(theme = ThemeId.GRUVBOX_OLED))
+        Repo.showForScreenshots(semRecebimento().copy(theme = ThemeId.LAVANDA_OLED))
         ActivityScenario.launch(MainActivity::class.java).use {
             tab("Resumo")
             compose.onNode(hasContentDescription("O que entra neste resumo")).performClick()

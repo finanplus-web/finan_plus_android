@@ -109,7 +109,7 @@ class LancamentoTelaTest {
         DevicePrefs.get(app).welcomeSeen = true
         DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         DevicePrefs.get(app).update { it.copy(glass = false) }
-        Repo.showForScreenshots(estado().copy(theme = ThemeId.GRUVBOX))
+        Repo.showForScreenshots(estado().copy(theme = ThemeId.LAVANDA))
         ActivityScenario.launch(MainActivity::class.java).use {
             abrirNovo("Despesa")
             assertTrue("sem o título", has("Nova despesa"))
@@ -163,7 +163,7 @@ class LancamentoTelaTest {
         DevicePrefs.get(app).askedNotifications = true
         DevicePrefs.get(app).welcomeSeen = true
         DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
-        for ((theme, name) in listOf(ThemeId.GRUVBOX to "gruvbox", ThemeId.GRUVBOX_OLED to "gruvbox-oled")) for (glass in listOf(false, true)) {
+        for ((theme, name) in listOf(ThemeId.LAVANDA to "lavanda", ThemeId.LAVANDA_OLED to "lavanda-oled")) for (glass in listOf(false, true)) {
             DevicePrefs.get(app).update { it.copy(glass = glass) }
             Repo.showForScreenshots(estado().copy(theme = theme))
             ActivityScenario.launch(MainActivity::class.java).use {
@@ -189,7 +189,7 @@ class LancamentoTelaTest {
         DevicePrefs.get(app).askedNotifications = true
         DevicePrefs.get(app).welcomeSeen = true
         DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) }
-        Repo.showForScreenshots(estado().copy(theme = ThemeId.GRUVBOX))
+        Repo.showForScreenshots(estado().copy(theme = ThemeId.LAVANDA))
         ActivityScenario.launch(MainActivity::class.java).use {
             abrirNovo("Despesa")
             compose.onNode(hasTestTag(TxTags.AMOUNT)).performTextInput("55,00")
@@ -217,7 +217,7 @@ class LancamentoTelaTest {
         DevicePrefs.get(app).askedNotifications = true
         DevicePrefs.get(app).welcomeSeen = true
         DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
-        Repo.showForScreenshots(estado().copy(theme = ThemeId.GRUVBOX_OLED))
+        Repo.showForScreenshots(estado().copy(theme = ThemeId.LAVANDA_OLED))
         ActivityScenario.launch(MainActivity::class.java).use {
             abrirNovo("Despesa")
             val before = Repo.state.value.txs.size
@@ -237,7 +237,7 @@ class LancamentoTelaTest {
         DevicePrefs.get(app).welcomeSeen = true
         DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         RuntimeEnvironment.setFontScale(1.6f)
-        Repo.showForScreenshots(estado().copy(theme = ThemeId.GRUVBOX))
+        Repo.showForScreenshots(estado().copy(theme = ThemeId.LAVANDA))
         ActivityScenario.launch(MainActivity::class.java).use {
             abrirNovo("Receita")
             compose.onNode(hasTestTag(TxTags.AMOUNT)).performTextInput("123456789,99")

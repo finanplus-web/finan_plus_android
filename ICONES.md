@@ -10,7 +10,7 @@ Todos os ícones do Finan+ Android passaram de **Material Symbols** para **Phosp
 | **Fill** | Aba ativa da barra inferior e o ícone do Assistente | `AppIcon(Ico.X, cor, filled = true)` |
 | **Duotone** | Ícones dentro de quadrados (`IconTile` e `CategoryTile`): categorias, Meu dinheiro, Ajustes, cabeçalhos de cartão | `AppIcon(Ico.X, cor, duotone = true)` (o `IconTile` já faz isso) |
 
-No Duotone, a parte clara do desenho é a mesma cor do ícone com opacidade 0,2, então ela acompanha qualquer tema (Claro, Gruvbox, OLED, Tokyo Night, Nord) sem cor fixa.
+No Duotone, a parte clara do desenho é a mesma cor do ícone com opacidade 0,2, então ela acompanha qualquer tema (Claro, OLED e os temas pastel) sem cor fixa.
 
 ## Onde ficam
 

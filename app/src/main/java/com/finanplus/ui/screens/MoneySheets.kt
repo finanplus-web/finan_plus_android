@@ -57,7 +57,7 @@ internal fun CardDetailSheet(s: AppState, id: String, close: () -> Unit) {
     val status = Finance.cardStatus(s, card, today)
     Header(card.name, stringResource(R.string.money_card_cycle, card.close, card.due))
 
-    Glass(Modifier.fillMaxWidth().padding(top = 8.dp), radius = 20.dp, padding = 14.dp) {
+    Glass(Modifier.fillMaxWidth().padding(top = 8.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
         Text(stringResource(R.string.card_detail_open), style = MaterialTheme.typography.labelMedium, color = p.muted)
         if (r.invoice != null) {
             MoneyText(r.open, color = p.red, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold))
@@ -81,7 +81,7 @@ internal fun CardDetailSheet(s: AppState, id: String, close: () -> Unit) {
         .filter { it.cardId == card.id && Finance.invoiceYm(card, it.date) == shown.ym }
         .sortedByDescending { it.date }
     if (purchases.isEmpty()) Text(stringResource(R.string.card_detail_no_purchases), style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 6.dp))
-    else Glass(Modifier.fillMaxWidth().padding(top = 6.dp), radius = 20.dp, padding = 0.dp) {
+    else Glass(Modifier.fillMaxWidth().padding(top = 6.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) {
         purchases.forEachIndexed { i, t ->
             if (i > 0) HorizontalDivider(thickness = 1.dp, color = p.border)
             Row(
@@ -102,7 +102,7 @@ internal fun CardDetailSheet(s: AppState, id: String, close: () -> Unit) {
     // histórico: uma linha por fatura (mais recente primeiro)
     if (status.invoices.isNotEmpty()) {
         Text(stringResource(R.string.card_detail_history), Modifier.padding(top = 16.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Glass(Modifier.fillMaxWidth().padding(top = 6.dp), radius = 20.dp, padding = 0.dp) {
+        Glass(Modifier.fillMaxWidth().padding(top = 6.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) {
             status.invoices.reversed().forEachIndexed { i, inv ->
                 if (i > 0) HorizontalDivider(thickness = 1.dp, color = p.border)
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -132,7 +132,7 @@ internal fun GoalsListContent(s: AppState) {
     Pill(stringResource(R.string.goals_sheet_new), Modifier.fillMaxWidth().padding(top = 4.dp), icon = Ico.ADD) { nav.open(Sheet.GoalEdit()) }
     s.goals.forEach { goal ->
         val plan = Finance.goalPlan(goal, today)
-        Glass(Modifier.fillMaxWidth().padding(top = 9.dp), radius = 19.dp, padding = 12.dp, onClick = { nav.open(Sheet.GoalEdit(goal.id)) }) {
+        Glass(Modifier.fillMaxWidth().padding(top = 9.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 12.dp, onClick = { nav.open(Sheet.GoalEdit(goal.id)) }) {
             Row(Modifier.fillMaxWidth()) {
                 Text(goal.name, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 MoneyText(goal.saved); Text(" / "); MoneyText(goal.target)
@@ -165,7 +165,7 @@ internal fun LimitsListContent(s: AppState) {
         val spent = usage[category] ?: 0L
         val pct = if (limit > 0) spent * 100.0 / limit else 0.0
         val color = when { spent > limit -> p.red; pct >= 80 -> p.warning; else -> p.accent }
-        Glass(Modifier.fillMaxWidth().padding(top = 9.dp), radius = 19.dp, padding = 12.dp, onClick = { nav.open(Sheet.LimitEdit(category)) }) {
+        Glass(Modifier.fillMaxWidth().padding(top = 9.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 12.dp, onClick = { nav.open(Sheet.LimitEdit(category)) }) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(category, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 MoneyText(spent, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold))

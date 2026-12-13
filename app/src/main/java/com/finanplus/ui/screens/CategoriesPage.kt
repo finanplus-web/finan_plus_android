@@ -81,7 +81,7 @@ internal fun CategoriesPage(s: AppState) {
         listOf(Kind.EXPENSE to stringResource(R.string.cats_tab_expense, s.cats.expense.size), Kind.INCOME to stringResource(R.string.cats_tab_income, s.cats.income.size)),
         kind, Modifier.padding(top = 6.dp),
     ) { kind = it }
-    Glass(Modifier.fillMaxWidth().padding(top = 8.dp), radius = 22.dp, padding = 0.dp) {
+    Glass(Modifier.fillMaxWidth().padding(top = 8.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) {
         key(kind, list) { ReorderableList(kind, list) }
     }
     Row(

@@ -155,7 +155,7 @@ fun SharedListSheet(s: AppState) {
     val (pending, received) = remember(s.shared) { Shared.totals(s.shared) }
 
     SharedHeader("Despesas compartilhadas", "Divida uma despesa e acompanhe quem já devolveu a parte dela.")
-    Glass(radius = 22.dp, padding = 14.dp) {
+    Glass(radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
                 Text("A receber", style = MaterialTheme.typography.bodySmall, color = p.muted)
@@ -189,7 +189,7 @@ fun SharedListSheet(s: AppState) {
         }
     }
 
-    if (s.shared.isEmpty()) Glass(Modifier.padding(top = 12.dp), radius = 22.dp, padding = 16.dp) {
+    if (s.shared.isEmpty()) Glass(Modifier.padding(top = 12.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 16.dp) {
         Text("Nenhuma despesa compartilhada ainda", fontWeight = FontWeight.Bold)
         Text(
             "Registre o mercado, o aluguel da casa de praia ou a conta do restaurante, diga quem pagou e o Finan+ calcula quanto cada pessoa deve devolver.",
@@ -202,7 +202,7 @@ fun SharedListSheet(s: AppState) {
 
     list.forEach { e ->
         val st = Shared.summary(e)
-        Glass(Modifier.padding(top = 8.dp), radius = 20.dp, padding = 14.dp, onClick = { nav.open(Sheet.SharedDetail(e.id)) }) {
+        Glass(Modifier.padding(top = 8.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp, onClick = { nav.open(Sheet.SharedDetail(e.id)) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconTile(Ico.GROUP, p.accent, p.accent2, size = 42.dp)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -305,13 +305,13 @@ fun SharedEditor(s: AppState, id: String?, close: () -> Unit) {
 
     SharedHeader(if (old == null) "Nova despesa compartilhada" else "Editar despesa", "Quem pagou, quem divide e quanto cada um deve.")
 
-    Glass(radius = 22.dp, padding = 14.dp) {
+    Glass(radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
         Field("Nome da despesa", name, { name = it }, placeholder = "Ex.: Mercado do mês", maxLength = Shared.NAME_MAX)
         MoneyField("Valor total (R$)", total, { total = it })
         DateField("Data", date, { date = it })
     }
 
-    Glass(Modifier.padding(top = 10.dp), radius = 22.dp, padding = 14.dp) {
+    Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
         Text("Participantes", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         SplitChoice(split) { split = it }
         val totalC = Money.parse(total)?.takeIf { it > 0 }
@@ -356,7 +356,7 @@ fun SharedEditor(s: AppState, id: String?, close: () -> Unit) {
         )
     }
 
-    Glass(Modifier.padding(top = 10.dp), radius = 22.dp, padding = 14.dp) {
+    Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
         Field("Observação (opcional)", note, { note = it }, placeholder = "Ex.: compra do churrasco", maxLength = Shared.NOTE_MAX)
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Pill(if (busy) "Anexando…" else if (receipt.isEmpty()) "Anexar nota ou comprovante" else "Trocar anexo", icon = Ico.ATTACH) {
@@ -459,7 +459,7 @@ fun SharedDetailSheet(s: AppState, id: String, close: () -> Unit) {
     // resumo: falta receber em destaque (atenção, não erro), total e progresso
     val me = st.people.firstOrNull { isMe(it.person.name) }
     val debtors = st.people.count { !it.isPayer && it.remaining > 0 }
-    Glass(radius = 24.dp, padding = 16.dp) {
+    Glass(radius = com.finanplus.ui.theme.FinRadius.card, padding = 16.dp) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text(if (st.pending > 0) "Falta receber" else "Tudo recebido", style = MaterialTheme.typography.bodyMedium, color = p.muted, fontWeight = FontWeight.SemiBold)
@@ -478,7 +478,7 @@ fun SharedDetailSheet(s: AppState, id: String, close: () -> Unit) {
     }
 
     Text("Quem participa", Modifier.padding(top = 16.dp, bottom = 6.dp, start = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-    Glass(radius = 22.dp, padding = 0.dp) {
+    Glass(radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) {
         st.people.forEachIndexed { i, ps ->
             if (i > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 64.dp), thickness = 1.dp, color = p.border)
             val mine = isMe(ps.person.name)
@@ -522,7 +522,7 @@ fun SharedDetailSheet(s: AppState, id: String, close: () -> Unit) {
         }
     }
 
-    if (e.payments.isNotEmpty()) Glass(Modifier.padding(top = 10.dp), radius = 22.dp, padding = 14.dp) {
+    if (e.payments.isNotEmpty()) Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
         Text("Pagamentos registrados", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         e.payments.sortedWith(compareByDescending<com.finanplus.core.SharedPayment> { it.date }.thenByDescending { it.id }).forEach { pay ->
             val who = e.person(pay.personId)?.name ?: "Participante"
@@ -544,7 +544,7 @@ fun SharedDetailSheet(s: AppState, id: String, close: () -> Unit) {
         }
     }
 
-    if (e.note.isNotBlank() || e.receipt.isNotEmpty()) Glass(Modifier.padding(top = 10.dp), radius = 22.dp, padding = 14.dp) {
+    if (e.note.isNotBlank() || e.receipt.isNotEmpty()) Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
         if (e.note.isNotBlank()) {
             Text("Observação", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             Text(e.note, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
@@ -562,7 +562,7 @@ fun SharedDetailSheet(s: AppState, id: String, close: () -> Unit) {
     }
 
     Text("Cobrar", Modifier.padding(top = 16.dp, bottom = 6.dp, start = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-    Glass(radius = 22.dp, padding = 14.dp) {
+    Glass(radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
         Text(
             "Envie a parte de cada pessoa e o que falta. Os valores aparecem mesmo com “Ocultar valores” ligado.",
             style = MaterialTheme.typography.bodySmall, color = p.muted,
@@ -675,7 +675,7 @@ fun SharedPaySheet(s: AppState, expenseId: String, personId: String) {
     SideEffect { guard.dirty = value != Money.input(ps.remaining) || date != today }
 
     SharedHeader("Registrar pagamento", "${ps.person.name} devolvendo a ${e.payer?.name ?: "quem pagou"} · ${e.name}")
-    Glass(radius = 22.dp, padding = 14.dp) {
+    Glass(radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
         Text("Falta ${if (LocalPrivacy.current) "R$ ••••" else Money.format(ps.remaining)} de ${if (LocalPrivacy.current) "R$ ••••" else Money.format(ps.owed)}", color = p.muted, style = MaterialTheme.typography.bodySmall)
         MoneyField("Valor pago (R$)", value, { value = it })
         DateField("Data do pagamento", date, { date = it })

@@ -94,7 +94,7 @@ class RedesignVisualTest {
         prefs.askedNotifications = true
         prefs.welcomeSeen = true
         prefs.update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
-        for ((theme, name, glass) in listOf(Triple(ThemeId.GRUVBOX, "gruvbox", false), Triple(ThemeId.GRUVBOX_OLED, "gruvbox-oled-vidro", true))) {
+        for ((theme, name, glass) in listOf(Triple(ThemeId.LAVANDA, "lavanda", false), Triple(ThemeId.LAVANDA_OLED, "lavanda-oled-vidro", true))) {
             prefs.update { it.copy(glass = glass, accumulateBalance = true) }
             Repo.showForScreenshots(estado().copy(theme = theme))
             ActivityScenario.launch(MainActivity::class.java).use {
@@ -132,7 +132,7 @@ class RedesignVisualTest {
         prefs.askedNotifications = true
         prefs.welcomeSeen = true
         prefs.update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
-        Repo.showForScreenshots(estado().copy(theme = ThemeId.GRUVBOX))
+        Repo.showForScreenshots(estado().copy(theme = ThemeId.LAVANDA))
         ActivityScenario.launch(MainActivity::class.java).use {
             tab("Meu dinheiro")
             tapText("E se…?")

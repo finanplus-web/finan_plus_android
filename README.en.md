@@ -81,7 +81,7 @@ The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The 
 | Bill reader | Amount and due date from a PDF bill (including password-protected ones), a boleto line or a Pix copy-and-paste code, all on the device |
 | Shared expenses | Split a bill equally or by amount, see who owes what, record partial payments, attach the receipt and share a PDF or image |
 | Assistant | On the device, no internet: category suggestion, month summary, tips and quick questions, each with a "Why?" |
-| Settings | 7 themes (System, Light, Gruvbox, OLED Gray, Gruvbox OLED, Tokyo Night, Nord) with optional glass effect, PIN, biometrics, hide values, auto-lock, screenshot blocking, notifications, widget, CSV, backup, encrypted **automatic backup** to a folder, restore |
+| Settings | 11 themes (System, Light, OLED Gray and the pastel Lavender, Sage, Peach and Sky & Butter, each in a light and an OLED version) with optional glass effect, PIN, biometrics, hide values, auto-lock, screenshot blocking, notifications, widget, CSV, backup, encrypted **automatic backup** to a folder, restore |
 | Network access | Optional: the phone serves Finan+ web to a browser on the same Wi-Fi over HTTPS, with a 6-digit code and approval on the phone; data never leaves the phone |
 | Widget and notifications | Balance, forecast and next due date; a daily reminder of overdue and upcoming bills, discreet when the app is protected |
 

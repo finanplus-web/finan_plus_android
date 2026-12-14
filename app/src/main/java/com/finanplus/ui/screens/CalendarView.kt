@@ -104,12 +104,11 @@ private fun markColor(m: DayMark): Color = when (m) {
 @Composable
 fun MovesViewSwitch(nav: Nav) {
     val p = Fin.c
-    val blue = if (p.dark) p.accent else Color(0xFF395FCB)
-    val idleIcon = if (p.dark) p.muted else Color(0xFF65728A)
+    // pílula com as duas opções (Lançamentos em pílula): a ativa na cor do tema, sem azul fixo
     Row(
-        Modifier.clip(RoundedCornerShape(17.dp))
-            .background(p.surface)
-            .padding(3.dp)
+        Modifier.clip(RoundedCornerShape(50))
+            .background(p.accent2)
+            .padding(horizontal = 4.dp)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -120,26 +119,26 @@ fun MovesViewSwitch(nav: Nav) {
         )) {
             val selected = nav.movesView == view
             val tileColor by animateColorAsState(
-                targetValue = if (selected) blue else Color.Transparent,
+                targetValue = if (selected) p.selected else Color.Transparent,
                 animationSpec = tween(durationMillis = 150),
                 label = "Fundo do seletor de visualização",
             )
             val iconColor by animateColorAsState(
-                targetValue = if (selected) p.onAccent else idleIcon,
+                targetValue = if (selected) p.onSelected else p.muted,
                 animationSpec = tween(durationMillis = 150),
                 label = "Ícone do seletor de visualização",
             )
             // Área de toque de 48 dp, com preenchimento visual de 44 dp.
             // O recorte arredondado vem antes do selectable: sem ele, o efeito de toque aparecia como um quadrado.
             Box(
-                Modifier.size(48.dp)
-                    .clip(RoundedCornerShape(15.dp))
+                Modifier.size(width = 48.dp, height = 48.dp)
+                    .clip(RoundedCornerShape(50))
                     .selectable(selected = selected, role = Role.Tab) { nav.movesView = view }
                     .semantics { contentDescription = description },
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
-                    Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(tileColor),
+                    Modifier.size(width = 48.dp, height = 38.dp).clip(RoundedCornerShape(50)).background(tileColor),
                     contentAlignment = Alignment.Center,
                 ) {
                     AppIcon(icon, iconColor, size = 21.dp)

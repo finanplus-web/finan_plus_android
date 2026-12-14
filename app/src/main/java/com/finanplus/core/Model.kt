@@ -17,16 +17,22 @@ enum class Kind(val json: String) {
 enum class ThemeId(val json: String, val label: String) {
     AUTO("auto", "Sistema"),
     LIGHT("light", "Claro"),
-    GRUVBOX("gruvbox", "Gruvbox"),
     OLED("oledGray", "OLED Cinza"),
-    GRUVBOX_OLED("gruvboxOled", "Gruvbox OLED"),
-    TOKYO("tokyo", "Tokyo Night"),
-    NORD("nord", "Nord");
+    // temas pastel: cada um em versão clara e OLED (preto puro), lado a lado no seletor
+    LAVANDA("lavanda", "Lavanda"),
+    LAVANDA_OLED("lavandaOled", "Lavanda OLED"),
+    SALVIA("salvia", "Sálvia"),
+    SALVIA_OLED("salviaOled", "Sálvia OLED"),
+    PESSEGO("pessego", "Pêssego"),
+    PESSEGO_OLED("pessegoOled", "Pêssego OLED"),
+    CEU("ceu", "Céu e manteiga"),
+    CEU_OLED("ceuOled", "Céu e manteiga OLED");
     companion object {
         // "dark" (versões antigas) vira OLED Cinza; o Material You ("materialBlue") saiu e vira Claro,
-        // o tema mais parecido (sem isso cairia em Sistema e poderia ficar escuro de repente)
+        // o tema mais parecido (sem isso cairia em Sistema e poderia ficar escuro de repente).
+        // Gruvbox, Gruvbox OLED, Tokyo Night e Nord saíram: todos eram escuros, então viram OLED Cinza.
         fun of(s: Any?): ThemeId = when (s) {
-            "dark" -> OLED
+            "dark", "gruvbox", "gruvboxOled", "tokyo", "nord" -> OLED
             "materialBlue" -> LIGHT
             else -> entries.firstOrNull { it.json == s } ?: AUTO
         }

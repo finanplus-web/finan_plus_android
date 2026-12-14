@@ -2,6 +2,10 @@
 
 ## Não lançado
 
+## 1.20.0 — Temas pastel e Lançamentos em pílula (14/12/2026)
+
+- **Temas pastel:** Gruvbox, Gruvbox OLED, Tokyo Night e Nord saíram. No lugar entraram quatro temas pastel, cada um em versão clara e OLED: **Lavanda**, **Sálvia**, **Pêssego** e **Céu e manteiga**. No claro, o topo do Início fica num tom suave com texto escuro, os cartões de "Falta receber" e "Falta pagar" ganham verde e rosa suaves, e o + da barra fica em pastel. No OLED, o fundo é preto puro, os cartões ficam num escuro tingido com a cor do tema e o pastel vira o destaque. Claro, OLED Cinza e Sistema continuam iguais. Quem usava um dos temas que saíram passa para OLED Cinza, inclusive ao restaurar um backup antigo.
+- **Lançamentos em pílula, nas cores do tema:** busca, lista e calendário viraram pílulas ao lado do título; o mês fica numa pílula larga com as setas dentro, e o filtro virou a pílula **Filtros**. A opção ativa usa a cor do tema: antes, o seletor de lista e calendário tinha um azul fixo, que aparecia até nos temas pastel. Vale também para o período em Resumo.
 - **Acesso pela rede com o Finan+ web 1.9.0** ([ACESSO-PELA-REDE.md](ACESSO-PELA-REDE.md)): a página que o celular abre no navegador de outro aparelho passa da 1.8.0 para a 1.9.0, com o mesmo visual novo da 1.19, criar categoria sem perder o lançamento, Ajustes com animação e a doação por Pix como item próprio.
 
 ## 1.19.0 — Visual novo, criar categoria no lançamento e Ajustes com animação (13/12/2026)

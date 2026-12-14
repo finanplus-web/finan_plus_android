@@ -500,7 +500,7 @@ private fun AddButton(nav: Nav, modifier: Modifier = Modifier, size: Dp) {
         modifier.size(size)
             .shadow(8.dp, CircleShape)
             .clip(CircleShape)
-            .background(p.accent)
+            .background(p.fab ?: p.accent)
             .combinedClickable(
                 role = Role.Button,
                 onClickLabel = "Adicionar movimentação",
@@ -514,7 +514,7 @@ private fun AddButton(nav: Nav, modifier: Modifier = Modifier, size: Dp) {
             .semantics { contentDescription = "Adicionar movimentação" },
         contentAlignment = Alignment.Center,
     ) {
-        com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.ADD, p.onAccent, size = if (size >= 56.dp) 28.dp else 24.dp)
+        com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.ADD, p.onFab ?: p.onAccent, size = if (size >= 56.dp) 28.dp else 24.dp)
     }
 }
 
@@ -525,17 +525,19 @@ private fun NavItem(t: Tab, nav: Nav, shown: Tab, modifier: Modifier) {
     val on = shown == t
     Column(
         modifier.height(58.dp).clip(RoundedCornerShape(20.dp))
-            .background(if (on) p.accent.copy(alpha = 0.15f) else androidx.compose.ui.graphics.Color.Transparent)
+            .background(if (on) p.navActive ?: p.accent.copy(alpha = 0.15f) else androidx.compose.ui.graphics.Color.Transparent)
             .clickable(role = Role.Tab) { nav.tab = t }
             .semantics { selected = on; contentDescription = t.label },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        com.finanplus.ui.components.AppIcon(t.icon, if (on) p.accent else p.muted, size = 22.dp, filled = on)
+        // temas pastel: a aba ativa usa a cor do texto sobre o fundo suave (navActive)
+        val onColor = if (p.navActive != null) p.text else p.accent
+        com.finanplus.ui.components.AppIcon(t.icon, if (on) onColor else p.muted, size = 22.dp, filled = on)
         Text(
             t.label,
             fontSize = 10.sp,
-            color = if (on) p.accent else p.muted,
+            color = if (on) onColor else p.muted,
             fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Normal,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

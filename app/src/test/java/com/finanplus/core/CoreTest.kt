@@ -87,11 +87,14 @@ class BackupTest {
         assertEquals("main", s.txs[0].accountId); assertEquals("", s.txs[0].cardId)
         assertEquals("", s.txs[1].cardId, "receita não vai para cartão")
     }
-    @Test fun materialYouAntigoViraClaroEGruvboxEhLido() {
+    @Test fun temasAntigosViramClaroOuOledETemasPastelSaoLidos() {
         // o Material You saiu: quem usava (ou restaura backup antigo) vai para Claro, não para Sistema
         assertEquals(ThemeId.LIGHT, Backup.parse("""{"txs":[],"theme":"materialBlue"}""").state.theme)
-        assertEquals(ThemeId.GRUVBOX, ThemeId.of("gruvbox"))
-        assertEquals(ThemeId.GRUVBOX_OLED, ThemeId.of("gruvboxOled"))
+        // Gruvbox, Gruvbox OLED, Tokyo Night e Nord saíram: eram escuros, então viram OLED Cinza
+        for (old in listOf("gruvbox", "gruvboxOled", "tokyo", "nord")) assertEquals(ThemeId.OLED, ThemeId.of(old), old)
+        assertEquals(ThemeId.LAVANDA, ThemeId.of("lavanda"))
+        assertEquals(ThemeId.CEU_OLED, ThemeId.of("ceuOled"))
+        for (t in ThemeId.entries) assertEquals(t, ThemeId.of(t.json), t.json)
     }
     @Test fun readsPwaIdsAndExportsCompatibleJson() {
         val (s, _) = Backup.parse("""{"txs":[{"id":1696000000000.1234,"kind":"expense","value":0.1,"date":"2026-10-01","parcel":{"n":1,"total":3},"groupId":"g1"}],"theme":"dark","pin":"p1234"}""")

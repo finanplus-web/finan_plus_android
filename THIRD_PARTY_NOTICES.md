@@ -65,7 +65,7 @@ Gradle 8.14.3 (Apache-2.0, wrapper conferido pelo CI), Android Gradle Plugin 8.1
 
 ## 5. Ícone e identidade do Finan+
 
-O ícone do app (F+) e as imagens em [`docs/icone/`](docs/icone/) são criação própria do Finan+, sob a GPL-3.0-or-later. As paletas dos temas Gruvbox, Nord e Tokyo Night usam valores de cor inspirados nesses esquemas conhecidos; nenhum arquivo desses projetos é copiado (ver o relatório da auditoria).
+O ícone do app (F+) e as imagens em [`docs/icone/`](docs/icone/) são criação própria do Finan+, sob a GPL-3.0-or-later.
 
 ## Relatar um problema de licença
 

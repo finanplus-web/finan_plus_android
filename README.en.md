@@ -10,6 +10,12 @@ This is the native Android version, written in **Kotlin + Jetpack Compose**: dat
 
 The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The detailed feature documents are in Portuguese.
 
+## What's new in 1.20.0
+
+- **Pastel themes:** Gruvbox, Tokyo Night and Nord were replaced by Lavanda, Sálvia, Pêssego and Céu e manteiga, each in a light and an OLED version. If you used a removed theme, the app switches to OLED Cinza.
+- **Pill-shaped Transactions screen:** search, list and calendar are pills next to the title, the month sits in a pill with the arrows inside, and the filter is now **Filtros**, all in the theme color.
+- **Network access:** the page opened in another device's browser is now Finan+ web 1.9.0.
+
 ## What's new in 1.19.0
 
 - **New look:** rounder cards, pill-shaped buttons and a Home screen with the current balance (*Saldo atual*) on a glass card, plus round shortcuts for expense, income, transfer and reading a bill. No feature moved. See [REDESENHO.md](REDESENHO.md).
@@ -81,7 +87,7 @@ The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The 
 | Bill reader | Amount and due date from a PDF bill (including password-protected ones), a boleto line or a Pix copy-and-paste code, all on the device |
 | Shared expenses | Split a bill equally or by amount, see who owes what, record partial payments, attach the receipt and share a PDF or image |
 | Assistant | On the device, no internet: category suggestion, month summary, tips and quick questions, each with a "Why?" |
-| Settings | 7 themes (System, Light, Gruvbox, OLED Gray, Gruvbox OLED, Tokyo Night, Nord) with optional glass effect, PIN, biometrics, hide values, auto-lock, screenshot blocking, notifications, widget, CSV, backup, encrypted **automatic backup** to a folder, restore |
+| Settings | 11 themes (System, Light, OLED Gray and the pastel Lavender, Sage, Peach and Sky & Butter, each in a light and an OLED version) with optional glass effect, PIN, biometrics, hide values, auto-lock, screenshot blocking, notifications, widget, CSV, backup, encrypted **automatic backup** to a folder, restore |
 | Network access | Optional: the phone serves Finan+ web to a browser on the same Wi-Fi over HTTPS, with a 6-digit code and approval on the phone; data never leaves the phone |
 | Widget and notifications | Balance, forecast and next due date; a daily reminder of overdue and upcoming bills, discreet when the app is protected |
 

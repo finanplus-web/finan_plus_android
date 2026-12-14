@@ -102,7 +102,7 @@ class LanRemoteTest {
         val t = f.pair()
         val r1 = f.api("/api/rev", token = t).json
         assertEquals(r1["rev"], f.api("/api/rev", token = t).json["rev"])
-        f.backend.themeId = "nord"
+        f.backend.themeId = "salvia"
         val r2 = f.api("/api/rev", token = t).json
         assertTrue(r1["rev"] != r2["rev"])
         assertEquals(r1["data"], r2["data"]) // só as cores mudaram

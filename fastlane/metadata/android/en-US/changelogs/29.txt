@@ -1,0 +1,1 @@
+Pastel themes replace Gruvbox, Tokyo Night and Nord: Lavanda, Sálvia, Pêssego and Céu e manteiga, each in light and OLED. Transactions screen with search, list, calendar, month and filters as pills in the theme color. Network access now serves Finan+ web 1.9.0.

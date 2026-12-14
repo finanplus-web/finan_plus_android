@@ -54,8 +54,8 @@ na seção [8b](#8b-configuração-sem-segredos).
 5. Pronto: abre o **Finan+ web completo**, com os dados do celular. Tudo o que você fizer é gravado no
    celular; o que for feito no celular aparece sozinho no navegador (em até ~4 s).
 
-**Tema:** o navegador usa as mesmas cores do app (Sistema, Claro, Material You, OLED, Tokyo Night,
-Nord). Trocar o tema no celular muda a página aberta em poucos segundos, sem recarregar. No tema
+**Tema:** o navegador usa as mesmas cores do app (Sistema, Claro, OLED Cinza e os
+temas pastel, claros e OLED). Trocar o tema no celular muda a página aberta em poucos segundos, sem recarregar. No tema
 *Sistema*, claro/escuro segue o computador; no *Material You*, vêm as cores do papel de parede do celular.
 O mesmo vale para lançamentos feitos no celular: aparecem sozinhos na página.
 

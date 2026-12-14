@@ -6,6 +6,12 @@ Esta é a versão nativa para Android, em **Kotlin + Jetpack Compose**: dados cr
 
 **English:** [README.en.md](README.en.md)
 
+## Novidades da versão 1.20.0
+
+- **Temas pastel:** Gruvbox, Tokyo Night e Nord deram lugar a Lavanda, Sálvia, Pêssego e Céu e manteiga, cada um em versão clara e OLED. Quem usava um tema que saiu passa para OLED Cinza.
+- **Lançamentos em pílula:** busca, lista e calendário viraram pílulas ao lado do título, o mês fica numa pílula com as setas dentro e o filtro virou **Filtros**, tudo na cor do tema.
+- **Acesso pela rede:** a página aberta no navegador de outro aparelho passa a ser o Finan+ web 1.9.0.
+
 ## Novidades da versão 1.19.0
 
 - **Visual novo:** cartões mais arredondados, botões em pílula e um Início com o Saldo atual em destaque num cartão de vidro, mais atalhos redondos para Despesa, Receita, Transferir e Ler boleto. Nenhuma função mudou de lugar. Detalhes em [REDESENHO.md](REDESENHO.md).

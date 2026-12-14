@@ -10,6 +10,12 @@ This is the native Android version, written in **Kotlin + Jetpack Compose**: dat
 
 The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The detailed feature documents are in Portuguese.
 
+## What's new in 1.20.0
+
+- **Pastel themes:** Gruvbox, Tokyo Night and Nord were replaced by Lavanda, Sálvia, Pêssego and Céu e manteiga, each in a light and an OLED version. If you used a removed theme, the app switches to OLED Cinza.
+- **Pill-shaped Transactions screen:** search, list and calendar are pills next to the title, the month sits in a pill with the arrows inside, and the filter is now **Filtros**, all in the theme color.
+- **Network access:** the page opened in another device's browser is now Finan+ web 1.9.0.
+
 ## What's new in 1.19.0
 
 - **New look:** rounder cards, pill-shaped buttons and a Home screen with the current balance (*Saldo atual*) on a glass card, plus round shortcuts for expense, income, transfer and reading a bill. No feature moved. See [REDESENHO.md](REDESENHO.md).

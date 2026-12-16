@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.compositeOver
@@ -128,9 +129,17 @@ fun MovesScreen(s: AppState, listState: LazyListState = rememberLazyListState())
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
+                // numa linha só: com a lupa e o seletor ao lado, em telas estreitas o "s" final quebrava
+                // para baixo; a fonte diminui um pouco em vez de quebrar a palavra
+                val titleStyle = MaterialTheme.typography.headlineMedium
+                androidx.compose.foundation.text.BasicText(
                     "Lançamentos",
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = titleStyle.copy(color = titleStyle.color.takeOrElse { androidx.compose.material3.LocalContentColor.current }),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                        minFontSize = 20.sp, maxFontSize = titleStyle.fontSize, stepSize = 1.sp,
+                    ),
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 // busca só na lista (o calendário mostra o mês inteiro)

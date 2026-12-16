@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- **Título de Lançamentos numa linha só:** com a lupa da busca e o seletor de lista e calendário ao lado, em telas mais estreitas o "s" final de **Lançamentos** descia para a linha de baixo. Agora o título fica sempre numa linha e, se faltar espaço, a letra diminui um pouco.
+
 ## 1.20.0 — Temas pastel e Lançamentos em pílula (14/12/2026)
 
 - **Temas pastel:** Gruvbox, Gruvbox OLED, Tokyo Night e Nord saíram. No lugar entraram quatro temas pastel, cada um em versão clara e OLED: **Lavanda**, **Sálvia**, **Pêssego** e **Céu e manteiga**. No claro, o topo do Início fica num tom suave com texto escuro, os cartões de "Falta receber" e "Falta pagar" ganham verde e rosa suaves, e o + da barra fica em pastel. No OLED, o fundo é preto puro, os cartões ficam num escuro tingido com a cor do tema e o pastel vira o destaque. Claro, OLED Cinza e Sistema continuam iguais. Quem usava um dos temas que saíram passa para OLED Cinza, inclusive ao restaurar um backup antigo.

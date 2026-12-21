@@ -165,4 +165,26 @@ class BillTest {
         assertEquals(YearMonth.of(2026, 10), BillMatch.invoiceYm(s, late, LocalDate.of(2026, 11, 5), today))
         assertNotNull(BillMatch.invoiceYm(s, card, null, today))
     }
+
+    // Fatura do cartão em que a linha digitável vem sem valor e sem vencimento ("… 8 00000000000000"), impressa logo
+    // depois do código do banco ("341-7"). Antes, uma janela de 44 algarismos tirada de "3417" + a linha passava por
+    // acaso no verificador do código de barras e virava um valor de milhões com vencimento em 2022 (dez/2026).
+    @Test fun linhaDigitavelSemValorUsaOTexto() {
+        val sem = "34196.00204 66626.608401 06024.084268 8 00000000000000"
+        assertNotNull(Boleto.parse(sem, today))
+        val d = LocalDate.of(2026, 10, 25)
+        val i = BillReader.fromText("Banco Exemplo S.A. 341-7 $sem\nTotal desta fatura 47,39\nVencimento: 01/11/2026\n", d)
+        assertEquals(4739L, i.amount!!.value)
+        assertEquals(Source.TEXT, i.amount!!.source)
+        assertEquals(LocalDate.of(2026, 11, 1), i.due!!.value)
+        val c = BillReader.fromCode(sem, d)!!
+        assertNull(c.amount)
+        assertNull(c.due)
+    }
+
+    @Test fun codigoDeBarrasSoValeSozinho() {
+        val bar = Boleto.parse(itau, LocalDate.of(2020, 11, 1))!!.barcode
+        assertEquals(26000L, BillReader.fromText("Código de barras $bar\n", LocalDate.of(2020, 11, 1)).amount!!.value)
+        assertNull(BillReader.fromText("Código 1$bar\n", LocalDate.of(2020, 11, 1)).amount)
+    }
 }

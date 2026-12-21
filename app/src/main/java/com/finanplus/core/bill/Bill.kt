@@ -256,21 +256,26 @@ object BillReader {
     private val CODE_RUN = Regex("\\d[\\d .\\-]{41,80}\\d")
 
     private fun findBoleto(text: String, today: LocalDate): BillInfo? {
-        var best: BillInfo? = null
+        // Linha digitável (47) e boleto de arrecadação (48) têm 4 dígitos verificadores: dá para procurar dentro de um
+        // trecho maior. Uma linha válida sem valor (fatura do Itaú: "… 1 00000000000000") vale como está: o valor vem
+        // do texto. O código de barras (44) tem um só verificador, e uma janela de 44 tirada de números grudados
+        // ("341-7 34191…") passa por acaso 1 vez em 10: só vale quando o trecho tem exatamente 44 algarismos.
+        var strong: BillInfo? = null
+        var weak: BillInfo? = null
         for (m in CODE_RUN.findAll(text.replace('\n', ' '))) {
             val digits = m.value.filter { it in '0'..'9' }
-            // o trecho pode vir grudado em outros números: tenta as janelas de 47 e 48 algarismos
-            for (len in intArrayOf(47, 48, 44)) {
+            for (len in intArrayOf(47, 48)) {
                 if (digits.length < len) continue
                 for (start in 0..(digits.length - len)) {
                     val b = Boleto.parse(digits.substring(start, start + len), today) ?: continue
                     val info = fromBoleto(b, m.value.trim())
                     if (info.amount != null) return info
-                    if (best == null) best = info
+                    if (strong == null) strong = info
                 }
             }
+            if (digits.length == 44 && weak == null) Boleto.parse(digits, today)?.let { weak = fromBoleto(it, m.value.trim()) }
         }
-        return best
+        return strong ?: weak
     }
 
     private fun findPix(text: String): BillInfo? {

@@ -105,6 +105,7 @@ fun SheetHost(s: AppState, sheet: Sheet, onClose: () -> Unit) {
                 is Sheet.RecurringEdit -> RecurringEditor(s, sheet.id, onClose)
                 is Sheet.LimitEdit -> LimitEditor(s, sheet.category, onClose)
                 is Sheet.PayInvoice -> PayInvoiceEditor(s, sheet.cardId, onClose)
+                is Sheet.AnticipateParcels -> AnticipateParcelsEditor(s, sheet.txId, onClose)
                 is Sheet.TransferEdit -> TransferEditor(s, sheet.id, onClose)
                 is Sheet.CardDetail -> CardDetailSheet(s, sheet.id, onClose)
                 is Sheet.Assistant -> AssistantSheet(s, onClose)
@@ -526,6 +527,59 @@ private fun PayInvoiceEditor(s: AppState, cardId: String, close: () -> Unit) {
     DateField("Data do pagamento", date, { date = it })
     Spacer(Modifier.height(8.dp))
     PrimaryButton("Registrar pagamento") { apply(Ops.payInvoice(Repo.state.value, c.id, value, acc, date), dialogs, close) }
+}
+
+// ------------------------------------------------------------------ antecipar parcelas (ANTECIPAR.md)
+@Composable
+private fun AnticipateParcelsEditor(s: AppState, txId: String, close: () -> Unit) {
+    val dialogs = LocalDialogs.current
+    val today = LocalDate.now()
+    val future = Ops.futureParcels(s, txId, today)
+    val first = s.txs.firstOrNull { it.id == txId }
+    val card = first?.let { s.card(it.cardId) }
+    if (future.isEmpty() || first == null || card == null) {
+        Header("Antecipar parcelas", "Esta compra não tem parcelas em faturas futuras para antecipar.")
+        PrimaryButton("Fechar", onClick = close); return
+    }
+    var count by rememberSaveable { mutableStateOf(future.size) }
+    var discount by rememberSaveable { mutableStateOf("") }
+    val prefs = com.finanplus.data.DevicePrefs.get(androidx.compose.ui.platform.LocalContext.current)
+    // lembra a última escolha neste cartão (no Nubank sai da conta na hora; na maioria dos bancos vai para a fatura)
+    var payNow by rememberSaveable { mutableStateOf(first?.cardId?.let(prefs::anticipatePayNow) ?: false) }
+    var acc by rememberSaveable { mutableStateOf(first?.accountId?.takeIf { id -> s.account(id) != null } ?: s.accounts[0].id) }
+    val chosen = future.takeLast(count.coerceIn(1, future.size))
+    val sum = chosen.sumOf { it.value }
+    val off = Money.parse(discount)?.takeIf { it in 0 until sum } ?: 0L
+    val name = com.finanplus.core.Debts.baseName(first.desc)
+    val openYm = Finance.invoiceYm(card, today)
+    Header("Antecipar parcelas", "$name · ${card.name}. Como no app do banco: as últimas parcelas vão para a fatura aberta e o desconto entra junto.")
+    com.finanplus.ui.components.Stepper("Parcelas a antecipar", count, 1..future.size, { count = it }) { "$it de ${future.size}" }
+    val nums = chosen.map { it.parcelN }.filter { it > 0 }
+    if (nums.isNotEmpty()) Text(
+        "Parcelas " + (if (nums.size == 1) "${nums[0]}" else "${nums.first()} a ${nums.last()}") + " de ${first.parcelTotal} · ${Money.format(sum)}",
+        style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted, modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 8.dp),
+    )
+    MoneyField("Desconto recebido (R$)", discount, { discount = it })
+    Text(
+        "O app do banco mostra o desconto ao antecipar. Ele entra como estorno no cartão, na mesma categoria. Deixe em branco se não teve desconto.",
+        style = MaterialTheme.typography.bodySmall, color = Fin.c.muted, modifier = Modifier.padding(start = 4.dp, top = 2.dp),
+    )
+    SwitchRow(
+        "Pagar agora com o saldo da conta",
+        if (payNow) "Sai da conta hoje e o limite do cartão volta." else "Fica na fatura de ${openYm.label()} e sai da conta quando você pagar a fatura.",
+        payNow,
+    ) { payNow = it }
+    if (payNow && s.accounts.size > 1) SelectField("Pago com a conta", s.accounts.map { it.id to it.name }, acc, { acc = it })
+    Glass(Modifier.padding(top = 12.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
+        Text(if (payNow) "Sai da conta hoje" else "Na fatura de ${openYm.label()}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text("${Money.format(sum - off)}" + (if (off > 0) " (${Money.format(sum)} − ${Money.format(off)} de desconto)" else ""),
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Fin.c.accent, modifier = Modifier.padding(top = 2.dp))
+    }
+    Spacer(Modifier.height(12.dp))
+    PrimaryButton(if (count == 1) "Antecipar 1 parcela" else "Antecipar $count parcelas") {
+        val err = Repo.commit(Ops.anticipateParcels(Repo.state.value, txId, count, discount, today, payNow, acc))
+        if (err == null) { prefs.setAnticipatePayNow(card.id, payNow); close() } else dialogs.notice(err.title, err.message)
+    }
 }
 
 // ------------------------------------------------------------------ recorrência

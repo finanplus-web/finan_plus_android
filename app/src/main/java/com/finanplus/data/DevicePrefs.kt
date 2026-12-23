@@ -113,6 +113,13 @@ class DevicePrefs private constructor(context: Context) {
         _flow.value = n
     }
 
+    /**
+     * Antecipar parcelas (ANTECIPAR.md): a última escolha de "Pagar agora com o saldo da conta" neste cartão.
+     * Desligado por padrão: na maioria dos bancos (Itaú, Inter, BB) o valor vai para a fatura atual; no Nubank sai da conta na hora.
+     */
+    fun anticipatePayNow(cardId: String): Boolean = sp.getBoolean("anticipatePayNow_$cardId", false)
+    fun setAnticipatePayNow(cardId: String, v: Boolean) = sp.edit { putBoolean("anticipatePayNow_$cardId", v) }
+
     /** Já pedimos a permissão de notificação ao usuário (pede só uma vez). */
     var askedNotifications: Boolean
         get() = sp.getBoolean("askedNotifications", false)

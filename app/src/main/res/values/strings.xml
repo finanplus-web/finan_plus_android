@@ -162,6 +162,7 @@
     <string name="tx_drawer_new">Nova categoria</string>
     <string name="tx_drawer_new_sub">Crie aqui, sem perder o que você já preencheu</string>
     <string name="tx_drawer_new_placeholder">Nome da nova categoria</string>
+    <string name="tx_anticipate">Antecipar parcelas</string>
     <string name="tx_category_hint">Não achou a categoria? Toque em Todas para buscar ou criar uma nova.</string>
     <string name="tx_pay_accounts">Contas</string>
     <string name="tx_pay_cards">Cartões</string>

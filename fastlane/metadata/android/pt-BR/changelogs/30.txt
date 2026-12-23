@@ -1,0 +1,1 @@
+Antecipar parcelas do cartão: escolha quantas (sempre as últimas) e informe o desconto do banco. Pagar agora com o saldo da conta tira da conta e devolve o limite, como no Nubank; desligado, vai para a fatura aberta, como no Itaú. Fatura do Itaú com código sem valor agora é lida certo. Título de Lançamentos numa linha só.

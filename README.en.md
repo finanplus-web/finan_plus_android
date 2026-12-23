@@ -10,6 +10,12 @@ This is the native Android version, written in **Kotlin + Jetpack Compose**: dat
 
 The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The detailed feature documents are in Portuguese.
 
+## What's new in 1.21.0
+
+- **Pay card installments early:** open an installment of a card purchase and tap **Antecipar parcelas** (pay installments early). Pick how many (always the last ones, as banks do) and, optionally, the discount your bank app showed. With **Pagar agora com o saldo da conta** (pay now from the account balance) the amount leaves the account right away and the limit comes back, as at Nubank; off, it goes to the open bill, as at Itaú, Inter and Banco do Brasil. See [ANTECIPAR.md](ANTECIPAR.md).
+- **Itaú bills read correctly:** bills whose payment code has no amount no longer show an amount in the millions. The amount and due date come from the bill text.
+- **Lançamentos title on a single line**, even on narrow screens.
+
 ## What's new in 1.20.0
 
 - **Pastel themes:** Gruvbox, Tokyo Night and Nord were replaced by Lavanda, Sálvia, Pêssego and Céu e manteiga, each in a light and an OLED version. If you used a removed theme, the app switches to OLED Cinza.

@@ -6,6 +6,10 @@ Esta é a versão nativa para Android, em **Kotlin + Jetpack Compose**: dados cr
 
 **English:** [README.en.md](README.en.md)
 
+## Novidades da versão 1.22.0
+
+- **Conta fora do Saldo atual:** em Meu dinheiro, toque na conta e desligue **Contar no Saldo atual** para isolar o saldo dela (reserva, investimento, vale-refeição) do Saldo atual e do Previsto do Início e do widget. A conta continua em Meu dinheiro, e o Início mostra o total isolado numa faixa. Ligar de novo volta a somar, sem mudar nenhum lançamento. Detalhes em [SALDO-ISOLADO.md](SALDO-ISOLADO.md).
+
 ## Novidades da versão 1.21.0
 
 - **Antecipar parcelas do cartão:** abra uma parcela de compra no cartão e toque em **Antecipar parcelas**. Escolha quantas (sempre as últimas, como no banco) e, se quiser, informe o desconto que o app do banco mostrou. Com **Pagar agora com o saldo da conta**, o valor sai da conta na hora e o limite volta, como no Nubank; desligado, ele vai para a fatura aberta, como no Itaú, Inter e Banco do Brasil. Detalhes em [ANTECIPAR.md](ANTECIPAR.md).

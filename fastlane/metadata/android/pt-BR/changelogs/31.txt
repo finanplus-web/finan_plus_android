@@ -1,0 +1,1 @@
+Conta fora do Saldo atual: em Meu dinheiro, desligue Contar no Saldo atual numa conta (reserva, investimento, vale-refeição) para tirar o saldo dela do Saldo atual e do Previsto do Início e do widget. O Início mostra o total isolado, e ligar de novo volta a somar, sem mudar nenhum lançamento.

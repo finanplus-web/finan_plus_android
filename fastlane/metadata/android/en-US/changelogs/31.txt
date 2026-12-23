@@ -1,0 +1,1 @@
+Account left out of the current balance: in Meu dinheiro, turn off Contar no Saldo atual on an account (savings, investments, meal voucher) to keep its balance out of the Home balance, forecast and widget. Home shows the amount left out, and turning it back on adds it again with no transaction changed.

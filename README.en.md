@@ -10,6 +10,10 @@ This is the native Android version, written in **Kotlin + Jetpack Compose**: dat
 
 The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The detailed feature documents are in Portuguese.
 
+## What's new in 1.22.0
+
+- **Account left out of the current balance:** in *Meu dinheiro*, tap an account and turn off **Contar no Saldo atual** (count in the current balance) to keep its balance (savings, investments, meal voucher) out of the Home balance, forecast and widget. The account stays in *Meu dinheiro*, and Home shows the amount left out in a strip. Turning it back on adds it again, with no transaction changed. See [SALDO-ISOLADO.md](SALDO-ISOLADO.md).
+
 ## What's new in 1.21.0
 
 - **Pay card installments early:** open an installment of a card purchase and tap **Antecipar parcelas** (pay installments early). Pick how many (always the last ones, as banks do) and, optionally, the discount your bank app showed. With **Pagar agora com o saldo da conta** (pay now from the account balance) the amount leaves the account right away and the limit comes back, as at Nubank; off, it goes to the open bill, as at Itaú, Inter and Banco do Brasil. See [ANTECIPAR.md](ANTECIPAR.md).

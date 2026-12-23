@@ -330,4 +330,13 @@
     <!-- Lista de lançamentos: o outro lado da transferência (nome da conta) -->
     <string name="transfer_row_sent">Enviada para %1$s</string>
     <string name="transfer_row_received">Recebida de %1$s</string>
+    <string name="account_in_total">Contar no Saldo atual</string>
+    <string name="account_in_total_on">O saldo desta conta entra no Saldo atual e no Previsto do Início.</string>
+    <string name="account_in_total_off">Isolada: o saldo desta conta fica fora do Saldo atual e do Previsto do Início. Ela continua em Meu dinheiro, e os lançamentos dela contam normalmente.</string>
+    <string name="account_in_total_hint">Bom para reserva, investimento, vale-refeição ou dinheiro de outra pessoa. Ligar de novo volta a somar, sem mudar nada. Para juntar com um objetivo, use as metas.</string>
+    <string name="money_account_isolated">Fora do Saldo atual</string>
+    <plurals name="home_isolated">
+        <item quantity="one">%1$s em %2$d conta fora do saldo</item>
+        <item quantity="other">%1$s em %2$d contas fora do saldo</item>
+    </plurals>
 </resources>

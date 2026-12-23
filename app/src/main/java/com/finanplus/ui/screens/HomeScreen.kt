@@ -3,6 +3,7 @@
 
 package com.finanplus.ui.screens
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.background
@@ -100,10 +101,14 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
     val today = LocalToday.current
     val ym = today.ym()
     val flow = Finance.monthFlow(s, ym)
-    val balance = Finance.currentBalance(s)
+    // contas isoladas (SALDO-ISOLADO.md) ficam fora do Saldo atual e do Previsto do Início
+    val sTotal = remember(s) { Finance.homeView(s) }
+    val isolated = remember(s) { Finance.isolatedBalance(s) }
+    val isolatedCount = s.accounts.count { !it.inTotal }
+    val balance = Finance.currentBalance(sTotal)
     val projectionEnd = ym.atEndOfMonth()
     // glossário único (core/Totals.kt): o mesmo previsto, a receber e a pagar de Lançamentos e do widget
-    val totals = remember(s, ym, today) { com.finanplus.core.Totals.month(s, ym, today) }
+    val totals = remember(sTotal, ym, today) { com.finanplus.core.Totals.month(sTotal, ym, today) }
     val future = totals.closing
     val pending = com.finanplus.core.Pending(totals.toReceive, totals.toPay)
     val bills = remember(s, ym, today) { HomeAdvice.monthBills(s, ym, today) }
@@ -114,7 +119,7 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
     val prevEnd: Long? = remember(s, ym, balance) {
         if (s.txs.none { it.date.isBefore(ym.atDay(1)) }) null
         else {
-            val ids = s.accounts.map { it.id }.toSet()
+            val ids = sTotal.accounts.map { it.id }.toSet()
             balance - s.txs.filter { it.accountId in ids && !it.isCard && it.paid && !it.date.isBefore(ym.atDay(1)) }
                 .fold(0L) { n, t -> if (t.kind == Kind.INCOME) n + t.value else n - t.value }
         }
@@ -222,6 +227,23 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
                         Box(Modifier.clip(RoundedCornerShape(99.dp)).background(heroChipBg).padding(horizontal = 10.dp, vertical = 6.dp)) {
                             Text(chipText, color = chipColor, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
+                    }
+                }
+                // contas isoladas (SALDO-ISOLADO.md): o dinheiro não some da vista; tocar leva a Meu dinheiro
+                if (isolatedCount > 0) {
+                    Spacer(Modifier.height(10.dp))
+                    val label = pluralStringResource(R.plurals.home_isolated, isolatedCount, if (hide) "R$ ••••" else Money.format(isolated), isolatedCount)
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(heroInner)
+                            .clickable(role = Role.Button) { nav.tab = com.finanplus.ui.Tab.ACCOUNTS }
+                            .heightIn(min = 44.dp).padding(horizontal = 12.dp, vertical = 8.dp)
+                            .testTag("home_isolated"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AppIcon(Ico.SHIELD, heroMuted, size = 18.dp)
+                        Text(label, style = MaterialTheme.typography.bodySmall, color = heroText, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
+                        AppIcon(Ico.NEXT, heroMuted, size = 18.dp)
                     }
                 }
                 // uso das receitas: só quando já entrou alguma receita no mês
@@ -408,8 +430,9 @@ fun ForecastInfoSheet(s: AppState) {
     val today = LocalToday.current
     val ym = today.ym()
     val end = ym.atEndOfMonth()
-    val balance = Finance.currentBalance(s)
-    val totals = remember(s, ym, today) { com.finanplus.core.Totals.month(s, ym, today) }
+    val sTotal = remember(s) { Finance.homeView(s) }
+    val balance = Finance.currentBalance(sTotal)
+    val totals = remember(sTotal, ym, today) { com.finanplus.core.Totals.month(sTotal, ym, today) }
     val future = totals.closing
     val pending = com.finanplus.core.Pending(totals.toReceive, totals.toPay)
     val money = rememberMoneyFmt()

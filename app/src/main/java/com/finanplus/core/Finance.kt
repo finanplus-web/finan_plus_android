@@ -85,6 +85,24 @@ object Finance {
         .filter { it.accountId == a.id && !it.isCard && it.paid }
         .fold(0L) { n, t -> if (t.kind == Kind.INCOME) n + t.value else n - t.value }
 
+    /**
+     * O estado como o Início o soma (SALDO-ISOLADO.md): sem as contas com [Account.inTotal] desligado, sem os
+     * lançamentos e recorrências fora do cartão dessas contas. Pagamentos de fatura feitos por elas ficam, para a
+     * fatura não parecer em aberto. Sem conta isolada, devolve [s] como está.
+     */
+    fun homeView(s: AppState): AppState {
+        val out = s.accounts.filterNot { it.inTotal }.mapTo(HashSet()) { it.id }
+        if (out.isEmpty()) return s
+        return s.copy(
+            accounts = s.accounts.filter { it.inTotal },
+            txs = s.txs.filter { it.isCard || it.accountId !in out || (it.cardPayment.isNotEmpty() && it.paid) },
+            recurring = s.recurring.filter { it.cardId.isNotEmpty() || it.accountId !in out },
+        )
+    }
+
+    /** Soma do saldo das contas que ficam fora do Saldo atual do Início. */
+    fun isolatedBalance(s: AppState): Cents = s.accounts.filterNot { it.inTotal }.fold(0L) { n, a -> n + accountBalance(s, a) }
+
     /** Saldo atual = soma das contas (saldo inicial + realizados fora do cartão). */
     fun currentBalance(s: AppState): Cents = s.accounts.fold(0L) { n, a -> n + accountBalance(s, a) }
 

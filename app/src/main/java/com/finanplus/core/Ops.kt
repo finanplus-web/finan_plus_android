@@ -303,13 +303,16 @@ object Ops {
     }
 
     // ---------------- contas ----------------
-    fun saveAccount(s: AppState, id: String?, name: String, initial: String): Outcome {
+    fun saveAccount(s: AppState, id: String?, name: String, initial: String, inTotal: Boolean = true): Outcome {
         val n = name.trim().take(40)
         val ini = if (initial.isBlank()) 0L else Money.parse(initial)
         if (n.isEmpty()) return err("Informe o nome da conta.")
         if (ini == null) return err("Saldo inicial inválido. Ex.: 1.250,00 ou -300")
-        if (id == null) return ok(s, s.copy(accounts = s.accounts + Account(Ids.new(), n, ini)))
-        return ok(s.copy(accounts = s.accounts.map { if (it.id == id) it.copy(name = n, initial = ini) else it }))
+        // pelo menos uma conta precisa contar no Saldo atual do Início (SALDO-ISOLADO.md)
+        if (!inTotal && s.accounts.none { it.id != id && it.inTotal })
+            return err("Deixe pelo menos uma conta contando no Saldo atual.", "Saldo atual")
+        if (id == null) return ok(s, s.copy(accounts = s.accounts + Account(Ids.new(), n, ini, inTotal)))
+        return ok(s.copy(accounts = s.accounts.map { if (it.id == id) it.copy(name = n, initial = ini, inTotal = inTotal) else it }))
     }
 
     fun deleteAccount(s: AppState, id: String): Outcome {

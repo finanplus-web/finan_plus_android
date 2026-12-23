@@ -89,7 +89,11 @@ data class Tx(
     }
 }
 
-data class Account(val id: String, val name: String, val initial: Cents)
+/**
+ * [inTotal]: a conta conta no Saldo atual e no Previsto do Início (padrão). Desligado, ela fica isolada desses totais
+ * (reserva, investimento, vale-refeição…), mas continua em Meu dinheiro com o próprio saldo (SALDO-ISOLADO.md).
+ */
+data class Account(val id: String, val name: String, val initial: Cents, val inTotal: Boolean = true)
 
 data class Card(val id: String, val name: String, val limit: Cents, val close: Int, val due: Int)
 

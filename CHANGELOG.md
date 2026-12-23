@@ -1,5 +1,9 @@
 # Changelog
 
+## Não lançado
+
+- **Conta fora do Saldo atual** ([SALDO-ISOLADO.md](SALDO-ISOLADO.md)): ao editar uma conta em Meu dinheiro, desligue **Contar no Saldo atual** para isolar o saldo dela (reserva, investimento, vale-refeição) do Saldo atual e do Previsto do Início e do widget. A conta continua em Meu dinheiro com a marca "Fora do Saldo atual", e o Início mostra o total isolado numa faixa que leva até ela. É só um isolamento: ligar de novo volta a somar, sem mudar nenhum lançamento.
+
 ## 1.21.0 — Antecipar parcelas do cartão e fatura do Itaú lida certo (23/12/2026)
 
 - **Antecipar parcelas do cartão** (issue #76, [ANTECIPAR.md](ANTECIPAR.md)): ao abrir uma parcela de compra no cartão que ainda tem parcelas em faturas futuras, aparece **Antecipar parcelas**. Você escolhe quantas antecipar (sempre as últimas, como no app do banco) e, se quiser, informa o desconto recebido. As parcelas ficam marcadas como antecipadas e o desconto entra como estorno no mesmo cartão e categoria. Com **Pagar agora com o saldo da conta**, o valor sai da conta na hora e o limite do cartão volta (como no Nubank); desligado, ele fica na fatura aberta (como no Itaú, Inter e Banco do Brasil). O Finan+ lembra a última escolha em cada cartão.

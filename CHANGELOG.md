@@ -1,5 +1,9 @@
 # Changelog
 
+## Não lançado
+
+- **IA externa, experimental** ([IA-EXTERNA.md](IA-EXTERNA.md)): em Ajustes › Assistente, dá para ligar **Perguntar a uma IA** e informar um serviço no formato da OpenAI (OpenAI, Gemini, OpenRouter ou Ollama no seu servidor). O Finan+ calcula tudo e manda só um resumo do mês, sem descrições de lançamentos nem nomes de contas; a IA só explica. Vem desligada, e o texto enviado aparece em **Ver o que é enviado**.
+
 ## 1.22.0 — Conta fora do Saldo atual (23/12/2026)
 
 - **Conta fora do Saldo atual** ([SALDO-ISOLADO.md](SALDO-ISOLADO.md)): ao editar uma conta em Meu dinheiro, desligue **Contar no Saldo atual** para isolar o saldo dela (reserva, investimento, vale-refeição) do Saldo atual e do Previsto do Início e do widget. A conta continua em Meu dinheiro com a marca "Fora do Saldo atual", e o Início mostra o total isolado numa faixa que leva até ela. É só um isolamento: ligar de novo volta a somar, sem mudar nenhum lançamento.

@@ -62,7 +62,7 @@ object HomeAdvice {
         fun eff(d: LocalDate) = if (d.isBefore(today)) today else d
         val day = bills.minOf { eff(it.date) }
         val c = bills.filter { !eff(it.date).isAfter(day) }.sumOf { it.amount }
-        val balance = Finance.currentBalance(s)
+        val balance = Finance.currentBalance(Finance.homeView(s))
         if (balance >= c) return null
         val income = monthIncome(s, ym, today).filter { !eff(it.date).isAfter(day) }
             .maxWithOrNull(compareBy<Due> { it.amount }.thenBy { it.date })

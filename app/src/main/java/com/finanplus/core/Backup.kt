@@ -112,7 +112,7 @@ object Backup {
             val a = obj(x)
             if (a == null || str(a["name"], 40).isEmpty()) { d = d.copy(accounts = d.accounts + 1); return@forEach }
             val id = idFor(a["id"]); rawId(a["id"]).takeIf { it.isNotEmpty() }?.let { accMap.putIfAbsent(it, id) }
-            accounts.add(Account(id, str(a["name"], 40), cents(a["initial"])))
+            accounts.add(Account(id, str(a["name"], 40), cents(a["initial"]), inTotal = a["inTotal"] != false))
         }
         if (accounts.isEmpty()) { used.add(AppState.MAIN_ACCOUNT); accounts.add(Account(AppState.MAIN_ACCOUNT, "Conta principal", 0)) }
         val accIds = accounts.map { it.id }.toSet()
@@ -272,7 +272,7 @@ object Backup {
             }
         }
         m["goals"] = s.goals.map { linkedMapOf("id" to it.id, "name" to it.name, "target" to Money.toReaisJson(it.target), "saved" to Money.toReaisJson(it.saved), "deadline" to (it.deadline?.toString() ?: ""), "monthly" to Money.toReaisJson(it.monthly)) }
-        m["accounts"] = s.accounts.map { linkedMapOf("id" to it.id, "name" to it.name, "initial" to Money.toReaisJson(it.initial)) }
+        m["accounts"] = s.accounts.map { linkedMapOf<String, Any>("id" to it.id, "name" to it.name, "initial" to Money.toReaisJson(it.initial)).apply { if (!it.inTotal) put("inTotal", false) } }
         m["cards"] = s.cards.map { linkedMapOf("id" to it.id, "name" to it.name, "limit" to Money.toReaisJson(it.limit), "close" to it.close, "due" to it.due) }
         m["recurring"] = s.recurring.map {
             linkedMapOf("id" to it.id, "kind" to it.kind.json, "desc" to it.desc, "value" to Money.toReaisJson(it.value), "category" to it.category,

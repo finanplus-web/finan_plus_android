@@ -252,7 +252,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.accountsPage(s: AppSt
                 val reserved = MoneyView.reservedFrom(s, a)
                 ListRow(
                     icon = Ico.BANK, title = a.name,
-                    support = if (reserved > 0) stringResource(R.string.money_account_reserved, if (hide) "R$ ••••" else Money.format(reserved)) else stringResource(R.string.money_account_balance),
+                    support = when {
+                        !a.inTotal -> stringResource(R.string.money_account_isolated)
+                        reserved > 0 -> stringResource(R.string.money_account_reserved, if (hide) "R$ ••••" else Money.format(reserved))
+                        else -> stringResource(R.string.money_account_balance)
+                    },
                     value = Finance.accountBalance(s, a),
                 ) { nav.open(Sheet.AccountEdit(a.id)) }
             }

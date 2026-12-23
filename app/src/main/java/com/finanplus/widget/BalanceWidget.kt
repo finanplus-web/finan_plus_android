@@ -47,8 +47,10 @@ class BalanceWidget : GlanceAppWidget() {
         val today = LocalDate.now()
         val show = DevicePrefs.get(context).value.widgetValues && !s.privacy
         val hidden = "R$ ••••"
-        val balance = if (show) Money.format(Finance.currentBalance(s)) else hidden
-        val future = if (show) Money.format(com.finanplus.core.Totals.month(s, today.ym(), today).closing) else hidden
+        // o mesmo total do Início: sem as contas isoladas (SALDO-ISOLADO.md)
+        val sTotal = Finance.homeView(s)
+        val balance = if (show) Money.format(Finance.currentBalance(sTotal)) else hidden
+        val future = if (show) Money.format(com.finanplus.core.Totals.month(sTotal, today.ym(), today).closing) else hidden
         val next = Finance.nextDue(s, today)
         val nextText = when {
             next == null -> "Nenhuma conta pendente"

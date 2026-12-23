@@ -9,6 +9,8 @@ O assistente do Finan+ **não é um modelo de IA**: são regras de cálculo e um
 - **pode ser desligado** em *Ajustes › Assistente*, cada função separadamente;
 - **respeita "Ocultar valores"**: com a opção ligada, os textos mostram "R$ ••••".
 
+A única exceção é a **IA externa**, experimental e desligada por padrão: ela usa a internet e um serviço escolhido por você, e recebe só um resumo calculado pelo app. Ver [IA-EXTERNA.md](IA-EXTERNA.md).
+
 Licença: como todo o Finan+, o assistente é software livre sob a **GNU GPL v3 ou posterior** (ver `LICENSE`).
 
 Código: `app/src/main/java/com/finanplus/core/assist/` (regras, sem Android) e `ui/screens/Assistant.kt` (telas).

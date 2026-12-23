@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.finanplus.core.AppState
 import com.finanplus.core.Kind
 import com.finanplus.core.Money
+import com.finanplus.core.assist.AiContext
 import com.finanplus.core.assist.Ask
 import com.finanplus.core.assist.Categorizer
 import com.finanplus.core.assist.Insight
@@ -67,6 +68,7 @@ import com.finanplus.ui.components.Pill
 import com.finanplus.ui.components.SwitchRow
 import com.finanplus.ui.theme.Fin
 import java.time.LocalDate
+import kotlinx.coroutines.launch
 
 /*
  * Interface do assistente do Finan+. Todo o cálculo está em core/assist (sem Android, testado).
@@ -259,9 +261,13 @@ fun AssistantSheet(s: AppState, close: () -> Unit) {
     var showDismissed by remember { mutableStateOf(false) }
 
     Text("Assistente", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-    Text("Tudo é calculado neste aparelho, sem internet, a partir dos seus lançamentos. Toque em “Por quê?” para ver a regra usada.",
+    val ai by com.finanplus.data.AiPrefs.get(ctx).flow.collectAsStateWithLifecycle()
+    Text("Tudo é calculado neste aparelho, sem internet, a partir dos seus lançamentos. Toque em “Por quê?” para ver a regra usada." +
+        (if (ai.ready) " Só “Perguntar à IA” usa a internet." else ""),
         style = MaterialTheme.typography.bodyMedium, color = p.muted)
     Spacer(Modifier.height(12.dp))
+
+    if (ai.ready) { AiAskSection(s, ai); Spacer(Modifier.height(16.dp)) }
 
     if (dev.assistAsk) {
         Eyebrow("Pergunte")
@@ -366,6 +372,8 @@ fun AssistantSettings(s: AppState, dev: DeviceSettings) {
         prefs.update { it.copy(dismissedTips = emptySet()) }
     }
 
+    AiSettingsSection()
+
     var open by rememberSaveable { mutableStateOf(false) }
     Text(
         if (open) "Ocultar o que o assistente aprendeu" else "Ver o que o assistente aprendeu",
@@ -392,4 +400,82 @@ fun AssistantSettings(s: AppState, dev: DeviceSettings) {
             style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 10.dp),
         )
     }
+}
+
+// ------------------------------------------------------------------ IA externa (IA-EXTERNA.md, experimental)
+
+private fun hostOf(url: String) = try { java.net.URI(url.trim()).host ?: url } catch (e: Exception) { url }
+
+/** Pergunta livre para um serviço de IA escolhido pelo usuário. O app manda só o resumo calculado (AiContext). */
+@Composable
+private fun AiAskSection(s: AppState, ai: com.finanplus.data.AiSettings) {
+    val p = Fin.c
+    val today = com.finanplus.ui.components.LocalToday.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var question by rememberSaveable { mutableStateOf("") }
+    var answer by rememberSaveable { mutableStateOf("") }
+    var error by rememberSaveable { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var preview by remember { mutableStateOf(false) }
+    val summary = remember(s, today) { AiContext.summary(s, today) }
+    val host = hostOf(ai.url)
+
+    Eyebrow("Perguntar à IA · experimental")
+    Field("Pergunta para a IA", question, { question = it }, placeholder = "Ex.: consigo antecipar 2 parcelas de R$ 100?", maxLength = 300)
+    com.finanplus.ui.components.PrimaryButton(if (busy) "Aguardando resposta…" else "Perguntar à IA") {
+        if (busy || question.isBlank()) return@PrimaryButton
+        busy = true; answer = ""; error = ""
+        scope.launch {
+            when (val r = com.finanplus.data.AiClient.ask(ai, summary, question)) {
+                is com.finanplus.data.AiClient.Result.Ok -> answer = r.text
+                is com.finanplus.data.AiClient.Result.Failed -> error = r.message
+            }
+            busy = false
+        }
+    }
+    Text("Envia um resumo do mês para $host, sem descrições de lançamentos nem nomes de contas.",
+        style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 4.dp))
+    if (answer.isNotEmpty()) Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(18.dp)).background(p.accent2.copy(alpha = 0.55f)).padding(14.dp)) {
+        Text(answer)
+        Text("Resposta gerada por IA (${ai.model}). Os números do resumo são do Finan+, mas confira as conclusões.",
+            style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 8.dp))
+    }
+    if (error.isNotEmpty()) Text(error, color = p.red, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+    Text(
+        if (preview) "Ocultar o que é enviado" else "Ver o que é enviado",
+        color = p.accent, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { preview = !preview }.padding(vertical = 6.dp),
+    )
+    if (preview) Text(
+        AiContext.SYSTEM + "\n\n" + AiContext.userMessage(summary, question.ifBlank { "(sua pergunta)" }),
+        style = MaterialTheme.typography.bodySmall, color = p.muted,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.accent2.copy(alpha = 0.6f)).padding(10.dp),
+    )
+}
+
+/** Ajustes › Assistente › IA externa: desligada por padrão; endereço, modelo e chave ficam só no aparelho. */
+@Composable
+private fun AiSettingsSection() {
+    val ctx = LocalContext.current
+    val prefs = com.finanplus.data.AiPrefs.get(ctx)
+    val ai by prefs.flow.collectAsStateWithLifecycle()
+    val p = Fin.c
+    Eyebrow("IA externa · experimental", Modifier.padding(top = 14.dp, bottom = 2.dp))
+    SwitchRow(
+        "Perguntar a uma IA",
+        "Usa um serviço que você escolher (OpenAI, Gemini, OpenRouter, Ollama no seu servidor…). Precisa de internet.",
+        ai.enabled,
+    ) { v -> prefs.update { it.copy(enabled = v) } }
+    if (!ai.enabled) return
+    Text(
+        "O Finan+ calcula tudo e manda só um resumo do mês: saldos, faturas, totais por categoria e metas, sem descrições de lançamentos, " +
+            "observações nem nomes de contas. O serviço escolhido recebe esse resumo e cobra conforme as regras dele.",
+        style = MaterialTheme.typography.bodySmall, color = p.muted,
+    )
+    Field("Endereço (formato OpenAI)", ai.url, { v -> prefs.update { it.copy(url = v.trim()) } }, placeholder = "https://api.openai.com/v1", keyboard = androidx.compose.ui.text.input.KeyboardType.Uri, maxLength = 300)
+    if (ai.url.isNotBlank() && AiContext.endpoint(ai.url) == null) Text("Use um endereço que comece com https://.", color = p.red, style = MaterialTheme.typography.bodySmall)
+    Field("Modelo", ai.model, { v -> prefs.update { it.copy(model = v.trim()) } }, placeholder = "Ex.: gpt-4o-mini, gemini-2.5-flash, qwen3.5:9b", maxLength = 120)
+    Field("Chave da API (opcional no Ollama)", ai.key, { v -> prefs.update { it.copy(key = v.trim()) } }, password = true, maxLength = 400)
+    Text("A chave fica só neste aparelho e não entra no backup.", style = MaterialTheme.typography.bodySmall, color = p.muted)
+    Pill("Apagar configuração da IA", Modifier.padding(top = 6.dp), danger = true) { prefs.clear() }
 }

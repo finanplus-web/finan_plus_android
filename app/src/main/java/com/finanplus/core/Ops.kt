@@ -130,6 +130,45 @@ object Ops {
         return s.txs.filter { it.groupId == t.groupId && it.id != t.id && !it.date.isBefore(t.date) }
     }
 
+    // ---------------- antecipar parcelas (ANTECIPAR.md) ----------------
+    /**
+     * Parcelas da mesma compra no cartão que ainda vão cair em faturas futuras (depois da fatura aberta hoje),
+     * na ordem das parcelas. Vazio se [id] não é uma parcela de compra no cartão.
+     */
+    fun futureParcels(s: AppState, id: String, today: LocalDate = LocalDate.now()): List<Tx> {
+        val t = s.txs.firstOrNull { it.id == id } ?: return emptyList()
+        if (t.groupId.isEmpty() || !t.isCard || t.value <= 0) return emptyList()
+        val card = s.card(t.cardId) ?: return emptyList()
+        val open = Finance.invoiceYm(card, today)
+        return s.txs.filter { it.groupId == t.groupId && it.cardId == t.cardId && it.value > 0 && Finance.invoiceYm(card, it.date).isAfter(open) }
+            .sortedWith(compareBy<Tx>({ it.date }, { it.parcelN }))
+    }
+
+    /**
+     * Antecipar as últimas [count] parcelas futuras de uma compra no cartão: como no app do banco, elas vão para a
+     * fatura aberta (data de hoje), e o [discount] informado (opcional) entra como estorno no mesmo cartão, na mesma
+     * categoria. As parcelas antecipadas são sempre as últimas: o parcelamento acaba antes.
+     */
+    fun anticipateParcels(s: AppState, id: String, count: Int, discount: String, today: LocalDate = LocalDate.now()): Outcome {
+        val future = futureParcels(s, id, today)
+        if (future.isEmpty()) return err("Esta compra não tem parcelas em faturas futuras para antecipar.", "Antecipar parcelas")
+        if (count !in 1..future.size) return err("Escolha de 1 a ${future.size} parcelas.", "Antecipar parcelas")
+        val chosen = future.takeLast(count)
+        val sum = chosen.sumOf { it.value }
+        val off = if (discount.isBlank()) 0L else Money.parse(discount) ?: return err("Informe o desconto em reais. Ex.: 12,34", "Desconto inválido")
+        if (off < 0) return err("O desconto não pode ser negativo.", "Desconto inválido")
+        if (off >= sum) return err("O desconto precisa ser menor que o valor das parcelas antecipadas (${Money.format(sum)}).", "Desconto inválido")
+        val ids = chosen.map { it.id }.toHashSet()
+        val moved = s.txs.map { if (it.id in ids) it.copy(date = today, scheduledDate = null) else it }
+        val first = chosen.first()
+        val refund = if (off > 0) listOf(Tx(
+            Ids.new(), Kind.EXPENSE, -off, today,
+            ("Desconto da antecipação · " + Debts.baseName(first.desc)).take(TX_DESC_MAX).trimEnd(),
+            first.category, true, first.accountId, first.cardId,
+        )) else emptyList()
+        return ok(s, s.copy(txs = moved + refund))
+    }
+
     fun deleteTx(s: AppState, id: String, withLater: Boolean): AppState {
         val ids = HashSet<String>().apply { add(id); if (withLater) laterParcels(s, id).forEach { add(it.id) } }
         // transferência: os dois lados saem juntos (um lado sozinho mexeria no saldo de uma conta só)

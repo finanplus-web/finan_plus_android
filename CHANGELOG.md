@@ -2,6 +2,7 @@
 
 ## Não lançado
 
+- **Antecipar parcelas do cartão** (issue #76, [ANTECIPAR.md](ANTECIPAR.md)): ao abrir uma parcela de compra no cartão que ainda tem parcelas em faturas futuras, aparece **Antecipar parcelas**. Você escolhe quantas antecipar (sempre as últimas, como no app do banco) e, se quiser, informa o desconto recebido. As parcelas vão para a fatura aberta e o desconto entra como estorno no mesmo cartão e categoria.
 - **Fatura com código sem valor lida errado:** em faturas de cartão como a do Itaú, a linha digitável vem sem valor e sem vencimento (termina em `00000000000000`). O Finan+ seguia procurando outro código nos números grudados ao lado (o "341-7" do banco) e, por acaso, aceitava um trecho que virava um valor de milhões com vencimento em 2018. Agora uma linha digitável válida sem valor é aceita como está, e o valor e o vencimento vêm do texto da fatura ("Total desta fatura", "Vencimento"). O código de barras de 44 números só vale quando aparece sozinho.
 - **Título de Lançamentos numa linha só:** com a lupa da busca e o seletor de lista e calendário ao lado, em telas mais estreitas o "s" final de **Lançamentos** descia para a linha de baixo. Agora o título fica sempre numa linha e, se faltar espaço, a letra diminui um pouco.
 

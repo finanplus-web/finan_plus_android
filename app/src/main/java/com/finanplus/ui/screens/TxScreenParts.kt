@@ -93,6 +93,7 @@ import com.finanplus.ui.theme.Fin
 internal object TxTags {
     const val AMOUNT = "tx_amount"
     const val SAVE = "tx_save"
+    const val ANTICIPATE = "tx_anticipate"
     const val CATEGORY_ROW = "tx_category_row"
     const val DRAWER = "tx_drawer"
     const val CREATE_CATEGORY = "tx_create_category"

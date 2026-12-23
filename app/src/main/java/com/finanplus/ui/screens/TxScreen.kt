@@ -421,6 +421,15 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
                         }
                     }
                 }
+                // compra parcelada no cartão com parcelas em faturas futuras: antecipar (ANTECIPAR.md)
+                if (tx != null && Ops.futureParcels(s, tx.id, today).isNotEmpty()) {
+                    val nav = com.finanplus.ui.LocalNav.current
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { nav.open(Sheet.AnticipateParcels(tx.id)) },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(52.dp).testTag(TxTags.ANTICIPATE),
+                        shape = RoundedCornerShape(26.dp),
+                    ) { Text(stringResource(R.string.tx_anticipate), fontWeight = FontWeight.Bold) }
+                }
                 if (tx != null) DeleteButton("Excluir lançamento") {
                     dialogs.confirm("Excluir lançamento", "Excluir este lançamento?", ok = "Excluir", danger = true) {
                         val later = Ops.laterParcels(Repo.state.value, tx.id)

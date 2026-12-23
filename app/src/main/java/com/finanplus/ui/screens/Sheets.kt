@@ -461,11 +461,11 @@ private fun AccountEditor(s: AppState, id: String?, close: () -> Unit) {
     MoneyField("Saldo inicial (R$)", initial, { initial = it })
     // conta isolada do Saldo atual do Início (SALDO-ISOLADO.md): só muda a soma, nada nos lançamentos
     SwitchRow(
-        stringResource(R.string.account_in_total),
-        stringResource(if (inTotal) R.string.account_in_total_on else R.string.account_in_total_off),
+        androidx.compose.ui.res.stringResource(com.finanplus.R.string.account_in_total),
+        androidx.compose.ui.res.stringResource(if (inTotal) com.finanplus.R.string.account_in_total_on else com.finanplus.R.string.account_in_total_off),
         inTotal,
     ) { inTotal = it }
-    Text(stringResource(R.string.account_in_total_hint), style = MaterialTheme.typography.bodySmall, color = Fin.c.muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+    Text(androidx.compose.ui.res.stringResource(com.finanplus.R.string.account_in_total_hint), style = MaterialTheme.typography.bodySmall, color = Fin.c.muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
     Spacer(Modifier.height(8.dp))
     PrimaryButton("Salvar") { apply(Ops.saveAccount(Repo.state.value, a?.id, name, initial, inTotal), dialogs, close) }
     if (a != null && s.accounts.size > 1) DeleteButton("Excluir conta") {

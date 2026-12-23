@@ -6,6 +6,12 @@ Esta é a versão nativa para Android, em **Kotlin + Jetpack Compose**: dados cr
 
 **English:** [README.en.md](README.en.md)
 
+## Novidades da versão 1.21.0
+
+- **Antecipar parcelas do cartão:** abra uma parcela de compra no cartão e toque em **Antecipar parcelas**. Escolha quantas (sempre as últimas, como no banco) e, se quiser, informe o desconto que o app do banco mostrou. Com **Pagar agora com o saldo da conta**, o valor sai da conta na hora e o limite volta, como no Nubank; desligado, ele vai para a fatura aberta, como no Itaú, Inter e Banco do Brasil. Detalhes em [ANTECIPAR.md](ANTECIPAR.md).
+- **Fatura do Itaú lida certo:** faturas em que a linha digitável vem sem valor não mostram mais um valor de milhões. O valor e o vencimento vêm do texto da fatura.
+- **Título de Lançamentos numa linha só**, mesmo em telas estreitas.
+
 ## Novidades da versão 1.20.0
 
 - **Temas pastel:** Gruvbox, Tokyo Night e Nord deram lugar a Lavanda, Sálvia, Pêssego e Céu e manteiga, cada um em versão clara e OLED. Quem usava um tema que saiu passa para OLED Cinza.

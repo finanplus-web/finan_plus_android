@@ -1,6 +1,6 @@
 # Changelog
 
-## Não lançado
+## 1.21.0 — Antecipar parcelas do cartão e fatura do Itaú lida certo (23/12/2026)
 
 - **Antecipar parcelas do cartão** (issue #76, [ANTECIPAR.md](ANTECIPAR.md)): ao abrir uma parcela de compra no cartão que ainda tem parcelas em faturas futuras, aparece **Antecipar parcelas**. Você escolhe quantas antecipar (sempre as últimas, como no app do banco) e, se quiser, informa o desconto recebido. As parcelas ficam marcadas como antecipadas e o desconto entra como estorno no mesmo cartão e categoria. Com **Pagar agora com o saldo da conta**, o valor sai da conta na hora e o limite do cartão volta (como no Nubank); desligado, ele fica na fatura aberta (como no Itaú, Inter e Banco do Brasil). O Finan+ lembra a última escolha em cada cartão.
 - **Acesso pela rede com a correção da fatura:** a cópia do Finan+ web que o celular serve no navegador de outro aparelho agora tem a mesma correção da leitura de fatura com código sem valor.

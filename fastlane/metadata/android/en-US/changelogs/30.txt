@@ -1,0 +1,1 @@
+Pay card installments early: pick how many (always the last ones) and enter the discount your bank showed. Paying now from the account balance takes the money out and frees the limit, as at Nubank; off, it goes to the open bill, as at Itaú. Itaú bills whose code has no amount are now read correctly. Lançamentos title on a single line.

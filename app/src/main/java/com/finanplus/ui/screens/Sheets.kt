@@ -543,7 +543,9 @@ private fun AnticipateParcelsEditor(s: AppState, txId: String, close: () -> Unit
     }
     var count by rememberSaveable { mutableStateOf(future.size) }
     var discount by rememberSaveable { mutableStateOf("") }
-    var payNow by rememberSaveable { mutableStateOf(true) }
+    val prefs = com.finanplus.data.DevicePrefs.get(androidx.compose.ui.platform.LocalContext.current)
+    // lembra a última escolha neste cartão (no Nubank sai da conta na hora; na maioria dos bancos vai para a fatura)
+    var payNow by rememberSaveable { mutableStateOf(first?.cardId?.let(prefs::anticipatePayNow) ?: false) }
     var acc by rememberSaveable { mutableStateOf(first?.accountId?.takeIf { id -> s.account(id) != null } ?: s.accounts[0].id) }
     val chosen = future.takeLast(count.coerceIn(1, future.size))
     val sum = chosen.sumOf { it.value }
@@ -575,7 +577,8 @@ private fun AnticipateParcelsEditor(s: AppState, txId: String, close: () -> Unit
     }
     Spacer(Modifier.height(12.dp))
     PrimaryButton(if (count == 1) "Antecipar 1 parcela" else "Antecipar $count parcelas") {
-        apply(Ops.anticipateParcels(Repo.state.value, txId, count, discount, today, payNow, acc), dialogs, close)
+        val err = Repo.commit(Ops.anticipateParcels(Repo.state.value, txId, count, discount, today, payNow, acc))
+        if (err == null) { prefs.setAnticipatePayNow(card.id, payNow); close() } else dialogs.notice(err.title, err.message)
     }
 }
 

@@ -543,6 +543,8 @@ private fun AnticipateParcelsEditor(s: AppState, txId: String, close: () -> Unit
     }
     var count by rememberSaveable { mutableStateOf(future.size) }
     var discount by rememberSaveable { mutableStateOf("") }
+    var payNow by rememberSaveable { mutableStateOf(true) }
+    var acc by rememberSaveable { mutableStateOf(first?.accountId?.takeIf { id -> s.account(id) != null } ?: s.accounts[0].id) }
     val chosen = future.takeLast(count.coerceIn(1, future.size))
     val sum = chosen.sumOf { it.value }
     val off = Money.parse(discount)?.takeIf { it in 0 until sum } ?: 0L
@@ -560,14 +562,20 @@ private fun AnticipateParcelsEditor(s: AppState, txId: String, close: () -> Unit
         "O app do banco mostra o desconto ao antecipar. Ele entra como estorno no cartão, na mesma categoria. Deixe em branco se não teve desconto.",
         style = MaterialTheme.typography.bodySmall, color = Fin.c.muted, modifier = Modifier.padding(start = 4.dp, top = 2.dp),
     )
+    SwitchRow(
+        "Pagar agora com o saldo da conta",
+        if (payNow) "Sai da conta hoje e o limite do cartão volta." else "Fica na fatura de ${openYm.label()} e sai da conta quando você pagar a fatura.",
+        payNow,
+    ) { payNow = it }
+    if (payNow && s.accounts.size > 1) SelectField("Pago com a conta", s.accounts.map { it.id to it.name }, acc, { acc = it })
     Glass(Modifier.padding(top = 12.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
-        Text("Na fatura de ${openYm.label()}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(if (payNow) "Sai da conta hoje" else "Na fatura de ${openYm.label()}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         Text("${Money.format(sum - off)}" + (if (off > 0) " (${Money.format(sum)} − ${Money.format(off)} de desconto)" else ""),
             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Fin.c.accent, modifier = Modifier.padding(top = 2.dp))
     }
     Spacer(Modifier.height(12.dp))
     PrimaryButton(if (count == 1) "Antecipar 1 parcela" else "Antecipar $count parcelas") {
-        apply(Ops.anticipateParcels(Repo.state.value, txId, count, discount, today), dialogs, close)
+        apply(Ops.anticipateParcels(Repo.state.value, txId, count, discount, today, payNow, acc), dialogs, close)
     }
 }
 

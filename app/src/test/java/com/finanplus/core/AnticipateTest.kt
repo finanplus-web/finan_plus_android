@@ -57,6 +57,31 @@ class AnticipateTest {
         assertEquals(4, Ops.futureParcels(s, firstId(s), today).size)
     }
 
+    @Test fun pagarAgoraTiraDaContaEDevolveOLimite() {
+        val s0 = bought()
+        val before = Finance.cardStatus(s0, s0.cards[0], today)
+        val s = s0.ok(Ops.anticipateParcels(s0, firstId(s0), 3, "8,50", today, payNow = true, accountId = "main"))
+        // R$ 300 das 3 parcelas − R$ 8,50 de desconto saem da conta hoje
+        val pay = s.txs.single { it.cardPayment == "nu" }
+        assertEquals(30000L - 850L, pay.value)
+        assertEquals(today, pay.date)
+        assertEquals("Antecipação · Notebook", pay.desc)
+        assertEquals(100000L - 30000L + 850L, Finance.currentBalance(s))
+        // o limite volta: o usado cai o valor das 3 parcelas
+        val after = Finance.cardStatus(s, s.cards[0], today)
+        assertEquals(before.used - 30000L, after.used)
+        // e as parcelas aparecem como antecipadas, com o sufixo no fim
+        assertEquals("Antecipada · Notebook (10/10)", s.txs.single { it.parcelN == 10 }.desc)
+        assertEquals("Notebook", Debts.baseName(s.txs.single { it.parcelN == 9 }.desc).removePrefix(Ops.ANTICIPATED))
+    }
+
+    @Test fun semPagarAgoraOSaldoNaoMuda() {
+        val s0 = bought()
+        val s = s0.ok(Ops.anticipateParcels(s0, firstId(s0), 3, "", today, payNow = false))
+        assertTrue(s.txs.none { it.cardPayment.isNotEmpty() })
+        assertEquals(100000L, Finance.currentBalance(s))
+    }
+
     @Test fun semDescontoSoMudaAsParcelas() {
         val s0 = bought()
         val s = s0.ok(Ops.anticipateParcels(s0, firstId(s0), 7, "", today))

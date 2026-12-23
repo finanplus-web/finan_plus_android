@@ -14,14 +14,15 @@ Abra uma parcela da compra no cartão (Lançamentos › toque na parcela). Se a 
 
 - **Parcelas a antecipar:** de 1 até todas as que ainda estão em faturas futuras. As escolhidas são as últimas.
 - **Desconto recebido (R$):** opcional. É o valor que o app do banco mostrou.
-- O resumo mostra quanto entra na fatura aberta: as parcelas menos o desconto.
+- **Pagar agora com o saldo da conta:** ligado por padrão. O valor (parcelas menos desconto) sai hoje da conta escolhida, como um pagamento da fatura ("Antecipação · Notebook"), e o limite do cartão volta na hora. Desligado, o valor fica na fatura aberta e sai da conta quando você pagar a fatura, como os outros gastos do cartão.
+- O resumo mostra o valor: as parcelas menos o desconto.
 
 Ao confirmar:
 
-- As parcelas escolhidas passam para a data de hoje e entram na fatura aberta. Elas mantêm a descrição ("Notebook (10/10)"), a categoria e o grupo da compra.
+- As parcelas escolhidas passam para a data de hoje, entram na fatura aberta e ficam marcadas como antecipadas ("Antecipada · Notebook (10/10)"), com a mesma categoria e o mesmo grupo da compra.
 - O desconto vira um **estorno** ([ESTORNOS.md](ESTORNOS.md)) no mesmo cartão e na mesma categoria, com a descrição "Desconto da antecipação · Notebook". Ele abate a fatura, o limite usado e o gasto da categoria.
 - O simulador "E se…?" e a lista de dívidas passam a contar só as parcelas que sobraram.
 
-Para desfazer, exclua o estorno do desconto e edite a data das parcelas antecipadas.
+Para desfazer, exclua o pagamento e o estorno do desconto e edite a data das parcelas antecipadas.
 
 Código: `Ops.futureParcels` e `Ops.anticipateParcels` (`core/Ops.kt`), tela `AnticipateParcelsEditor` (`ui/screens/Sheets.kt`), testes em `AnticipateTest.kt`.

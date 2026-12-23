@@ -115,6 +115,8 @@ object Ops {
     }
 
     const val TX_DESC_MAX = 200
+    /** prefixo das parcelas antecipadas (ANTECIPAR.md) */
+    const val ANTICIPATED = "Antecipada · "
     const val REC_DESC_MAX = 120
 
     /** "Notebook (3/10)": corta a descrição antes do sufixo para o total caber em [TX_DESC_MAX] (senão o sufixo sumia ao reler). */
@@ -148,8 +150,13 @@ object Ops {
      * Antecipar as últimas [count] parcelas futuras de uma compra no cartão: como no app do banco, elas vão para a
      * fatura aberta (data de hoje), e o [discount] informado (opcional) entra como estorno no mesmo cartão, na mesma
      * categoria. As parcelas antecipadas são sempre as últimas: o parcelamento acaba antes.
+     * [payNow]: o valor (parcelas − desconto) sai hoje da conta [accountId] como pagamento da fatura, e o limite do
+     * cartão volta na hora. Desligado, ele fica na fatura aberta para pagar no vencimento, como os outros gastos.
      */
-    fun anticipateParcels(s: AppState, id: String, count: Int, discount: String, today: LocalDate = LocalDate.now()): Outcome {
+    fun anticipateParcels(
+        s: AppState, id: String, count: Int, discount: String, today: LocalDate = LocalDate.now(),
+        payNow: Boolean = false, accountId: String = "",
+    ): Outcome {
         val future = futureParcels(s, id, today)
         if (future.isEmpty()) return err("Esta compra não tem parcelas em faturas futuras para antecipar.", "Antecipar parcelas")
         if (count !in 1..future.size) return err("Escolha de 1 a ${future.size} parcelas.", "Antecipar parcelas")
@@ -159,14 +166,27 @@ object Ops {
         if (off < 0) return err("O desconto não pode ser negativo.", "Desconto inválido")
         if (off >= sum) return err("O desconto precisa ser menor que o valor das parcelas antecipadas (${Money.format(sum)}).", "Desconto inválido")
         val ids = chosen.map { it.id }.toHashSet()
-        val moved = s.txs.map { if (it.id in ids) it.copy(date = today, scheduledDate = null) else it }
+        // "Antecipada · Notebook (10/10)": o sufixo da parcela continua no fim (Debts.baseName e o agrupamento dependem dele)
+        val moved = s.txs.map {
+            if (it.id !in ids) it
+            else it.copy(date = today, scheduledDate = null, desc = if (it.desc.startsWith(ANTICIPATED)) it.desc else (ANTICIPATED + it.desc).take(TX_DESC_MAX))
+        }
         val first = chosen.first()
+        val name = Debts.baseName(first.desc)
         val refund = if (off > 0) listOf(Tx(
             Ids.new(), Kind.EXPENSE, -off, today,
-            ("Desconto da antecipação · " + Debts.baseName(first.desc)).take(TX_DESC_MAX).trimEnd(),
+            ("Desconto da antecipação · $name").take(TX_DESC_MAX).trimEnd(),
             first.category, true, first.accountId, first.cardId,
         )) else emptyList()
-        return ok(s, s.copy(txs = moved + refund))
+        val payment = if (payNow) {
+            val acc = s.account(accountId)?.id ?: first.accountId.takeIf { s.account(it) != null } ?: s.accounts[0].id
+            listOf(Tx(
+                Ids.new(), Kind.EXPENSE, sum - off, today,
+                ("Antecipação · $name").take(TX_DESC_MAX).trimEnd(),
+                AppState.CARD_PAYMENT_CAT, true, acc, cardPayment = first.cardId,
+            ))
+        } else emptyList()
+        return ok(s, s.copy(txs = moved + refund + payment))
     }
 
     fun deleteTx(s: AppState, id: String, withLater: Boolean): AppState {

@@ -32,7 +32,7 @@ O [guia](docs/GUIA.md) explica cada tela. O que mudou em cada versão está no [
 
 O que você anota é guardado criptografado no aparelho, e dá para trancar o app com PIN ou digital. O Finan+ não tem servidor e não envia seus dados para lugar nenhum. A única conexão com a internet é a busca de versão nova, que vem desligada.
 
-Só não esqueça do backup: se perder o celular sem ter feito um, ninguém consegue recuperar os dados, nem eu. Ele fica em *Ajustes › Dados*, e também pode ser [automático](BACKUP-AUTOMATICO.md).
+Só não esqueça do backup: se perder o celular sem ter feito um, ninguém consegue recuperar os dados, nem eu. Ele fica em *Ajustes › Dados*, e também pode ser [automático](docs/recursos/BACKUP-AUTOMATICO.md).
 
 Quer conferir os detalhes? Estão em [segurança](docs/SEGURANCA.md).
 
@@ -48,7 +48,7 @@ Já usa o Finan+ na web? [Veja como trazer seus dados](docs/GUIA.md#levar-os-dad
 
 Achou um defeito ou teve uma ideia? [Abra uma issue](../../issues). Não precisa saber programar.
 
-Para mexer no código ou publicar uma versão, comece pelo [guia de desenvolvimento](docs/DESENVOLVER.md). E se o app ajudou você, dá para [apoiar com um Pix](DOACAO.md) de qualquer valor. Quem não doa usa o mesmo app.
+Para mexer no código ou publicar uma versão, comece pelo [guia de desenvolvimento](docs/DESENVOLVER.md). E se o app ajudou você, dá para [apoiar com um Pix](docs/DOACAO.md) de qualquer valor. Quem não doa usa o mesmo app.
 
 ## Feito com IA
 

@@ -4,7 +4,7 @@
 -->
 # Auditoria do Finan+ Android (outubro de 2026)
 
-Auditoria da versão 1.1.0, feita em 06/10/2026 por revisão completa do código (38 arquivos, cerca de 6.500 linhas de Kotlin), dividida em três frentes: segurança e armazenamento, lógica financeira e interface. Os testes do núcleo foram compilados e rodados na JVM, e testes extras confirmaram os erros de cálculo. As correções estão na versão **1.1.1** (detalhes no [CHANGELOG](../CHANGELOG.md)).
+Auditoria da versão 1.1.0, feita em 06/10/2026 por revisão completa do código (38 arquivos, cerca de 6.500 linhas de Kotlin), dividida em três frentes: segurança e armazenamento, lógica financeira e interface. Os testes do núcleo foram compilados e rodados na JVM, e testes extras confirmaram os erros de cálculo. As correções estão na versão **1.1.1** (detalhes no [CHANGELOG](../../CHANGELOG.md)).
 
 ## Resultado
 

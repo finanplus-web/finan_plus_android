@@ -12,11 +12,11 @@ The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The 
 
 ## What's new in 1.22.0
 
-- **Account left out of the current balance:** in *Meu dinheiro*, tap an account and turn off **Contar no Saldo atual** (count in the current balance) to keep its balance (savings, investments, meal voucher) out of the Home balance, forecast and widget. The account stays in *Meu dinheiro*, and Home shows the amount left out in a strip. Turning it back on adds it again, with no transaction changed. See [SALDO-ISOLADO.md](SALDO-ISOLADO.md).
+- **Account left out of the current balance:** in *Meu dinheiro*, tap an account and turn off **Contar no Saldo atual** (count in the current balance) to keep its balance (savings, investments, meal voucher) out of the Home balance, forecast and widget. The account stays in *Meu dinheiro*, and Home shows the amount left out in a strip. Turning it back on adds it again, with no transaction changed. See [SALDO-ISOLADO.md](docs/recursos/SALDO-ISOLADO.md).
 
 ## What's new in 1.21.0
 
-- **Pay card installments early:** open an installment of a card purchase and tap **Antecipar parcelas** (pay installments early). Pick how many (always the last ones, as banks do) and, optionally, the discount your bank app showed. With **Pagar agora com o saldo da conta** (pay now from the account balance) the amount leaves the account right away and the limit comes back, as at Nubank; off, it goes to the open bill, as at Itaú, Inter and Banco do Brasil. See [ANTECIPAR.md](ANTECIPAR.md).
+- **Pay card installments early:** open an installment of a card purchase and tap **Antecipar parcelas** (pay installments early). Pick how many (always the last ones, as banks do) and, optionally, the discount your bank app showed. With **Pagar agora com o saldo da conta** (pay now from the account balance) the amount leaves the account right away and the limit comes back, as at Nubank; off, it goes to the open bill, as at Itaú, Inter and Banco do Brasil. See [ANTECIPAR.md](docs/recursos/ANTECIPAR.md).
 - **Itaú bills read correctly:** bills whose payment code has no amount no longer show an amount in the millions. The amount and due date come from the bill text.
 - **Lançamentos title on a single line**, even on narrow screens.
 
@@ -28,44 +28,44 @@ The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The 
 
 ## What's new in 1.19.0
 
-- **New look:** rounder cards, pill-shaped buttons and a Home screen with the current balance (*Saldo atual*) on a glass card, plus round shortcuts for expense, income, transfer and reading a bill. No feature moved. See [REDESENHO.md](REDESENHO.md).
+- **New look:** rounder cards, pill-shaped buttons and a Home screen with the current balance (*Saldo atual*) on a glass card, plus round shortcuts for expense, income, transfer and reading a bill. No feature moved. See [REDESENHO.md](docs/design/REDESENHO.md).
 - **Create a category without losing the transaction:** in the category list on the expense and income screen, create a new category right there; what you already filled in stays.
 - **Animated Settings:** the gear on Home opens Settings (*Ajustes*) as a circle growing from it, and swiping between tabs stops at *Resumo* (Summary).
 - **Support Finan+:** the Pix donation is now its own item in *Ajustes › Aplicativo*.
 
 ## What's new in 1.18.0
 
-- **Notes on transactions:** an *Anotações (opcional)* (notes) field on the expense and income screen, for multi-line remarks. The first line shows in the list, and search and CSV include notes. Works together with Finan+ web. See [ANOTACOES.md](ANOTACOES.md).
-- **Icon shortcuts:** long-press the Finan+ icon to jump straight to *Nova despesa* (new expense), *Nova receita* (new income), *Transferência entre contas* (transfer) or *Ler boleto ou fatura* (read a bill). See [ATALHOS.md](ATALHOS.md).
+- **Notes on transactions:** an *Anotações (opcional)* (notes) field on the expense and income screen, for multi-line remarks. The first line shows in the list, and search and CSV include notes. Works together with Finan+ web. See [ANOTACOES.md](docs/recursos/ANOTACOES.md).
+- **Icon shortcuts:** long-press the Finan+ icon to jump straight to *Nova despesa* (new expense), *Nova receita* (new income), *Transferência entre contas* (transfer) or *Ler boleto ou fatura* (read a bill). See [ATALHOS.md](docs/recursos/ATALHOS.md).
 - **Updates that don't get stuck:** the *Baixar* (Download) button in the new-version notice now uses Android's download manager, with progress in the notifications. When it finishes, tap the notification to install.
-- **Support Finan+:** in *Ajustes › Aplicativo › Sobre* (About), a low-key section to donate any amount via Pix. See [DOACAO.md](DOACAO.md).
+- **Support Finan+:** in *Ajustes › Aplicativo › Sobre* (About), a low-key section to donate any amount via Pix. See [DOACAO.md](docs/DOACAO.md).
 - **Network access updated:** the browser now gets Finan+ web 1.8.0.
 
 ## What's new in 1.17.0
 
-- **Due-date alerts your way:** in *Ajustes › Notificações e widget*, choose what to be alerted about (bills, overdue bills, income, card bills), how early (on the day, or 1 to 7 days before) and on which days of the week. On other days, the app still alerts about anything due that same day. Details: [NOTIFICACOES.md](NOTIFICACOES.md).
+- **Due-date alerts your way:** in *Ajustes › Notificações e widget*, choose what to be alerted about (bills, overdue bills, income, card bills), how early (on the day, or 1 to 7 days before) and on which days of the week. On other days, the app still alerts about anything due that same day. Details: [NOTIFICACOES.md](docs/recursos/NOTIFICACOES.md).
 - **Cleaner look:** the dotted grid is gone from the background, and the *Sobre* (About) text is shorter.
 
 ## What's new in 1.16.0
 
-- **Optional features:** in *Ajustes › Personalização › Recursos do app*, hide what you don't use (goals, limits, recurring entries, debts, cards, shared expenses, assistant, calendar, simulator and network access). Hiding only removes it from the screen: nothing is deleted and the numbers stay the same. Details: [RECURSOS.md](RECURSOS.md).
-- **Update check on GitHub:** an option in *Ajustes › Aplicativo › Atualizações*, off by default. When on, the app checks once a day for a new version and shows a notice on Início. Nothing is downloaded or installed on its own, and no data is sent. Details: [ATUALIZACOES.md](ATUALIZACOES.md).
+- **Optional features:** in *Ajustes › Personalização › Recursos do app*, hide what you don't use (goals, limits, recurring entries, debts, cards, shared expenses, assistant, calendar, simulator and network access). Hiding only removes it from the screen: nothing is deleted and the numbers stay the same. Details: [RECURSOS.md](docs/recursos/RECURSOS.md).
+- **Update check on GitHub:** an option in *Ajustes › Aplicativo › Atualizações*, off by default. When on, the app checks once a day for a new version and shows a notice on Início. Nothing is downloaded or installed on its own, and no data is sent. Details: [ATUALIZACOES.md](docs/recursos/ATUALIZACOES.md).
 
 ## What's new in 1.15.0
 
-- **Navigation with the + in the center:** the bottom bar now has Início, Lançamentos, the **+** in the center, Meu dinheiro and Resumo. Settings (Ajustes) moved to the gear at the top of Início. Tap the + for the add menu (now with card refund and bill reading); hold it to start a new expense right away. Scrolling a list down collapses the bar; scrolling up brings it back. Details: [NAVEGACAO.md](NAVEGACAO.md).
+- **Navigation with the + in the center:** the bottom bar now has Início, Lançamentos, the **+** in the center, Meu dinheiro and Resumo. Settings (Ajustes) moved to the gear at the top of Início. Tap the + for the add menu (now with card refund and bill reading); hold it to start a new expense right away. Scrolling a list down collapses the bar; scrolling up brings it back. Details: [NAVEGACAO.md](docs/recursos/NAVEGACAO.md).
 
 ## What's new in 1.14.0
 
-- **Credit card refunds:** record an amount refunded on the card bill (e.g. a defective product) with the "Lançar estorno neste cartão" button in the card details, or the "Estorno no cartão" switch in a new expense. The refund lowers the bill, frees up the limit and lowers the spending of its category, without changing account balances. Details: [ESTORNOS.md](ESTORNOS.md).
+- **Credit card refunds:** record an amount refunded on the card bill (e.g. a defective product) with the "Lançar estorno neste cartão" button in the card details, or the "Estorno no cartão" switch in a new expense. The refund lowers the bill, frees up the limit and lowers the spending of its category, without changing account balances. Details: [ESTORNOS.md](docs/recursos/ESTORNOS.md).
 
 ## What's new in 1.13.0
 
-- **Transfer between accounts:** a new "Transferir entre contas" option in the + button and in My money › Accounts and cards. The amount leaves one account and enters the other on the same day, without counting as income or expense (it stays out of the Summary, limits, reports and the assistant). The list shows both sides in a neutral color; editing or deleting one side changes both. Backup, CSV and network access keep the transfer. Details: [TRANSFERENCIAS.md](TRANSFERENCIAS.md).
+- **Transfer between accounts:** a new "Transferir entre contas" option in the + button and in My money › Accounts and cards. The amount leaves one account and enters the other on the same day, without counting as income or expense (it stays out of the Summary, limits, reports and the assistant). The list shows both sides in a neutral color; editing or deleting one side changes both. Backup, CSV and network access keep the transfer. Details: [TRANSFERENCIAS.md](docs/recursos/TRANSFERENCIAS.md).
 
 ## What's new in 1.12.0
 
-- **New icons:** every icon in the app is now from Phosphor Icons (MIT license), lighter and rounder: Regular strokes in lists and buttons, the filled version on the active bottom tab and Duotone for icons inside squares (categories, My money, Settings). "To receive" and "To pay" use arrows in a circle. Only the drawings changed. Details: [ICONES.md](ICONES.md).
+- **New icons:** every icon in the app is now from Phosphor Icons (MIT license), lighter and rounder: Regular strokes in lists and buttons, the filled version on the active bottom tab and Duotone for icons inside squares (categories, My money, Settings). "To receive" and "To pay" use arrows in a circle. Only the drawings changed. Details: [ICONES.md](docs/design/ICONES.md).
 - **Network access with Finan+ web 1.5.0:** the computer's browser shows the same look and rules as the app, including goal reserves and shared expenses.
 - No calculation rule or saved data changed. Full list in [CHANGELOG.md](CHANGELOG.md).
 
@@ -75,14 +75,14 @@ The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The 
 - **My money** with a summary at the top, an alert when a goal will miss its deadline, and dedicated screens for Accounts and cards, Debts (new), Limits, Goals and Categories.
 - **New expense** with category and date chips, a collapsed "More options" with a summary, and "Undo" after saving.
 - **Categories** on their own screen (drag to reorder, swipe to archive). Credit card and overdraft are no longer categories; Loan becomes Debts.
-- Regrouped **Settings**, redesigned **Shared expense** and **What if…?**; correct plurals, one icon per concept and dedicated colors for goals (amber) and cards (lilac). Details: [REDESIGN-COERENCIA.md](REDESIGN-COERENCIA.md).
+- Regrouped **Settings**, redesigned **Shared expense** and **What if…?**; correct plurals, one icon per concept and dedicated colors for goals (amber) and cards (lilac). Details: [REDESIGN-COERENCIA.md](docs/design/REDESIGN-COERENCIA.md).
 
 ## What's new in 1.10.0
 
-- **Home:** current balance and end-of-month forecast in a single card (an "info" button explains the forecast), "Still to receive" and "Still to pay" with the next amount, one Assistant warning when the balance does not cover the upcoming bills, and upcoming due dates grouped by day. Details: [INICIO.md](INICIO.md).
-- **Summary:** month badge, result with the forecast balance and the amount saved in goals, comparison only when the previous month has data, an "In" / "Out or on the card" flow, up to 5 categories plus "Others", and history only for months with data. Details: [RESUMO.md](RESUMO.md).
-- **New transaction screen:** full-screen Expense / Income form with a large amount formatted as you type, "Pay with" / "Receive in", the native date picker, a category drawer with search and recent picks, description suggestions and a fixed "Save" button with a confirmation. Details: [LANCAMENTO.md](LANCAMENTO.md).
-- **My money:** overview (In accounts, In goals, Open bills), tappable accounts and cards, the bill inside each card with limit usage and alerts, a Planning card with goals and monthly limits, and collapsible Accounts / Cards sections that remember their state. Details: [MEU-DINHEIRO.md](MEU-DINHEIRO.md).
+- **Home:** current balance and end-of-month forecast in a single card (an "info" button explains the forecast), "Still to receive" and "Still to pay" with the next amount, one Assistant warning when the balance does not cover the upcoming bills, and upcoming due dates grouped by day. Details: [INICIO.md](docs/recursos/INICIO.md).
+- **Summary:** month badge, result with the forecast balance and the amount saved in goals, comparison only when the previous month has data, an "In" / "Out or on the card" flow, up to 5 categories plus "Others", and history only for months with data. Details: [RESUMO.md](docs/recursos/RESUMO.md).
+- **New transaction screen:** full-screen Expense / Income form with a large amount formatted as you type, "Pay with" / "Receive in", the native date picker, a category drawer with search and recent picks, description suggestions and a fixed "Save" button with a confirmation. Details: [LANCAMENTO.md](docs/recursos/LANCAMENTO.md).
+- **My money:** overview (In accounts, In goals, Open bills), tappable accounts and cards, the bill inside each card with limit usage and alerts, a Planning card with goals and monthly limits, and collapsible Accounts / Cards sections that remember their state. Details: [MEU-DINHEIRO.md](docs/recursos/MEU-DINHEIRO.md).
 - No calculation rule and no saved data changed. Full list: [CHANGELOG.md](CHANGELOG.md).
 
 ## Features

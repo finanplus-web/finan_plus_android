@@ -3,6 +3,7 @@
 
 package com.finanplus.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,6 +17,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -74,29 +77,69 @@ internal fun CardDetailSheet(s: AppState, id: String, close: () -> Unit) {
         )
     }
 
-    // compras da fatura mostrada (a aberta; sem fatura aberta, a mais recente)
-    val shown = r.invoice ?: status.invoices.lastOrNull()
+    // compras da fatura mostrada (começa na aberta; sem fatura aberta, na mais recente). As setas trocam de fatura e
+    // tocar numa compra mostra "mover para a anterior / a seguinte" (FATURA-DA-COMPRA.md).
+    val startYm = (r.invoice ?: status.invoices.lastOrNull())?.ym ?: Finance.invoiceYm(card, today)
+    var shownKey by androidx.compose.runtime.saveable.rememberSaveable(card.id) { androidx.compose.runtime.mutableStateOf(startYm.toString()) }
+    val shownYm = java.time.YearMonth.parse(shownKey)
+    var openId by androidx.compose.runtime.saveable.rememberSaveable(card.id) { androidx.compose.runtime.mutableStateOf("") }
+    var moved by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<String, AppState>?>(null) }
+    val dialogs = com.finanplus.ui.components.LocalDialogs.current
     Text(stringResource(R.string.card_detail_purchases), Modifier.padding(top = 16.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-    val purchases = if (shown == null) emptyList() else s.txs
-        .filter { it.cardId == card.id && Finance.invoiceYm(card, it.date) == shown.ym }
+    Glass(Modifier.fillMaxWidth().padding(top = 6.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 4.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RoundIconButton(Ico.PREV, "Fatura anterior") { shownKey = shownYm.minusMonths(1).toString(); openId = "" }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Fatura de ${shownYm.short()}", fontWeight = FontWeight.ExtraBold)
+                Text("fecha ${Finance.invoiceClose(card, shownYm).br()} · vence ${Finance.invoiceDue(card, shownYm).br()}", style = MaterialTheme.typography.bodySmall, color = p.muted)
+            }
+            RoundIconButton(Ico.NEXT, "Próxima fatura") { shownKey = shownYm.plusMonths(1).toString(); openId = "" }
+        }
+    }
+    val purchases = s.txs
+        .filter { it.cardId == card.id && it.kind == com.finanplus.core.Kind.EXPENSE && Finance.txInvoiceYm(card, it) == shownYm }
         .sortedByDescending { it.date }
     if (purchases.isEmpty()) Text(stringResource(R.string.card_detail_no_purchases), style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 6.dp))
     else Glass(Modifier.fillMaxWidth().padding(top = 6.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) {
         purchases.forEachIndexed { i, t ->
             if (i > 0) HorizontalDivider(thickness = 1.dp, color = p.border)
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(t.desc, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${t.date.br()} · ${com.finanplus.core.TxForm.displayCategory(t.category)}", style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1)
+            val open = openId == t.id
+            Column(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { openId = if (open) "" else t.id }.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(t.desc, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            "${t.date.br()} · ${com.finanplus.core.TxForm.displayCategory(t.category)}" + (if (t.invoice != null) " · fatura escolhida" else ""),
+                            style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1,
+                        )
+                    }
+                    // estorno: "− R$" em verde, como na fatura do banco
+                    MoneyText(t.value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.End), color = if (t.isRefund) p.green else androidx.compose.ui.graphics.Color.Unspecified)
                 }
-                // estorno: "− R$" em verde, como na fatura do banco
-                MoneyText(t.value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.End), color = if (t.isRefund) p.green else androidx.compose.ui.graphics.Color.Unspecified)
+                if (open) Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    fun move(by: Int) {
+                        val before = com.finanplus.data.Repo.state.value
+                        val err = com.finanplus.data.Repo.commit(com.finanplus.core.Ops.moveInvoice(before, t.id, by))
+                        if (err != null) dialogs.notice(err.title, err.message)
+                        else { moved = "${com.finanplus.core.Debts.baseName(t.desc)} foi para a fatura de ${shownYm.plusMonths(by.toLong()).short()}." to before; openId = "" }
+                    }
+                    Pill("Para ${shownYm.minusMonths(1).short()}", Modifier.weight(1f), icon = Ico.PREV) { move(-1) }
+                    Pill("Para ${shownYm.plusMonths(1).short()}", Modifier.weight(1f), selected = true, icon = Ico.NEXT) { move(1) }
+                }
+                if (open && t.groupId.isNotEmpty()) Text("As parcelas seguintes desta compra vão junto.", style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 4.dp))
             }
         }
     }
+    moved?.let { (msg, before) ->
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(msg, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            Pill("Desfazer") { com.finanplus.data.Repo.replace(before); moved = null }
+        }
+    }
+    Text(
+        "Toque numa compra para mover para a fatura anterior ou para a próxima, quando o banco lançar em outra. A data da compra não muda.",
+        style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 6.dp),
+    )
     Pill(stringResource(R.string.refund_new), Modifier.fillMaxWidth().padding(top = 8.dp), icon = Ico.INCOME) { nav.open(Sheet.TxEdit(com.finanplus.core.Kind.EXPENSE, refundCard = card.id)) }
 
     // histórico: uma linha por fatura (mais recente primeiro)

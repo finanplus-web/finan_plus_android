@@ -67,6 +67,11 @@ data class Tx(
     /** Anotação livre (criada no Finan+ web 1.7.0): só texto, fora de qualquer cálculo. O app guarda e devolve
      *  no backup e no Acesso pela rede, para a anotação não se perder ao passar pelo celular. */
     val note: String = "",
+    /**
+     * Fatura escolhida à mão para uma compra no cartão (FATURA-DA-COMPRA.md). null = automática, pela data e pelo
+     * dia de fechamento. Serve para quando o banco fecha em outro dia, no meio do dia ou lança a compra com atraso.
+     */
+    val invoice: java.time.YearMonth? = null,
 ) {
     /** Receita ou despesa de verdade (fica de fora: pagamento de fatura, reserva para meta e transferência) */
     val isFlow get() = cardPayment.isEmpty() && goalId.isEmpty() && transferId.isEmpty()

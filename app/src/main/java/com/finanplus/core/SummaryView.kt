@@ -71,7 +71,7 @@ object SummaryView {
     fun cardSpend(s: AppState, list: List<Tx>, today: LocalDate): CardSpend? {
         val buys = list.filter { it.isCard && it.isFlow && it.paid && it.kind == Kind.EXPENSE }
         if (buys.isEmpty()) return null
-        val dues = buys.mapNotNull { t -> s.card(t.cardId)?.let { c -> Finance.invoiceDue(c, Finance.invoiceYm(c, t.date)) } }.distinct().sorted()
+        val dues = buys.mapNotNull { t -> s.card(t.cardId)?.let { c -> Finance.invoiceDue(c, Finance.txInvoiceYm(c, t)) } }.distinct().sorted()
         val due = dues.firstOrNull { !it.isBefore(today) } ?: dues.lastOrNull()
         // estornos no cartão (valor negativo) abatem as compras; só estorno no período = nada gasto no cartão
         val amount = buys.totalOf()

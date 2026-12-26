@@ -412,7 +412,7 @@ object BillMatch {
 
     /** Total da fatura [ym] no Finan+ (compras do cartão naquele mês de fatura). */
     fun appTotal(s: AppState, card: Card, ym: YearMonth): Cents =
-        s.txs.filter { it.cardId == card.id && it.kind == com.finanplus.core.Kind.EXPENSE && Finance.invoiceYm(card, it.date) == ym }.sumOf { it.value }
+        s.txs.filter { it.cardId == card.id && it.kind == com.finanplus.core.Kind.EXPENSE && Finance.txInvoiceYm(card, it) == ym }.sumOf { it.value }
 
     /** Data de uma compra que cai na fatura [ym]: o dia do fechamento. */
     fun dateInInvoice(card: Card, ym: YearMonth): LocalDate = Finance.invoiceClose(card, ym)

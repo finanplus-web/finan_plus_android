@@ -102,6 +102,8 @@ internal object TxTags {
     const val KIND_INCOME = "tx_kind_income"
     const val ALL_CATEGORIES = "tx_all_categories"
     const val PAY_ROW = "tx_pay_row"
+    const val INVOICE = "tx_invoice"
+    fun invoice(ym: java.time.YearMonth) = "tx_invoice_$ym"
     fun cell(name: String) = "tx_cat_$name"
     fun chip(name: String) = "tx_chip_$name"
 }
@@ -423,4 +425,48 @@ private fun PickRow(icon: Ico, name: String, on: Boolean, onClick: () -> Unit) {
         Text(name, Modifier.weight(1f).padding(start = 14.dp), style = MaterialTheme.typography.bodyLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (on) AppIcon(Ico.CHECK, p.accent, size = 22.dp, description = "Selecionado")
     }
+}
+
+/** "dez/2026" */
+internal fun java.time.YearMonth.short(): String =
+    format(java.time.format.DateTimeFormatter.ofPattern("MMM/yyyy", java.util.Locale.forLanguageTag("pt-BR"))).replace(".", "")
+
+/**
+ * Fatura da compra no cartão (FATURA-DA-COMPRA.md): a anterior, a da data (automática) e a seguinte.
+ * [picked] null = automática. Com uma escolha à mão, um aviso diz qual seria pela data.
+ */
+@Composable
+internal fun InvoicePicker(card: com.finanplus.core.Card, date: java.time.LocalDate, picked: java.time.YearMonth?, onPick: (java.time.YearMonth?) -> Unit) {
+    val p = Fin.c
+    val auto = com.finanplus.core.Finance.invoiceYm(card, date)
+    val current = picked ?: auto
+    val options = (listOf(auto.minusMonths(1), auto, auto.plusMonths(1)) + listOfNotNull(picked)).distinct().sorted()
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Fatura", Modifier.weight(1f).padding(start = 2.dp), style = MaterialTheme.typography.labelLarge, color = p.muted, fontWeight = FontWeight.SemiBold)
+        if (picked != null) Text(
+            "Usar automático", color = p.accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onPick(null) }.padding(horizontal = 6.dp, vertical = 12.dp),
+        )
+    }
+    Row(Modifier.fillMaxWidth().testTag(TxTags.INVOICE), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { ym ->
+            val on = ym == current
+            val due = com.finanplus.core.Finance.invoiceDue(card, ym)
+            Column(
+                Modifier.weight(1f).heightIn(min = 60.dp).clip(RoundedCornerShape(18.dp))
+                    .background(if (on) p.accent else p.surface).border(1.dp, if (on) p.accent else p.border, RoundedCornerShape(18.dp))
+                    .clickable(role = Role.RadioButton) { onPick(if (ym == auto) null else ym) }
+                    .semantics { selected = on }.testTag(TxTags.invoice(ym)).padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(ym.short(), fontWeight = FontWeight.ExtraBold, color = if (on) p.onAccent else p.text, maxLines = 1)
+                Text("vence ${due.dayOfMonth.toString().padStart(2, '0')}/${due.monthValue.toString().padStart(2, '0')}", style = MaterialTheme.typography.bodySmall, color = if (on) p.onAccent else p.muted, maxLines = 1)
+            }
+        }
+    }
+    Text(
+        if (picked == null) "Automática: pela data da compra e o fechamento no dia ${card.close}. Se o banco colocou a compra em outra fatura, toque nela."
+        else "Pela data, entraria na fatura de ${auto.short()}. O Finan+ vai manter a de ${picked.short()}.",
+        style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(start = 2.dp, top = 6.dp),
+    )
 }

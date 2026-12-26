@@ -1,6 +1,6 @@
 # Changelog
 
-## Não lançado
+## 1.23.0 — Escolher a fatura da compra no cartão (26/12/2026)
 
 - **Escolher a fatura da compra no cartão** ([FATURA-DA-COMPRA.md](docs/recursos/FATURA-DA-COMPRA.md)): quando o banco fecha a fatura em outro dia, no meio da manhã ou lança a compra com atraso, agora dá para dizer em qual fatura a compra entra. Ao lançar no cartão, **Mais opções › Fatura** mostra a anterior, a da data e a seguinte. Em Meu dinheiro, no cartão, as setas passam de fatura em fatura e tocar numa compra deixa mover para a anterior ou a seguinte, com as parcelas seguintes junto. A data da compra não muda.
 

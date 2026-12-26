@@ -10,6 +10,10 @@ This is the native Android version, written in **Kotlin + Jetpack Compose**: dat
 
 The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The detailed feature documents are in Portuguese.
 
+## What's new in 1.23.0
+
+- **Choose the bill a card purchase goes to:** when the bank closes the bill on another day, mid-morning, or posts a purchase late, you can now say which bill it belongs to. When adding a card purchase, **Mais opções › Fatura** (more options › bill) shows the previous one, the one by date and the next one. In *Meu dinheiro*, open the card: the arrows go from bill to bill, and tapping a purchase lets you move it to the previous or next bill, with later installments moving along. The purchase date doesn't change. See [FATURA-DA-COMPRA.md](docs/recursos/FATURA-DA-COMPRA.md).
+
 ## What's new in 1.22.0
 
 - **Account left out of the current balance:** in *Meu dinheiro*, tap an account and turn off **Contar no Saldo atual** (count in the current balance) to keep its balance (savings, investments, meal voucher) out of the Home balance, forecast and widget. The account stays in *Meu dinheiro*, and Home shows the amount left out in a strip. Turning it back on adds it again, with no transaction changed. See [SALDO-ISOLADO.md](docs/recursos/SALDO-ISOLADO.md).

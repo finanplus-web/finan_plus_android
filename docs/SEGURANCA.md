@@ -1,0 +1,14 @@
+# Segurança do Finan+
+
+- **Dados criptografados**: AES-256-GCM. A chave é gerada no **Android Keystore** (em hardware quando o aparelho tem), nunca sai dele e não pode ser copiada. O arquivo é gravado de forma atômica: se o app for fechado no meio, o arquivo anterior continua íntegro.
+- **PIN**: guardado só como hash PBKDF2-HMAC-SHA256 (120 mil iterações, sal aleatório) e comparado em tempo constante. Após 5 erros, a espera começa em 30 s e dobra até 1 hora; a contagem fica gravada no aparelho (fechar o app ou reiniciar não zera). O PIN nunca entra no backup e não é importado de backups.
+- **Bloqueio por PIN, digital ou os dois** (independentes). Com os dois, desbloqueia com qualquer um. Só com digital, a alternativa caso a digital falhe é o bloqueio de tela do próprio Android (senha/padrão), para ninguém ficar trancado fora. Ligar ou desligar a digital pede confirmação pela própria digital.
+- **Bloqueio**: ao abrir o app e ao voltar do segundo plano (padrão: imediatamente; opções de 1 a 30 minutos ou só ao abrir). Ao bloquear, diálogos abertos são fechados. Enquanto bloqueado, a interface nem é montada, então nada fica acessível por trás.
+- **Capturas de tela** bloqueadas por padrão. O conteúdo também fica oculto na lista de apps recentes.
+- **Backup do Android desativado** (`allowBackup=false`): a chave do Keystore não pode ser restaurada em outro aparelho. A cópia de segurança é o **Backup JSON** feito pelo usuário.
+- **Dados danificados**: se o arquivo não puder ser aberto, uma cópia (ainda cifrada) é guardada e nada é gravado por cima até o usuário decidir. Cada gravação guarda a versão anterior (`.bak`), usada se a atual não abrir. Um erro passageiro do Keystore oferece "Tentar de novo" em vez de tratar os dados como perdidos.
+- **Notificações e widget discretos**: com PIN ou digital, a notificação não mostra títulos nem valores, e o widget oculta os valores por padrão.
+
+- **Rede**: o app só abre uma porta quando você liga o *Acesso pela rede* em Ajustes, e só no IP privado do Wi-Fi. Não há nenhum servidor externo: o app não envia dados para a internet. A única conexão com a internet é a **busca de atualizações no GitHub**, que vem desligada; ligada, ela só lê a última versão publicada, uma vez por dia, sem mandar nenhum dado seu ([ATUALIZACOES.md](recursos/ATUALIZACOES.md)). HTTPS com uma autoridade (CA) do próprio celular, com chave no Keystore e válida só para IPs privados; cada navegador precisa do código e da sua permissão no celular. Desliga sozinho após 10 min sem uso. Ver [AUDITORIA-LAN.md](auditorias/AUDITORIA-LAN.md).
+
+**Decisão de projeto:** a chave de dados *não* exige biometria a cada uso. Se exigisse, o widget e as notificações não conseguiriam ler os dados em segundo plano. A proteção contra quem está com o aparelho desbloqueado na mão é o PIN/biometria do app. A proteção contra cópia do arquivo, backups e leitura fora do app é a criptografia com chave no Keystore.

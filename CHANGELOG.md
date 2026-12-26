@@ -2,11 +2,11 @@
 
 ## 1.22.0 — Conta fora do Saldo atual (23/12/2026)
 
-- **Conta fora do Saldo atual** ([SALDO-ISOLADO.md](SALDO-ISOLADO.md)): ao editar uma conta em Meu dinheiro, desligue **Contar no Saldo atual** para isolar o saldo dela (reserva, investimento, vale-refeição) do Saldo atual e do Previsto do Início e do widget. A conta continua em Meu dinheiro com a marca "Fora do Saldo atual", e o Início mostra o total isolado numa faixa que leva até ela. É só um isolamento: ligar de novo volta a somar, sem mudar nenhum lançamento.
+- **Conta fora do Saldo atual** ([SALDO-ISOLADO.md](docs/recursos/SALDO-ISOLADO.md)): ao editar uma conta em Meu dinheiro, desligue **Contar no Saldo atual** para isolar o saldo dela (reserva, investimento, vale-refeição) do Saldo atual e do Previsto do Início e do widget. A conta continua em Meu dinheiro com a marca "Fora do Saldo atual", e o Início mostra o total isolado numa faixa que leva até ela. É só um isolamento: ligar de novo volta a somar, sem mudar nenhum lançamento.
 
 ## 1.21.0 — Antecipar parcelas do cartão e fatura do Itaú lida certo (23/12/2026)
 
-- **Antecipar parcelas do cartão** (issue #76, [ANTECIPAR.md](ANTECIPAR.md)): ao abrir uma parcela de compra no cartão que ainda tem parcelas em faturas futuras, aparece **Antecipar parcelas**. Você escolhe quantas antecipar (sempre as últimas, como no app do banco) e, se quiser, informa o desconto recebido. As parcelas ficam marcadas como antecipadas e o desconto entra como estorno no mesmo cartão e categoria. Com **Pagar agora com o saldo da conta**, o valor sai da conta na hora e o limite do cartão volta (como no Nubank); desligado, ele fica na fatura aberta (como no Itaú, Inter e Banco do Brasil). O Finan+ lembra a última escolha em cada cartão.
+- **Antecipar parcelas do cartão** (issue #76, [ANTECIPAR.md](docs/recursos/ANTECIPAR.md)): ao abrir uma parcela de compra no cartão que ainda tem parcelas em faturas futuras, aparece **Antecipar parcelas**. Você escolhe quantas antecipar (sempre as últimas, como no app do banco) e, se quiser, informa o desconto recebido. As parcelas ficam marcadas como antecipadas e o desconto entra como estorno no mesmo cartão e categoria. Com **Pagar agora com o saldo da conta**, o valor sai da conta na hora e o limite do cartão volta (como no Nubank); desligado, ele fica na fatura aberta (como no Itaú, Inter e Banco do Brasil). O Finan+ lembra a última escolha em cada cartão.
 - **Acesso pela rede com a correção da fatura:** a cópia do Finan+ web que o celular serve no navegador de outro aparelho agora tem a mesma correção da leitura de fatura com código sem valor.
 - **Fatura com código sem valor lida errado:** em faturas de cartão como a do Itaú, a linha digitável vem sem valor e sem vencimento (termina em `00000000000000`). O Finan+ seguia procurando outro código nos números grudados ao lado (o "341-7" do banco) e, por acaso, aceitava um trecho que virava um valor de milhões com vencimento em 2018. Agora uma linha digitável válida sem valor é aceita como está, e o valor e o vencimento vêm do texto da fatura ("Total desta fatura", "Vencimento"). O código de barras de 44 números só vale quando aparece sozinho.
 - **Título de Lançamentos numa linha só:** com a lupa da busca e o seletor de lista e calendário ao lado, em telas mais estreitas o "s" final de **Lançamentos** descia para a linha de baixo. Agora o título fica sempre numa linha e, se faltar espaço, a letra diminui um pouco.
@@ -15,53 +15,53 @@
 
 - **Temas pastel:** Gruvbox, Gruvbox OLED, Tokyo Night e Nord saíram. No lugar entraram quatro temas pastel, cada um em versão clara e OLED: **Lavanda**, **Sálvia**, **Pêssego** e **Céu e manteiga**. No claro, o topo do Início fica num tom suave com texto escuro, os cartões de "Falta receber" e "Falta pagar" ganham verde e rosa suaves, e o + da barra fica em pastel. No OLED, o fundo é preto puro, os cartões ficam num escuro tingido com a cor do tema e o pastel vira o destaque. Claro, OLED Cinza e Sistema continuam iguais. Quem usava um dos temas que saíram passa para OLED Cinza, inclusive ao restaurar um backup antigo.
 - **Lançamentos em pílula, nas cores do tema:** busca, lista e calendário viraram pílulas ao lado do título; o mês fica numa pílula larga com as setas dentro, e o filtro virou a pílula **Filtros**. A opção ativa usa a cor do tema: antes, o seletor de lista e calendário tinha um azul fixo, que aparecia até nos temas pastel. Vale também para o período em Resumo.
-- **Acesso pela rede com o Finan+ web 1.9.0** ([ACESSO-PELA-REDE.md](ACESSO-PELA-REDE.md)): a página que o celular abre no navegador de outro aparelho passa da 1.8.0 para a 1.9.0, com o mesmo visual novo da 1.19, criar categoria sem perder o lançamento, Ajustes com animação e a doação por Pix como item próprio.
+- **Acesso pela rede com o Finan+ web 1.9.0** ([ACESSO-PELA-REDE.md](docs/recursos/ACESSO-PELA-REDE.md)): a página que o celular abre no navegador de outro aparelho passa da 1.8.0 para a 1.9.0, com o mesmo visual novo da 1.19, criar categoria sem perder o lançamento, Ajustes com animação e a doação por Pix como item próprio.
 
 ## 1.19.0 — Visual novo, criar categoria no lançamento e Ajustes com animação (13/12/2026)
 
-- **Visual novo** ([REDESENHO.md](REDESENHO.md)): o app ficou mais claro e fácil de usar, sem mudar nenhuma função, nome ou caminho. Cartões com cantos mais arredondados, botões e filtros em pílula, e a barra inferior flutuante com o + no centro.
+- **Visual novo** ([REDESENHO.md](docs/design/REDESENHO.md)): o app ficou mais claro e fácil de usar, sem mudar nenhuma função, nome ou caminho. Cartões com cantos mais arredondados, botões e filtros em pílula, e a barra inferior flutuante com o + no centro.
 - **Início redesenhado:** o topo ganhou um cartão de vidro na cor de ação com o **Saldo atual** em destaque, o **Previsto** (com o ⓘ e a comparação com o mês anterior) e a barra de despesas sobre receitas. Logo abaixo, atalhos redondos para **Despesa**, **Receita**, **Transferir** e **Ler boleto**, as mesmas telas do menu do +.
 - **Tela de despesa e receita:** **Despesa | Receita** em pílula, com seta vermelha para baixo e verde para cima; as categorias mais usadas viraram quadradinhos com ícone e nome.
 - **Ajustes abre com animação:** tocar na engrenagem do Início abre Ajustes como um círculo que cresce a partir dela; ao voltar, o círculo encolhe até a engrenagem.
 - **Deslize entre abas para em Resumo:** deslizar para o lado passava de Resumo e abria Ajustes, como se ainda houvesse uma aba ali. Agora o deslize fica nas 4 abas da barra; Ajustes abre só pela engrenagem do Início.
 - **Criar categoria sem perder o lançamento:** na lista de categorias da tela de despesa e receita, ao buscar um nome que não existe aparece **Criar categoria “nome”**; o botão **Nova categoria**, no topo da lista, leva direto ao campo do nome, e uma dica embaixo das categorias avisa que dá para criar por ali. A categoria é criada ali mesmo, já fica escolhida, e o valor, a data e o resto do que você preencheu continuam. Antes, era preciso ir em Gerenciar categorias, e o formulário se perdia.
-- **Apoiar o Finan+ mais à vista** ([DOACAO.md](DOACAO.md)): a doação por Pix saiu de dentro de *Sobre* e virou um item próprio em *Ajustes › Aplicativo*, logo abaixo de **Atualizações**, com o ícone de mão com coração. A tela é a mesma (**Copiar Pix copia e cola** e **Copiar chave Pix**), e continua sem lembretes nem pedidos em outras telas.
+- **Apoiar o Finan+ mais à vista** ([DOACAO.md](docs/DOACAO.md)): a doação por Pix saiu de dentro de *Sobre* e virou um item próprio em *Ajustes › Aplicativo*, logo abaixo de **Atualizações**, com o ícone de mão com coração. A tela é a mesma (**Copiar Pix copia e cola** e **Copiar chave Pix**), e continua sem lembretes nem pedidos em outras telas.
 
 ## 1.18.0 — Anotações, atalhos no ícone, atualização sem travar e doação por Pix (12/12/2026)
 
-- **Atalhos no ícone do app** ([ATALHOS.md](ATALHOS.md)): segurar o ícone do Finan+ na tela inicial ou na gaveta de apps mostra **Nova despesa**, **Nova receita**, **Transferência entre contas** e **Ler boleto ou fatura**. Cada atalho abre a tela direto; com PIN ou digital ligados, o app pede o desbloqueio antes. Os atalhos também podem ser arrastados para a tela inicial como ícones próprios (no launcher que permitir).
-- **Baixar a atualização sem travar** ([ATUALIZACOES.md](ATUALIZACOES.md)): o botão **Baixar** do aviso de versão nova agora usa o gerenciador de downloads do Android, com o progresso nas notificações. Quando termina, tocar na notificação abre o instalador. Antes, o download abria no navegador, e alguns (como o Brave) ficavam parados em "Fazendo o download…" mesmo com o arquivo completo.
-- **Apoiar o Finan+** ([DOACAO.md](DOACAO.md)): em *Ajustes › Aplicativo › Sobre*, uma seção discreta para doar por Pix, de qualquer valor, com **Copiar Pix copia e cola** e **Copiar chave Pix**. O código é montado no próprio app, sem internet, com chave aleatória. Sem lembretes nem pedidos em outras telas.
-- **Acesso pela rede com o Finan+ web 1.8.0** ([ACESSO-PELA-REDE.md](ACESSO-PELA-REDE.md)): a página que o celular abre no navegador de outro aparelho estava na versão 1.5.0 do web. Agora é a 1.8.0, com estorno no cartão, anotações nos lançamentos, a barra com o + no centro, recursos opcionais e doação por Pix. O GitHub Actions passa a avisar quando essa cópia ficar mais velha que o web publicado.
-- **Anotações nos lançamentos** ([ANOTACOES.md](ANOTACOES.md)): a tela de despesa e receita ganhou o campo **Anotações (opcional)**, para observações de várias linhas além da descrição, como no Finan+ web. A primeira linha aparece na lista, a busca procura nas anotações, o CSV ganhou a coluna `anotacoes`, e o backup e o Acesso pela rede levam o campo `note`, o mesmo do web (antes o app descartava as anotações criadas lá).
+- **Atalhos no ícone do app** ([ATALHOS.md](docs/recursos/ATALHOS.md)): segurar o ícone do Finan+ na tela inicial ou na gaveta de apps mostra **Nova despesa**, **Nova receita**, **Transferência entre contas** e **Ler boleto ou fatura**. Cada atalho abre a tela direto; com PIN ou digital ligados, o app pede o desbloqueio antes. Os atalhos também podem ser arrastados para a tela inicial como ícones próprios (no launcher que permitir).
+- **Baixar a atualização sem travar** ([ATUALIZACOES.md](docs/recursos/ATUALIZACOES.md)): o botão **Baixar** do aviso de versão nova agora usa o gerenciador de downloads do Android, com o progresso nas notificações. Quando termina, tocar na notificação abre o instalador. Antes, o download abria no navegador, e alguns (como o Brave) ficavam parados em "Fazendo o download…" mesmo com o arquivo completo.
+- **Apoiar o Finan+** ([DOACAO.md](docs/DOACAO.md)): em *Ajustes › Aplicativo › Sobre*, uma seção discreta para doar por Pix, de qualquer valor, com **Copiar Pix copia e cola** e **Copiar chave Pix**. O código é montado no próprio app, sem internet, com chave aleatória. Sem lembretes nem pedidos em outras telas.
+- **Acesso pela rede com o Finan+ web 1.8.0** ([ACESSO-PELA-REDE.md](docs/recursos/ACESSO-PELA-REDE.md)): a página que o celular abre no navegador de outro aparelho estava na versão 1.5.0 do web. Agora é a 1.8.0, com estorno no cartão, anotações nos lançamentos, a barra com o + no centro, recursos opcionais e doação por Pix. O GitHub Actions passa a avisar quando essa cópia ficar mais velha que o web publicado.
+- **Anotações nos lançamentos** ([ANOTACOES.md](docs/recursos/ANOTACOES.md)): a tela de despesa e receita ganhou o campo **Anotações (opcional)**, para observações de várias linhas além da descrição, como no Finan+ web. A primeira linha aparece na lista, a busca procura nas anotações, o CSV ganhou a coluna `anotacoes`, e o backup e o Acesso pela rede levam o campo `note`, o mesmo do web (antes o app descartava as anotações criadas lá).
 
 ## 1.17.0 — Avisos de vencimento sob medida (12/12/2026)
 
 - **Sobre mais curto:** o texto de *Ajustes › Aplicativo › Sobre* foi enxugado para o essencial (o que o app faz, privacidade e quem desenvolve). Saíram a lista de temas, detalhes técnicos e recursos que já têm tela própria em Ajustes.
 - **Fundo sem pontinhos:** a grade pontilhada do fundo saiu, em todos os temas. Os brilhos suaves do fundo continuam iguais.
-- **Escolher os avisos de vencimento** ([NOTIFICACOES.md](NOTIFICACOES.md)): em *Ajustes › Notificações e widget*, dá para escolher o que avisar (contas a pagar, atrasadas, valores a receber, faturas do cartão), com quanta antecedência (no dia, ou de 1 a 7 dias antes) e em quais dias da semana. Fora dos dias escolhidos, o app ainda avisa o que vence no próprio dia (dá para desligar). O padrão continua igual ao aviso de antes.
+- **Escolher os avisos de vencimento** ([NOTIFICACOES.md](docs/recursos/NOTIFICACOES.md)): em *Ajustes › Notificações e widget*, dá para escolher o que avisar (contas a pagar, atrasadas, valores a receber, faturas do cartão), com quanta antecedência (no dia, ou de 1 a 7 dias antes) e em quais dias da semana. Fora dos dias escolhidos, o app ainda avisa o que vence no próprio dia (dá para desligar). O padrão continua igual ao aviso de antes.
 
 ## 1.16.0 — Recursos opcionais e busca de atualizações (12/12/2026)
 
-- **Recursos opcionais** ([RECURSOS.md](RECURSOS.md)): em *Ajustes › Personalização › Recursos do app*, dá para ocultar o que não usa: Metas, Limites, Recorrências, Dívidas, Cartões de crédito, Despesas compartilhadas, Assistente, Calendário, Simulador e Acesso pela rede. Ocultar só tira da tela: nada é apagado e as contas continuam iguais. Ocultar um recurso com dados pede confirmação e explica o que continua valendo. O card do Assistente ganhou "Ocultar do app" (com Desfazer), e o fim de Meu dinheiro tem o atalho "Escolher o que aparece no app". A escolha vai no backup.
-- **Busca de atualizações no GitHub** ([ATUALIZACOES.md](ATUALIZACOES.md)): nova opção em *Ajustes › Aplicativo › Atualizações*, **desligada por padrão**. Ligada, o app consulta uma vez por dia, ao abrir, a última versão publicada no GitHub e avisa no Início quando houver uma nova, com **Baixar** (abre o APK no navegador), **Novidades** e **Agora não**. Também dá para **Verificar agora**. Nada é baixado nem instalado sozinho, e nenhum dado do usuário é enviado. Uma única vez, o Início lembra que dá para ligar a busca (não aparece para quem instalou pelo F-Droid ou por outra loja que já atualiza o app).
+- **Recursos opcionais** ([RECURSOS.md](docs/recursos/RECURSOS.md)): em *Ajustes › Personalização › Recursos do app*, dá para ocultar o que não usa: Metas, Limites, Recorrências, Dívidas, Cartões de crédito, Despesas compartilhadas, Assistente, Calendário, Simulador e Acesso pela rede. Ocultar só tira da tela: nada é apagado e as contas continuam iguais. Ocultar um recurso com dados pede confirmação e explica o que continua valendo. O card do Assistente ganhou "Ocultar do app" (com Desfazer), e o fim de Meu dinheiro tem o atalho "Escolher o que aparece no app". A escolha vai no backup.
+- **Busca de atualizações no GitHub** ([ATUALIZACOES.md](docs/recursos/ATUALIZACOES.md)): nova opção em *Ajustes › Aplicativo › Atualizações*, **desligada por padrão**. Ligada, o app consulta uma vez por dia, ao abrir, a última versão publicada no GitHub e avisa no Início quando houver uma nova, com **Baixar** (abre o APK no navegador), **Novidades** e **Agora não**. Também dá para **Verificar agora**. Nada é baixado nem instalado sozinho, e nenhum dado do usuário é enviado. Uma única vez, o Início lembra que dá para ligar a busca (não aparece para quem instalou pelo F-Droid ou por outra loja que já atualiza o app).
 
 ## 1.15.0 — Navegação com o + no centro (11/12/2026)
 
-- **Navegação com o + no centro** ([NAVEGACAO.md](NAVEGACAO.md)): a barra inferior passa a ter Início, Lançamentos, o **+** no centro, Meu dinheiro e Resumo. Ajustes vai para a engrenagem no topo do Início. Tocar no + abre o menu de movimentações (agora com Estorno no cartão e Ler boleto ou fatura); segurar abre direto uma despesa nova. Ao rolar uma lista para baixo, a barra recolhe numa pílula com a aba atual, o + e "voltar ao topo", e volta inteira ao rolar para cima. O + deixa de flutuar por cima da lista, e toda aba tem o mesmo respiro no fim, para o último item nunca ficar atrás da barra.
+- **Navegação com o + no centro** ([NAVEGACAO.md](docs/recursos/NAVEGACAO.md)): a barra inferior passa a ter Início, Lançamentos, o **+** no centro, Meu dinheiro e Resumo. Ajustes vai para a engrenagem no topo do Início. Tocar no + abre o menu de movimentações (agora com Estorno no cartão e Ler boleto ou fatura); segurar abre direto uma despesa nova. Ao rolar uma lista para baixo, a barra recolhe numa pílula com a aba atual, o + e "voltar ao topo", e volta inteira ao rolar para cima. O + deixa de flutuar por cima da lista, e toda aba tem o mesmo respiro no fim, para o último item nunca ficar atrás da barra.
 
 ## 1.14.0 — Estorno no cartão (10/12/2026)
 
-- **Estorno no cartão** ([#39](https://github.com/finanplus-web/finan_plus_android/issues/39)): novo botão "Lançar estorno neste cartão" no detalhe do cartão e interruptor "Estorno no cartão" na nova despesa (com o cartão em "Pagar com"). O valor devolvido abate a fatura do mês em que aconteceu (o que sobrar passa para a fatura seguinte), volta para o limite e abate o gasto da categoria no Resumo, nos limites, nos relatórios e no assistente. O saldo das contas não muda. Na lista aparece como "Estorno no cartão", com "+" em verde. Backup e CSV preservam o estorno; no acesso pela rede ele continua só no celular. Detalhes em [ESTORNOS.md](ESTORNOS.md).
+- **Estorno no cartão** ([#39](https://github.com/finanplus-web/finan_plus_android/issues/39)): novo botão "Lançar estorno neste cartão" no detalhe do cartão e interruptor "Estorno no cartão" na nova despesa (com o cartão em "Pagar com"). O valor devolvido abate a fatura do mês em que aconteceu (o que sobrar passa para a fatura seguinte), volta para o limite e abate o gasto da categoria no Resumo, nos limites, nos relatórios e no assistente. O saldo das contas não muda. Na lista aparece como "Estorno no cartão", com "+" em verde. Backup e CSV preservam o estorno; no acesso pela rede ele continua só no celular. Detalhes em [ESTORNOS.md](docs/recursos/ESTORNOS.md).
 - **Correção — categoria de despesa que "não salvava":** criar ou renomear uma categoria de despesa com nome de dívida ("Empréstimo", "Financiamento", "Dívida") ou de forma de pagamento ("Cartão", "Cartão de crédito", "Limite especial", "Cheque especial") parecia funcionar, mas a migração de categorias da 1.11.0 (`TxForm.migrate`) apagava o nome logo em seguida, sem aviso. Agora o app recusa esses nomes na hora e explica o motivo: "Use a categoria Dívidas para empréstimos e financiamentos." ou "Cartão e limite especial agora são formas de pagamento. Escolha o cartão em “Pagar com” na hora do lançamento." Categorias de receita não mudam (não passam pela migração). Regra em `Ops.reservedCategoryName`, teste em `CoreTest.reservedExpenseCategoryNamesAreBlockedWithMessage`.
 
 ## 1.13.0 — Transferência entre contas (11/11/2026)
 
-- **Transferência entre contas:** nova opção "Transferir entre contas" no botão + e em Meu dinheiro › Contas e cartões. O valor sai de uma conta e entra na outra no mesmo dia, sem contar como receita ou despesa (fica fora do Resumo, dos limites, dos relatórios e do assistente). Na lista aparecem os dois lados em cor neutra ("Enviada para…" e "Recebida de…"); editar ou excluir um lado mexe nos dois. Backup, CSV e acesso pela rede preservam a transferência. Detalhes em [TRANSFERENCIAS.md](TRANSFERENCIAS.md).
+- **Transferência entre contas:** nova opção "Transferir entre contas" no botão + e em Meu dinheiro › Contas e cartões. O valor sai de uma conta e entra na outra no mesmo dia, sem contar como receita ou despesa (fica fora do Resumo, dos limites, dos relatórios e do assistente). Na lista aparecem os dois lados em cor neutra ("Enviada para…" e "Recebida de…"); editar ou excluir um lado mexe nos dois. Backup, CSV e acesso pela rede preservam a transferência. Detalhes em [TRANSFERENCIAS.md](docs/recursos/TRANSFERENCIAS.md).
 
 ## 1.12.0 — Ícones Phosphor e Finan+ web 1.5.0 no Acesso pela rede (11/11/2026)
 
-- **Ícones Phosphor:** todos os ícones do app trocados de Material Symbols para Phosphor Icons (MIT): peso Regular nas listas e botões, Fill na aba ativa da barra inferior e no Assistente, Duotone nos ícones dentro de quadrados (categorias, Meu dinheiro, Ajustes). A aba Meu dinheiro ganhou a versão preenchida da carteira quando está ativa. Só o desenho mudou: telas, textos e cálculos são os mesmos. As setas de "Falta receber", "Falta pagar" e "Adicionar movimentação" ficam no círculo (`arrow-circle-up` / `arrow-circle-down`). Mapa completo em [ICONES.md](ICONES.md).
+- **Ícones Phosphor:** todos os ícones do app trocados de Material Symbols para Phosphor Icons (MIT): peso Regular nas listas e botões, Fill na aba ativa da barra inferior e no Assistente, Duotone nos ícones dentro de quadrados (categorias, Meu dinheiro, Ajustes). A aba Meu dinheiro ganhou a versão preenchida da carteira quando está ativa. Só o desenho mudou: telas, textos e cálculos são os mesmos. As setas de "Falta receber", "Falta pagar" e "Adicionar movimentação" ficam no círculo (`arrow-circle-up` / `arrow-circle-down`). Mapa completo em [ICONES.md](docs/design/ICONES.md).
 - **Acesso pela rede com o Finan+ web 1.5.0:** a cópia do PWA dentro do app (`app/src/main/assets/lan/pwa`) foi atualizada com `tools/sync-pwa.sh` a partir do Finan+ web 1.5.0, com o mesmo visual e as mesmas regras desta versão (cálculo único, Meu dinheiro com páginas, nova tela de lançamento, reservas para meta e despesas compartilhadas). O navegador do computador passa a mostrar e editar as reservas para meta e as despesas compartilhadas.
 
 ## 1.11.0 — Redesign premium e coerente: um número, um nome, uma regra (03/11/2026)
@@ -73,7 +73,7 @@
 - **Nova despesa** com categorias e data em chips, "Mais opções" recolhido com resumo e aviso com "Desfazer" ao salvar.
 - **Categorias** em tela própria (arrastar para ordenar, deslizar para arquivar). Cartão de Crédito e Limite Especial deixam de ser categorias; Empréstimo vira Dívidas.
 - **Ajustes** agrupado, com cada item abrindo a sua tela; **Despesa compartilhada** e **E se…?** redesenhados.
-- Plurais corretos, sinal de menos tipográfico, ícones distintos por conceito e cores próprias para metas (âmbar) e cartão (lilás). Detalhes em [REDESIGN-COERENCIA.md](REDESIGN-COERENCIA.md).
+- Plurais corretos, sinal de menos tipográfico, ícones distintos por conceito e cores próprias para metas (âmbar) e cartão (lilás). Detalhes em [REDESIGN-COERENCIA.md](docs/design/REDESIGN-COERENCIA.md).
 
 ## 1.10.0 — Início, Resumo, Meu dinheiro e tela de lançamento redesenhados (03/11/2026)
 
@@ -84,7 +84,7 @@
 - **Assistente logo abaixo, com um aviso só:** se o saldo de hoje não cobre as contas do próximo dia com vencimentos, o aviso diz quanto faltaria e se algum recebimento cai até lá. Sem risco, mostra a frase mais útil do resumo sem repetir os cartões.
 - **Próximos vencimentos num cartão só:** agrupados por data, com divisórias, linha inteira clicável e "Ver todos". Contas do mês seguinte aparecem em cor neutra.
 - **Ícones por tipo (Início e Lançamentos):** despesa em vermelho, receita em verde, meta na cor primária e itens do mês seguinte em cor neutra. Os ícones de letra viraram ícones de categoria.
-- Nenhum cálculo mudou. Detalhes e testes (`HomeAdviceTest`, `InicioVisualTest`) em [INICIO.md](INICIO.md).
+- Nenhum cálculo mudou. Detalhes e testes (`HomeAdviceTest`, `InicioVisualTest`) em [INICIO.md](docs/recursos/INICIO.md).
 
 ### Resumo
 
@@ -94,7 +94,7 @@
 - **Fluxo do dinheiro:** "Entrou" e "Saiu ou foi para o cartão". A barra de saída divide Despesas e Guardado em metas, com percentuais que somam 100%.
 - **Despesas por categoria:** até 5 categorias com ícone e "Outras" que abre a lista completa. O cartão virou subtítulo, e compra sem categoria vai para "Sem categoria".
 - **Evolução:** só meses com lançamentos, valor sobre cada barra, toque abre o detalhe do mês, verde escuro e vermelho claro, e "até dia X" no mês em andamento.
-- Nenhum cálculo mudou. Detalhes, decisões em aberto e testes em [RESUMO.md](RESUMO.md).
+- Nenhum cálculo mudou. Detalhes, decisões em aberto e testes em [RESUMO.md](docs/recursos/RESUMO.md).
 
 ### Nova tela de lançamento
 
@@ -102,7 +102,7 @@
 - **Campos num cartão só:** Categoria, Pagar com (contas e cartões) ou Receber em, e Data com o seletor nativo.
 - **Gaveta de categorias:** busca, "Usadas recentemente" e grade de 3 colunas com ícones. "Cartão de Crédito" saiu da lista; lançamentos antigos com ela aparecem como "Outros", sem mudar o dado.
 - **Descrição com sugestões** das mais usadas e botão Salvar fixo no rodapé com snackbar "Despesa salva"/"Receita salva".
-- Nenhum cálculo nem dado salvo mudou. Detalhes e decisões em [LANCAMENTO.md](LANCAMENTO.md).
+- Nenhum cálculo nem dado salvo mudou. Detalhes e decisões em [LANCAMENTO.md](docs/recursos/LANCAMENTO.md).
 
 ### Meu dinheiro
 
@@ -111,7 +111,7 @@
 - **Fatura dentro do cartão:** vencimento ("· daqui a N dias" com 15 dias ou menos), barra de uso do limite com faixas de alerta, "Pagar fatura" em destaque só no que vence primeiro. Tocar abre o detalhe do cartão.
 - **Planejamento:** Metas e Limites mensais num card só.
 - **Contas e Cartões recolhíveis**, com resumo, alertas visíveis e estado salvo.
-- Nenhum cálculo mudou. Detalhes e a investigação das diferenças entre telas em [MEU-DINHEIRO.md](MEU-DINHEIRO.md).
+- Nenhum cálculo mudou. Detalhes e a investigação das diferenças entre telas em [MEU-DINHEIRO.md](docs/recursos/MEU-DINHEIRO.md).
 
 ## 1.9.0 — Despesa compartilhada como imagem, metas como "guardado" em Lançamentos e busca recolhível (02/11/2026)
 
@@ -121,7 +121,7 @@
 
 - **Reservas para meta como "guardado":** na lista, a reserva aparece sem o sinal "−", na cor primária do tema, e sai do total do dia. Se o dia tem reservas, aparece embaixo do total a linha "R$ X em metas". O calendário segue a mesma regra. A retirada da meta aparece em verde, porque o dinheiro volta para a conta. Só apresentação: saldos, previsto, "falta pagar", Receitas/Despesas e Resumo não mudaram.
 - **Busca recolhível:** o campo fixo virou um botão de lupa no cabeçalho. O campo abre com foco e teclado, o "X" limpa e recolhe, e o Voltar só recolhe. Com texto buscado, a lupa fica destacada. Sem resultado, aparece "Nenhum lançamento encontrado".
-- Detalhes e testes (`DayTotalTest`, `LancamentosVisualTest`) em [LANCAMENTOS-METAS-E-BUSCA.md](LANCAMENTOS-METAS-E-BUSCA.md).
+- Detalhes e testes (`DayTotalTest`, `LancamentosVisualTest`) em [LANCAMENTOS-METAS-E-BUSCA.md](docs/recursos/LANCAMENTOS-METAS-E-BUSCA.md).
 
 ### Também nesta versão
 
@@ -157,7 +157,7 @@ Mescla do trabalho feito no repositório de desenvolvimento ([finan_plus_android
 - **Histórico** com busca, situação, período e participante.
 - **Comprovante em PDF** para baixar ou **enviar pelo WhatsApp**.
 - **Backup:** campo novo `shared`, que só aparece quando há despesas. O Acesso pela rede preserva as despesas quando o Finan+ web grava sem o campo.
-- Não mexe no saldo, nos lançamentos nem nos relatórios. Detalhes e testes (`SharedTest`) em [DESPESAS-COMPARTILHADAS.md](DESPESAS-COMPARTILHADAS.md).
+- Não mexe no saldo, nos lançamentos nem nos relatórios. Detalhes e testes (`SharedTest`) em [DESPESAS-COMPARTILHADAS.md](docs/recursos/DESPESAS-COMPARTILHADAS.md).
 
 ### Acumular saldo entre os meses
 
@@ -193,12 +193,12 @@ Mescla do trabalho feito no repositório de desenvolvimento ([finan_plus_android
 - **Guardar numa meta tira o dinheiro da conta:** ao guardar, o Finan+ cria o lançamento **"Meta › nome da meta"** (categoria **Metas**), que sai do saldo da conta escolhida e aparece em Lançamentos e no calendário. Ao retirar, **"Retirada da meta › nome"** devolve o valor. A opção **Tirar da conta** vem ligada; desligada, fica como antes (só o valor da meta muda).
 - **Não é despesa:** como o pagamento de fatura, a reserva fica fora das despesas, dos limites, do % economizado e do assistente. O **Resumo** mostra **Guardado em metas** e, no fluxo do dinheiro, "Para onde foi › Metas".
 - **Excluir** o lançamento desfaz o valor na meta; **excluir a meta** devolve à conta o que saiu dela pelo Finan+.
-- **Backup:** campo novo `goalId` nos lançamentos. Detalhes, regras e testes em [METAS.md](METAS.md).
+- **Backup:** campo novo `goalId` nos lançamentos. Detalhes, regras e testes em [METAS.md](docs/recursos/METAS.md).
 
 ### Backup automático
 
 - **Ajustes › Dados › Backup automático:** uma cópia por dia, criptografada com senha (AES-256-GCM, PBKDF2), numa pasta escolhida (celular, cartão SD, Google Drive, Syncthing, Nextcloud). Guarda as últimas 7 a 60 cópias, mostra a última cópia e avisa se falhar.
-- **Restaurar** abre também essas cópias (pede a senha). Formato e regras em [BACKUP-AUTOMATICO.md](BACKUP-AUTOMATICO.md).
+- **Restaurar** abre também essas cópias (pede a senha). Formato e regras em [BACKUP-AUTOMATICO.md](docs/recursos/BACKUP-AUTOMATICO.md).
 
 ### Boas-vindas
 
@@ -214,11 +214,11 @@ Mescla do trabalho feito no repositório de desenvolvimento ([finan_plus_android
 
 - O Finan+ web embutido (que o navegador usa no acesso pela rede) ainda não conhece o campo `goalId`. Ao gravar pelo navegador, o celular **restaura as reservas para meta** a partir dos próprios dados, em vez de gravá-las como despesas comuns.
 - Pelo navegador **não dá para alterar ou excluir** uma reserva para meta, nem excluir uma meta que tenha dinheiro guardado pelo Finan+: o celular recusa e avisa, sem gravar nada. Essas ações continuam no celular. Código em `core/RemoteSave.kt`, testes em `RemoteSaveTest` e `LanRemoteTest`.
-- **Paridade:** o Finan+ web e o Finan+ para Linux ainda mostram as reservas de um backup do Android como despesas da categoria "Metas" (ver [METAS.md](METAS.md)).
+- **Paridade:** o Finan+ web e o Finan+ para Linux ainda mostram as reservas de um backup do Android como despesas da categoria "Metas" (ver [METAS.md](docs/recursos/METAS.md)).
 
 ## 1.6.0 — Visual renovado, nova aba Meu dinheiro e datas reais de pagamento (17/10/2026)
 
-Mescla do trabalho feito no repositório de desenvolvimento ([finan_plus_android_desenvolvimento](https://github.com/juscelino25bezerra-art/finan_plus_android_desenvolvimento), PRs #1 a #10). `versionCode 15`. Notas de design em [docs/REDESIGN-UXUI.md](docs/REDESIGN-UXUI.md).
+Mescla do trabalho feito no repositório de desenvolvimento ([finan_plus_android_desenvolvimento](https://github.com/juscelino25bezerra-art/finan_plus_android_desenvolvimento), PRs #1 a #10). `versionCode 15`. Notas de design em [docs/REDESIGN-UXUI.md](docs/design/REDESIGN-UXUI.md).
 
 ### Para quem usa
 
@@ -273,7 +273,7 @@ Mescla do trabalho feito no repositório de desenvolvimento ([finan_plus_android
 
 ### Ler fatura ou boleto
 
-Novo: o Finan+ lê o **valor** e o **vencimento** de uma fatura em PDF, de uma **linha digitável de boleto** ou de um **Pix copia e cola**, e preenche o lançamento para você conferir. Tudo no aparelho, sem internet e sem permissão nova. Detalhes em [FATURAS.md](FATURAS.md). O mesmo foi feito no Finan+ web (PWA) e no Linux.
+Novo: o Finan+ lê o **valor** e o **vencimento** de uma fatura em PDF, de uma **linha digitável de boleto** ou de um **Pix copia e cola**, e preenche o lançamento para você conferir. Tudo no aparelho, sem internet e sem permissão nova. Detalhes em [FATURAS.md](docs/recursos/FATURAS.md). O mesmo foi feito no Finan+ web (PWA) e no Linux.
 
 - **Onde:** Novo lançamento (despesa) › **Ler fatura ou boleto**; no cartão › **Ler a fatura deste cartão (PDF)**; e **Compartilhar › Finan+** com um PDF (abre depois do desbloqueio).
 - **Boleto e Pix:** a linha digitável (bancário, 47 números, e arrecadação, 48) e o Pix copia e cola têm os dígitos verificadores e o CRC conferidos; o valor e o vencimento saem do próprio código. O fator de vencimento considera a virada de 22/02/2025.
@@ -344,7 +344,7 @@ Só aparência: os dados, os cálculos e as ações da tela são os mesmos. O me
 
 **Problema (relatado pelo autor, 10/10/2026):** a receita fixa "Adiantamento Quinzenal" (todo dia 15) não aparecia em novembro e dezembro no calendário, enquanto uma despesa parcelada aparecia. Causa: toda recorrência (receita ou despesa) só vira lançamento quando o mês chega; as parcelas são criadas todas de uma vez, por isso pareciam "fixar".
 
-**Agora:** nos meses que ainda não chegaram, as recorrências ativas aparecem como **Previsto** no calendário, na Lista (quando o período chega lá), nas pendências do mês e no saldo previsto ao fim do dia. Tocar num previsto abre a recorrência; mudar ou pausar a recorrência muda os previstos na hora. **Nada é gravado**: o lançamento real continua sendo criado quando o mês chega. Mês atual, Relatórios, PDF e backup não mudam. Detalhes em [RECORRENCIAS.md](RECORRENCIAS.md).
+**Agora:** nos meses que ainda não chegaram, as recorrências ativas aparecem como **Previsto** no calendário, na Lista (quando o período chega lá), nas pendências do mês e no saldo previsto ao fim do dia. Tocar num previsto abre a recorrência; mudar ou pausar a recorrência muda os previstos na hora. **Nada é gravado**: o lançamento real continua sendo criado quando o mês chega. Mês atual, Relatórios, PDF e backup não mudam. Detalhes em [RECORRENCIAS.md](docs/recursos/RECORRENCIAS.md).
 
 | Arquivo | Mudança |
 |---|---|
@@ -359,7 +359,7 @@ Só aparência: os dados, os cálculos e as ações da tela são os mesmos. O me
 
 > Estas mudanças eram para a 1.3.0, mas ficaram de fora dela.
 
-Detalhes e contas em [SIMULADOR.md](SIMULADOR.md).
+Detalhes e contas em [SIMULADOR.md](docs/recursos/SIMULADOR.md).
 
 - **E se…?** (em Relatórios): quatro perguntas — economizar por mês, quanto tempo para comprar algo, mudança na renda e antecipar uma dívida parcelada. Parte da média dos 3 meses completos anteriores (só realizados), que dá para ajustar. **Nada é gravado.** "Transformar em meta" abre o formulário de meta já preenchido.
 - **Relatórios:** mesmo ‹ mês › da aba Lançamentos (período compartilhado), botão **PDF** no título, resumo de Receitas e Despesas com comparação justa (mês atual contra os mesmos dias do mês anterior), cartão "Nada realizado… ainda" com o que falta receber e pagar e o link para o calendário, e texto no lugar do gráfico vazio. Saiu o cartão "Este mês × mês anterior".
@@ -379,7 +379,7 @@ Detalhes e contas em [SIMULADOR.md](SIMULADOR.md).
 
 ## 1.3.0 — Calendário de lançamentos e ícone novo (10/10/2026)
 
-Recurso novo na aba **Lançamentos**: a chave **Lista | Calendário** no alto da tela. O calendário mostra o mês em grade, com o que entra e o que sai em cada dia. Como ler e o que entra na conta: [CALENDARIO.md](CALENDARIO.md).
+Recurso novo na aba **Lançamentos**: a chave **Lista | Calendário** no alto da tela. O calendário mostra o mês em grade, com o que entra e o que sai em cada dia. Como ler e o que entra na conta: [CALENDARIO.md](docs/recursos/CALENDARIO.md).
 
 - **Cada dia** mostra o saldo do dia, abreviado para caber ("+5,2 mil", "−120"), e pontinhos de receita (verde), despesa (vermelho) e cartão (roxo). Contas pendentes com data passada e faturas vencidas ganham o ícone de alerta. Hoje tem contorno; o dia escolhido fica preenchido.
 - **Faturas no vencimento:** a fatura em aberto aparece no dia em que vence, com o valor que falta pagar. Tocar nela abre **Pagar fatura**. Compras no cartão aparecem no dia da compra, mas só contam no saldo pela fatura, para nada ser contado duas vezes.
@@ -403,7 +403,7 @@ Recurso novo na aba **Lançamentos**: a chave **Lista | Calendário** no alto da
 - **Topo:** saiu a engrenagem (a aba Ajustes faz o mesmo). Fica o nome, a data ("Quinta, 8 de outubro") e o selo "Privado".
 - **Saldo:** embaixo de Receitas e Despesas do mês aparece o que ainda falta, "a receber" e "a pagar" (contas pendentes fora do cartão e faturas em aberto que vencem no mês), para o R$ 0,00 não esconder o que vem. A barra de uso das receitas só aparece quando já entrou alguma receita.
 - **Botões Receita, Despesa e Meta:** saíram. O **+** da barra inferior faz o mesmo em qualquer aba, e o calendário tem Receita/Despesa no dia.
-- **Assistente:** cartão compacto, com as 2 frases mais úteis do mês, a dica principal (se houver) e um link só ("Abrir assistente" ou "Ver as N dicas"). O resumo completo, o "Por quê?" e as perguntas ficam na folha do assistente. Regra das frases em [ASSISTENTE.md](ASSISTENTE.md).
+- **Assistente:** cartão compacto, com as 2 frases mais úteis do mês, a dica principal (se houver) e um link só ("Abrir assistente" ou "Ver as N dicas"). O resumo completo, o "Por quê?" e as perguntas ficam na folha do assistente. Regra das frases em [ASSISTENTE.md](docs/recursos/ASSISTENTE.md).
 - **Seções:** um título só em cada uma ("Contas e cartões", sem "Patrimônio"). Com uma conta só e nenhum cartão, ela ocupa a linha inteira.
 - **Limites e Metas:** cada seção só aparece quando existe algo, com "Novo"/"Nova" no título. Antes disso, o cartão **"Comece por aqui"** tem os atalhos "Definir um limite mensal" e "Criar uma meta"; cada linha some quando deixa de fazer sentido.
 
@@ -426,7 +426,7 @@ Recurso novo na aba **Lançamentos**: a chave **Lista | Calendário** no alto da
 | `ui/components/AppIcon.kt`, `res/drawable/ms_search.xml`, `ms_tune.xml` | Ícones `search` e `tune` (Material Symbols, Apache 2.0) |
 | `test/.../core/PeriodTest.kt` (novo), `assist/AssistTest.kt` | 5 testes novos; 83 no núcleo, todos passando |
 
-**Também nesta versão — correção das dicas de ritmo do assistente.** No dia 8, com R$ 500 de receita e uma única despesa de R$ 200, o assistente avisava "Despesas podem passar das receitas" com R$ 775 previstos: a conta multiplicava aquela compra pelos dias do mês (R$ 200 ÷ 8 × 31). Agora a projeção (`Insights.project`) só é feita com **pelo menos 5 despesas variáveis pagas no mês** ("Ritmo do mês") ou **3 na categoria** ("Ritmo do limite"), e uma despesa que sozinha passa de **metade** do gasto variável é **pontual**: conta uma vez, sem ser multiplicada. O "Por quê?" mostra o gasto pontual e o mínimo. Os testes antigos de ritmo usavam uma ou duas despesas (o padrão do problema) e passaram a usar dados suficientes; um teste novo cobre o caso relatado e o gasto pontual (84 no núcleo). Mesma correção no Finan+ web 1.2.1 e no Linux 1.1.8. Regra em [ASSISTENTE.md](ASSISTENTE.md).
+**Também nesta versão — correção das dicas de ritmo do assistente.** No dia 8, com R$ 500 de receita e uma única despesa de R$ 200, o assistente avisava "Despesas podem passar das receitas" com R$ 775 previstos: a conta multiplicava aquela compra pelos dias do mês (R$ 200 ÷ 8 × 31). Agora a projeção (`Insights.project`) só é feita com **pelo menos 5 despesas variáveis pagas no mês** ("Ritmo do mês") ou **3 na categoria** ("Ritmo do limite"), e uma despesa que sozinha passa de **metade** do gasto variável é **pontual**: conta uma vez, sem ser multiplicada. O "Por quê?" mostra o gasto pontual e o mínimo. Os testes antigos de ritmo usavam uma ou duas despesas (o padrão do problema) e passaram a usar dados suficientes; um teste novo cobre o caso relatado e o gasto pontual (84 no núcleo). Mesma correção no Finan+ web 1.2.1 e no Linux 1.1.8. Regra em [ASSISTENTE.md](docs/recursos/ASSISTENTE.md).
 
 **Também nesta versão — Acesso pela rede com o Finan+ web 1.2.0:** a cópia do PWA dentro do app (`app/src/main/assets/lan/pwa`, usada pelo navegador do computador no "Acesso pela rede") foi atualizada com `tools/sync-pwa.sh` a partir do Finan+ web 1.2.1 ([PR #4 do finan_plus](https://github.com/finanplus-web/finan_plus/pull/4)), que traz as mesmas mudanças desta versão: calendário, Início e Lista enxutos e, no celular, deslizar para trocar de aba.
 
@@ -603,7 +603,7 @@ Os textos, os botões com "＋ Conta" etc. e os títulos continuam sem ícone, d
 
 ## 1.1.0 — Assistente no aparelho
 
-Assistente leve e de código aberto: sugestão de categoria, resumo do mês, dicas de economia e perguntas rápidas. Funciona sem internet e sem bibliotecas novas, explica cada resultado e pode ser desligado função por função. Detalhes de cada regra em [ASSISTENTE.md](ASSISTENTE.md).
+Assistente leve e de código aberto: sugestão de categoria, resumo do mês, dicas de economia e perguntas rápidas. Funciona sem internet e sem bibliotecas novas, explica cada resultado e pode ser desligado função por função. Detalhes de cada regra em [ASSISTENTE.md](docs/recursos/ASSISTENTE.md).
 
 O formato do backup JSON **não mudou** (continua compatível com o Finan+ web e com a 1.0.x).
 

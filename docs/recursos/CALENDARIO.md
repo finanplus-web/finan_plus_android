@@ -4,7 +4,7 @@ Disponível desde a versão 1.3.0, na aba **Lançamentos › Calendário**.
 
 O calendário mostra o mês em grade, com o que entra e o que sai em cada dia. Ele serve para ver os dias apertados do mês (por exemplo, o aluguel vencendo antes do salário cair) sem ler a lista inteira.
 
-![Calendário](docs/screenshots/calendario.png)
+![Calendário](../screenshots/calendario.png)
 
 > A imagem é gerada a partir do app real pelo fluxo *Capturas de tela* do GitHub Actions (ou `./gradlew testDebugUnitTest -PfinanScreenshots=true`). Se ela ainda não aparecer, rode esse fluxo uma vez.
 

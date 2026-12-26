@@ -188,6 +188,9 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
     var accountId by rememberSaveable { mutableStateOf(initialAccount) }
     var cardId by rememberSaveable { mutableStateOf(initialCard) }
     var refund by rememberSaveable { mutableStateOf(initialRefund) }
+    // fatura escolhida à mão (FATURA-DA-COMPRA.md): "" = automática; guardada como "2027-01" para sobreviver a girar a tela
+    val initialInvoice = tx?.invoice?.toString() ?: ""
+    var invoicePick by rememberSaveable { mutableStateOf(initialInvoice) }
     var reps by rememberSaveable { mutableStateOf(1) }
     var repsMode by rememberSaveable { mutableStateOf(RepsMode.TOTAL) }
     var recurring by rememberSaveable { mutableStateOf(false) }
@@ -198,7 +201,7 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
     val nav = com.finanplus.ui.LocalNav.current
 
     val dirty = kind != initialKind || amount != initialAmount || category != initialCategory || date != initialDate ||
-        desc != (tx?.desc ?: "") || note != (tx?.note ?: "") || paid != initialPaid || useCard != initialUseCard || accountId != initialAccount || cardId != initialCard || refund != initialRefund ||
+        desc != (tx?.desc ?: "") || note != (tx?.note ?: "") || paid != initialPaid || useCard != initialUseCard || accountId != initialAccount || cardId != initialCard || refund != initialRefund || invoicePick != initialInvoice ||
         (tx == null && (reps != 1 || repsMode != RepsMode.TOTAL || recurring))
     fun leaveThen(after: () -> Unit) {
         if (dirty) dialogs.confirm("Descartar alterações?", "O que você digitou neste formulário será perdido.", ok = "Descartar", cancel = "Continuar editando", danger = true) { close(); after() }
@@ -230,7 +233,8 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
         val cats = s.cats.of(kind)
         val cat = category.ifBlank { cats.firstOrNull { it == TxForm.OTHERS } ?: cats[0] }
         val draft = TxDraft(kind, desc, amount, cat, date, paid, accountId, if (card) cardId else "",
-            if (isRefund) 1 else reps, repsMode, recurring && !isRefund, refund = isRefund, note = note)
+            if (isRefund) 1 else reps, repsMode, recurring && !isRefund, refund = isRefund, note = note,
+            invoice = invoicePick.takeIf { it.isNotEmpty() }?.let(java.time.YearMonth::parse), invoiceSet = card && invoicePick != initialInvoice)
         val before = Repo.state.value
         val err = Repo.commit(Ops.saveTx(before, tx?.id, draft))
         if (err == null) {
@@ -378,7 +382,8 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
                 // ---- mais opções, recolhido com resumo: forma de pagamento, situação, parcelas e repetição
                 val payName = if (card) s.card(cardId)?.name ?: "" else s.account(accountId)?.name ?: ""
                 val status = when { isRefund -> stringResource(R.string.tx_refund_short); card -> stringResource(R.string.tx_more_card); paid -> stringResource(if (isExpense) R.string.tx_paid else R.string.tx_received); else -> stringResource(if (isExpense) R.string.tx_to_pay else R.string.tx_to_receive) }
-                val parts = if (reps > 1 && !isRefund) "${reps}x" else stringResource(R.string.tx_single)
+                val parts = (if (reps > 1 && !isRefund) "${reps}x" else stringResource(R.string.tx_single)) +
+                    (if (card && invoicePick.isNotEmpty()) " · fatura de ${java.time.YearMonth.parse(invoicePick).short()}" else "")
                 val rot by androidx.compose.animation.core.animateFloatAsState(if (moreOpen) 180f else 0f, tween(200), label = "mais opções")
                 Glass(Modifier.fillMaxWidth().padding(top = 14.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) {
                     Row(
@@ -400,6 +405,12 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
                             ) { focus.clearFocus(); keyboard?.hide(); payPicker = true }
                             // estorno no cartão (ESTORNOS.md): valor devolvido na fatura, abate a fatura e o gasto da categoria
                             if (card) SwitchRow(stringResource(R.string.tx_refund), stringResource(R.string.tx_refund_hint), refund) { refund = it }
+                            // em qual fatura a compra entra (FATURA-DA-COMPRA.md)
+                            val invCard = if (card) s.card(cardId) else null
+                            val invDate = date
+                            if (invCard != null && invDate != null) InvoicePicker(invCard, invDate, invoicePick.takeIf { it.isNotEmpty() }?.let(java.time.YearMonth::parse)) { ym ->
+                                invoicePick = ym?.toString() ?: ""
+                            }
                             if (!card) {
                                 FormLabel(stringResource(if (isExpense) R.string.tx_status_expense else R.string.tx_status_income))
                                 SegmentedChoice(

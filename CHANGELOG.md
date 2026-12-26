@@ -1,5 +1,9 @@
 # Changelog
 
+## Não lançado
+
+- **Escolher a fatura da compra no cartão** ([FATURA-DA-COMPRA.md](docs/recursos/FATURA-DA-COMPRA.md)): quando o banco fecha a fatura em outro dia, no meio da manhã ou lança a compra com atraso, agora dá para dizer em qual fatura a compra entra. Ao lançar no cartão, **Mais opções › Fatura** mostra a anterior, a da data e a seguinte. Em Meu dinheiro, no cartão, as setas passam de fatura em fatura e tocar numa compra deixa mover para a anterior ou a seguinte, com as parcelas seguintes junto. A data da compra não muda.
+
 ## 1.22.0 — Conta fora do Saldo atual (23/12/2026)
 
 - **Conta fora do Saldo atual** ([SALDO-ISOLADO.md](docs/recursos/SALDO-ISOLADO.md)): ao editar uma conta em Meu dinheiro, desligue **Contar no Saldo atual** para isolar o saldo dela (reserva, investimento, vale-refeição) do Saldo atual e do Previsto do Início e do widget. A conta continua em Meu dinheiro com a marca "Fora do Saldo atual", e o Início mostra o total isolado numa faixa que leva até ela. É só um isolamento: ligar de novo volta a somar, sem mudar nenhum lançamento.

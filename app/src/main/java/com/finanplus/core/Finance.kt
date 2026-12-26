@@ -54,6 +54,9 @@ object Finance {
         return if (date.dayOfMonth > minOf(card.close, ym.lengthOfMonth())) ym.plusMonths(1) else ym
     }
 
+    /** Fatura em que a compra [t] entra: a escolhida à mão ([Tx.invoice]) ou a da data (FATURA-DA-COMPRA.md). */
+    fun txInvoiceYm(card: Card, t: Tx): YearMonth = t.invoice ?: invoiceYm(card, t.date)
+
     /** Vencimento da fatura do mês [ym]: mesmo mês se vence depois do fechamento, senão no mês seguinte. */
     fun invoiceDue(card: Card, ym: YearMonth): LocalDate = (if (card.due > card.close) ym else ym.plusMonths(1)).dayClamped(card.due)
 
@@ -64,7 +67,7 @@ object Finance {
         val purchases = s.txs.filter { it.cardId == card.id && it.kind == Kind.EXPENSE }
         val paid = s.txs.filter { it.cardPayment == card.id && it.paid }.totalOf()
         val byYm = sortedMapOf<YearMonth, Long>()
-        for (p in purchases) { val k = invoiceYm(card, p.date); byYm[k] = (byYm[k] ?: 0L) + p.value }
+        for (p in purchases) { val k = txInvoiceYm(card, p); byYm[k] = (byYm[k] ?: 0L) + p.value }
         var left = paid
         // estorno maior que as compras da fatura: o crédito que sobra passa para a fatura seguinte, como no banco
         var carry = 0L

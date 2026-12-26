@@ -258,7 +258,7 @@ private fun CalendarCard(nav: Nav, days: Map<LocalDate, CalDay>, today: LocalDat
 }
 
 @Composable
-private fun RoundIconButton(icon: Ico, description: String, onClick: () -> Unit) {
+internal fun RoundIconButton(icon: Ico, description: String, onClick: () -> Unit) {
     val p = Fin.c
     Box(
         Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = description },

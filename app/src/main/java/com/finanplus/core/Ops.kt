@@ -38,7 +38,17 @@ data class TxDraft(
     val refund: Boolean = false,
     /** anotação livre (ANOTACOES.md); null = não mexer na anotação que o lançamento já tem */
     val note: String? = null,
+    /**
+     * Fatura escolhida à mão para a compra no cartão (FATURA-DA-COMPRA.md), valendo só com [invoiceSet].
+     * null com [invoiceSet] = automática pela data. Sem [invoiceSet], um lançamento editado mantém a escolha que tinha.
+     * Numa compra parcelada nova, vale para a primeira parcela e as outras seguem uma por mês.
+     */
+    val invoice: java.time.YearMonth? = null,
+    val invoiceSet: Boolean = false,
 )
+
+/** Meses de [a] até [b] (negativo se [b] vem antes). */
+internal fun monthsBetween(a: java.time.YearMonth, b: java.time.YearMonth): Long = (b.year * 12L + b.monthValue) - (a.year * 12L + a.monthValue)
 
 /** Data efetiva se realizado; data prevista se pendente. */
 private fun transactionDates(old: Tx?, requested: LocalDate, paid: Boolean, card: Boolean, today: LocalDate): Pair<LocalDate, LocalDate?> {
@@ -83,16 +93,35 @@ object Ops {
                 t.copy(desc = desc, value = value, category = category, date = date, accountId = accountId, paid = true, note = d.note?.let(Tx::cleanNote) ?: t.note)
             } else {
                 val (entryDate, scheduledDate) = transactionDates(t, date, paid, card, today)
+                val cardObj = if (card) s.card(cardId) else null
+                // fatura (FATURA-DA-COMPRA.md): a escolhida agora; sem escolha, a que já tinha (no mesmo cartão)
+                val invoice = cardObj?.let { c ->
+                    val auto = Finance.invoiceYm(c, entryDate)
+                    val want = if (d.invoiceSet) d.invoice else if (t.cardId == cardId) t.invoice else null
+                    want?.takeIf { it != auto }
+                }
                 t.copy(kind = d.kind, desc = desc, value = signed, category = category, date = entryDate, paid = paid,
-                    accountId = accountId, cardId = cardId, scheduledDate = scheduledDate, note = d.note?.let(Tx::cleanNote) ?: t.note)
+                    accountId = accountId, cardId = cardId, scheduledDate = scheduledDate, note = d.note?.let(Tx::cleanNote) ?: t.note,
+                    invoice = invoice)
             }
-            return ok(s.copy(txs = s.txs.map { if (it.id == editId) upd else it }))
+            // parcela movida de fatura pela tela do lançamento: as parcelas seguintes da compra vão junto
+            val shift = if (d.invoiceSet && t.isCard && upd.cardId == t.cardId && t.groupId.isNotEmpty()) s.card(t.cardId)?.let { c ->
+                monthsBetween(Finance.invoiceYm(c, t.date), Finance.txInvoiceYm(c, t)).let { old ->
+                    monthsBetween(Finance.invoiceYm(c, upd.date), Finance.txInvoiceYm(c, upd)) - old
+                }
+            } ?: 0L else 0L
+            val later = if (shift != 0L) laterInGroup(s, t).map { it.id }.toHashSet() else emptySet()
+            return ok(s.copy(txs = s.txs.map { when { it.id == editId -> upd; it.id in later -> shiftInvoice(s, it, shift); else -> it } }))
         }
 
         val n = d.reps.coerceIn(1, 60)
         if (n > 1 && d.recurring) return err("Escolha parcelas ou repetição mensal, não os dois.", "Revise o lançamento")
         val (entryDate, scheduledDate) = transactionDates(null, date, paid, card, today)
-        val base = Tx(Ids.new(), d.kind, signed, entryDate, desc, category, paid, accountId, cardId, scheduledDate = scheduledDate, note = Tx.cleanNote(d.note))
+        val cardObj = if (card) s.card(cardId) else null
+        // fatura escolhida (FATURA-DA-COMPRA.md): quantos meses depois (ou antes) da automática
+        val invoiceShift = if (cardObj != null && d.invoiceSet && d.invoice != null) monthsBetween(Finance.invoiceYm(cardObj, entryDate), d.invoice) else 0L
+        fun invoiceFor(day: LocalDate) = if (cardObj == null || invoiceShift == 0L) null else Finance.invoiceYm(cardObj, day).plusMonths(invoiceShift)
+        val base = Tx(Ids.new(), d.kind, signed, entryDate, desc, category, paid, accountId, cardId, scheduledDate = scheduledDate, note = Tx.cleanNote(d.note), invoice = invoiceFor(entryDate))
         val added = if (n > 1) {
             val values = if (d.repsMode == RepsMode.EACH) List(n) { value } else Finance.splitInstallments(value, n)
             if (values.any { it <= 0 }) return err("O valor é pequeno demais para tantas parcelas.", "Valor inválido")
@@ -102,6 +131,7 @@ object Ops {
                 base.copy(
                     id = Ids.new(), value = v,
                     date = if (i == 0) entryDate else date.plusMonthsClamped(i.toLong()),
+                    invoice = invoiceFor(if (i == 0) entryDate else date.plusMonthsClamped(i.toLong())),
                     paid = installmentPaid,
                     scheduledDate = if (i == 0 && installmentPaid) scheduledDate else null,
                     desc = parcelDesc(desc, i + 1, n), groupId = group, parcelN = i + 1, parcelTotal = n,
@@ -132,6 +162,34 @@ object Ops {
         return s.txs.filter { it.groupId == t.groupId && it.id != t.id && !it.date.isBefore(t.date) }
     }
 
+    // ---------------- fatura da compra (FATURA-DA-COMPRA.md) ----------------
+
+    /** Parcelas seguintes da mesma compra no mesmo cartão (pelo número da parcela; sem número, pela data). */
+    private fun laterInGroup(s: AppState, t: Tx): List<Tx> = if (t.groupId.isEmpty()) emptyList() else s.txs.filter {
+        it.id != t.id && it.groupId == t.groupId && it.cardId == t.cardId &&
+            (if (t.parcelN > 0 && it.parcelN > 0) it.parcelN > t.parcelN else it.date.isAfter(t.date))
+    }
+
+    /** A compra vai [months] faturas para frente (ou para trás, se negativo). Volta a automática quando coincide. */
+    private fun shiftInvoice(s: AppState, t: Tx, months: Long): Tx {
+        val c = s.card(t.cardId) ?: return t
+        val target = Finance.txInvoiceYm(c, t).plusMonths(months)
+        return t.copy(invoice = target.takeIf { it != Finance.invoiceYm(c, t.date) })
+    }
+
+    /**
+     * Mover uma compra do cartão para a fatura anterior ([months] = −1) ou para a seguinte (+1). Numa compra parcelada,
+     * as parcelas seguintes vão junto. A data da compra não muda: só a fatura em que ela entra.
+     */
+    fun moveInvoice(s: AppState, id: String, months: Int): Outcome {
+        val t = s.txs.firstOrNull { it.id == id } ?: return err("Lançamento não encontrado.")
+        if (!t.isCard || t.kind != Kind.EXPENSE) return err("Só compras no cartão têm fatura.", "Mover de fatura")
+        if (s.card(t.cardId) == null) return err("O cartão desta compra não existe mais.", "Mover de fatura")
+        if (months == 0 || kotlin.math.abs(months) > 24) return err("Escolha a fatura anterior ou a seguinte.", "Mover de fatura")
+        val ids = (laterInGroup(s, t) + t).map { it.id }.toHashSet()
+        return ok(s.copy(txs = s.txs.map { if (it.id in ids) shiftInvoice(s, it, months.toLong()) else it }))
+    }
+
     // ---------------- antecipar parcelas (ANTECIPAR.md) ----------------
     /**
      * Parcelas da mesma compra no cartão que ainda vão cair em faturas futuras (depois da fatura aberta hoje),
@@ -142,7 +200,7 @@ object Ops {
         if (t.groupId.isEmpty() || !t.isCard || t.value <= 0) return emptyList()
         val card = s.card(t.cardId) ?: return emptyList()
         val open = Finance.invoiceYm(card, today)
-        return s.txs.filter { it.groupId == t.groupId && it.cardId == t.cardId && it.value > 0 && Finance.invoiceYm(card, it.date).isAfter(open) }
+        return s.txs.filter { it.groupId == t.groupId && it.cardId == t.cardId && it.value > 0 && Finance.txInvoiceYm(card, it).isAfter(open) }
             .sortedWith(compareBy<Tx>({ it.date }, { it.parcelN }))
     }
 
@@ -169,7 +227,7 @@ object Ops {
         // "Antecipada · Notebook (10/10)": o sufixo da parcela continua no fim (Debts.baseName e o agrupamento dependem dele)
         val moved = s.txs.map {
             if (it.id !in ids) it
-            else it.copy(date = today, scheduledDate = null, desc = if (it.desc.startsWith(ANTICIPATED)) it.desc else (ANTICIPATED + it.desc).take(TX_DESC_MAX))
+            else it.copy(date = today, scheduledDate = null, invoice = null, desc = if (it.desc.startsWith(ANTICIPATED)) it.desc else (ANTICIPATED + it.desc).take(TX_DESC_MAX))
         }
         val first = chosen.first()
         val name = Debts.baseName(first.desc)

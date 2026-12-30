@@ -20,7 +20,7 @@ Fiz para cuidar do meu próprio dinheiro e deixei aberto porque pode servir para
 
 - Lê boleto, fatura em PDF e Pix copia e cola, e já preenche o valor e o vencimento.
 - Cuida do cartão: parcelas, estorno, antecipação e aviso quando o limite está acabando.
-- Avisa das contas que vão vencer e mostra o saldo num widget.
+- Avisa das contas que vão vencer e mostra saldo, contas, fatura, metas e limites em widgets.
 - Tem um assistente que aponta gasto repetido, conta que subiu e mês apertado. Ele roda no próprio celular.
 - Deixa testar um "e se?" antes de decidir, como guardar mais por mês ou adiantar uma dívida.
 - Abre no navegador do computador pela rede Wi-Fi, com os dados ainda no celular.

@@ -26,7 +26,7 @@ import com.finanplus.core.Money
 import com.finanplus.core.ReminderType
 import com.finanplus.data.DevicePrefs
 import com.finanplus.data.Repo
-import com.finanplus.widget.BalanceWidget
+import com.finanplus.widget.Widgets
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -46,7 +46,7 @@ object Reminders {
         ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
     }
 
-    /** Uma execução por dia, por volta das 9h: gera recorrências, atualiza o widget e avisa vencimentos. */
+    /** Uma execução por dia, por volta das 9h: gera recorrências, atualiza os widgets e avisa vencimentos. */
     fun schedule(ctx: Context) {
         val now = LocalDateTime.now()
         var next = now.toLocalDate().atTime(9, 0)
@@ -120,7 +120,7 @@ class DailyWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         Repo.runRecurring()
         Repo.flush()
         Reminders.notifyDue(applicationContext)
-        BalanceWidget.refresh(applicationContext)
+        Widgets.refresh(applicationContext)
         return Result.success()
     }
 }

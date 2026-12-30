@@ -7,7 +7,7 @@
 - **Capturas de tela** bloqueadas por padrão. O conteúdo também fica oculto na lista de apps recentes.
 - **Backup do Android desativado** (`allowBackup=false`): a chave do Keystore não pode ser restaurada em outro aparelho. A cópia de segurança é o **Backup JSON** feito pelo usuário.
 - **Dados danificados**: se o arquivo não puder ser aberto, uma cópia (ainda cifrada) é guardada e nada é gravado por cima até o usuário decidir. Cada gravação guarda a versão anterior (`.bak`), usada se a atual não abrir. Um erro passageiro do Keystore oferece "Tentar de novo" em vez de tratar os dados como perdidos.
-- **Notificações e widget discretos**: com PIN ou digital, a notificação não mostra títulos nem valores, e o widget oculta os valores por padrão.
+- **Notificações e widget discretos**: com PIN ou digital, a notificação não mostra títulos nem valores, e os widgets ocultam valores e nomes por padrão. Ao tirar o bloqueio, a opção volta a ficar como estava ([WIDGETS.md](recursos/WIDGETS.md)).
 
 - **Rede**: o app só abre uma porta quando você liga o *Acesso pela rede* em Ajustes, e só no IP privado do Wi-Fi. Não há nenhum servidor externo: o app não envia dados para a internet. A única conexão com a internet é a **busca de atualizações no GitHub**, que vem desligada; ligada, ela só lê a última versão publicada, uma vez por dia, sem mandar nenhum dado seu ([ATUALIZACOES.md](recursos/ATUALIZACOES.md)). HTTPS com uma autoridade (CA) do próprio celular, com chave no Keystore e válida só para IPs privados; cada navegador precisa do código e da sua permissão no celular. Desliga sozinho após 10 min sem uso. Ver [AUDITORIA-LAN.md](auditorias/AUDITORIA-LAN.md).
 

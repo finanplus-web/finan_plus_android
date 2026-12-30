@@ -9,7 +9,7 @@ import com.finanplus.core.Backup
 import com.finanplus.core.BackupException
 import com.finanplus.core.Finance
 import com.finanplus.core.Outcome
-import com.finanplus.widget.BalanceWidget
+import com.finanplus.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -35,7 +35,7 @@ sealed class LoadProblem {
 
 /**
  * Fonte única dos dados do app. Toda alteração passa por [update]/[replace]/[commit],
- * é gravada criptografada em segundo plano (sempre a versão mais recente) e atualiza o widget.
+ * é gravada criptografada em segundo plano (sempre a versão mais recente) e atualiza os widgets.
  */
 object Repo {
     private const val BLOCKED_MSG = "As alterações não estão sendo salvas até você decidir o que fazer com o arquivo de dados."
@@ -179,7 +179,7 @@ object Repo {
             }
             if (ok) {
                 _saveError.value = null
-                BalanceWidget.refresh(app)
+                Widgets.refresh(app)
             } else {
                 // antes a falha era engolida em silêncio; agora aparece um aviso fixo e o app tenta de novo
                 _saveError.value = "Não foi possível salvar as últimas alterações. Verifique o espaço livre no aparelho e faça um Backup JSON."
@@ -214,7 +214,7 @@ object Repo {
                 _state.value = AppState()
                 store.write(Backup.toJson(_state.value)); lastWritten = _state.value
             }
-            BalanceWidget.refresh(app)
+            Widgets.refresh(app)
         }
     }
 }

@@ -20,6 +20,8 @@ data class DeviceSettings(
     val biometric: Boolean = false,
     val notifications: Boolean = true,
     val widgetValues: Boolean = true,
+    /** como estava "Mostrar valores no widget" antes do PIN ou da digital, para voltar quando o bloqueio sair (WIDGETS.md) */
+    val widgetValuesUnlocked: Boolean = false,
     val secureScreen: Boolean = true,
     /**
      * Bloqueio automático ao voltar do segundo plano: [AppLock.AUTOLOCK_IMMEDIATE] (padrão), N minutos ou
@@ -55,6 +57,23 @@ data class DeviceSettings(
     val hasPin get() = pinHash.isNotEmpty()
     /** O app pede desbloqueio se houver PIN, digital, ou os dois. */
     val lockEnabled get() = hasPin || biometric
+
+    /**
+     * Liga ou desliga o PIN e a digital. Ligar qualquer um esconde os valores dos widgets, que ficam na tela inicial,
+     * fora do bloqueio. Tirar o último devolve a opção como estava antes: sem isso, o widget seguia em "R$ ••••".
+     */
+    fun withLock(pinHash: String = this.pinHash, biometric: Boolean = this.biometric): DeviceSettings {
+        val n = copy(pinHash = pinHash, biometric = biometric)
+        val added = (n.hasPin && !hasPin) || (n.biometric && !this.biometric)
+        return when {
+            added -> n.copy(widgetValues = false, widgetValuesUnlocked = if (lockEnabled) widgetValuesUnlocked || widgetValues else widgetValues)
+            lockEnabled && !n.lockEnabled -> n.copy(widgetValues = widgetValues || widgetValuesUnlocked, widgetValuesUnlocked = false)
+            else -> n
+        }
+    }
+
+    /** A escolha feita à mão vale mesmo depois de tirar o bloqueio. */
+    fun withWidgetValues(show: Boolean) = copy(widgetValues = show, widgetValuesUnlocked = show && lockEnabled)
 }
 
 class DevicePrefs private constructor(context: Context) {
@@ -68,6 +87,7 @@ class DevicePrefs private constructor(context: Context) {
         biometric = sp.getBoolean("biometric", false),
         notifications = sp.getBoolean("notifications", true),
         widgetValues = sp.getBoolean("widgetValues", true),
+        widgetValuesUnlocked = sp.getBoolean("widgetValuesUnlocked", false),
         secureScreen = sp.getBoolean("secureScreen", true),
         autoLock = sp.getInt("autoLock", AppLock.AUTOLOCK_IMMEDIATE).takeIf { it in AppLock.AUTOLOCK_OPTIONS } ?: AppLock.AUTOLOCK_IMMEDIATE,
         assistCategory = sp.getBoolean("assistCategory", true),
@@ -96,7 +116,7 @@ class DevicePrefs private constructor(context: Context) {
         val n = f(_flow.value)
         sp.edit(commit = true) {
             putString("pin", n.pinHash); putBoolean("biometric", n.biometric); putBoolean("notifications", n.notifications)
-            putBoolean("widgetValues", n.widgetValues); putBoolean("secureScreen", n.secureScreen); putInt("autoLock", n.autoLock)
+            putBoolean("widgetValues", n.widgetValues); putBoolean("widgetValuesUnlocked", n.widgetValuesUnlocked); putBoolean("secureScreen", n.secureScreen); putInt("autoLock", n.autoLock)
             remove("materialIcons") // preferência da fase de teste dos ícones, não é mais usada
             putBoolean("assistCategory", n.assistCategory); putBoolean("assistTips", n.assistTips); putBoolean("assistAsk", n.assistAsk)
             putBoolean("accumulateBalance", n.accumulateBalance)

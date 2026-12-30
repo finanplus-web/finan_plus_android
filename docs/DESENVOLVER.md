@@ -35,7 +35,7 @@ app/src/main/java/com/finanplus/
   data/        SecureStore (criptografia), Repo (fonte única dos dados), DevicePrefs
   security/    PIN (PBKDF2) e AppLock (bloqueio)
   notify/      canal, agendamento diário (WorkManager) e notificações
-  widget/      widget de saldo (Glance)
+  widget/      widgets da tela inicial (Glance)
   lan/         acesso pela rede: servidor HTTPS local, pareamento, certificados (ver ACESSO-PELA-REDE.md);
                o que vem do navegador passa por core/RemoteSave.kt (reservas para meta)
   ui/          Compose: tema, componentes, telas e editores

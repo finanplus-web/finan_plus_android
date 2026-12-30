@@ -207,7 +207,7 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
             if (!dev.lockEnabled && activity.canUseBiometric()) BiometricInvite {
                 activity.promptBiometric(
                     title = "Ativar desbloqueio por digital", withPinFallback = false,
-                    onSuccess = { prefs.update { it.copy(biometric = true, widgetValues = false) }; scope.launch { com.finanplus.widget.BalanceWidget.refresh(ctx) } },
+                    onSuccess = { prefs.update { it.withLock(biometric = true) }; scope.launch { com.finanplus.widget.Widgets.refresh(ctx) } },
                     onFail = { dialogs.notice("Digital", it) },
                 )
             }
@@ -262,8 +262,8 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
                 if (notifOn) NotifySettings(dev.notify) { f -> prefs.update { it.copy(notify = f(it.notify)) } }
                 SettingsBlock(Modifier.padding(top = 12.dp)) {
                     SwitchRow("Mostrar valores no widget", "Desligado, o widget mostra “R$ ••••”", dev.widgetValues) { v ->
-                        prefs.update { it.copy(widgetValues = v) }
-                        scope.launch { com.finanplus.widget.BalanceWidget.refresh(ctx) }
+                        prefs.update { it.withWidgetValues(v) }
+                        scope.launch { com.finanplus.widget.Widgets.refresh(ctx) }
                     }
                 }
             }
@@ -312,7 +312,7 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
                                 if (wait > 0) { dialogs.notice("Aguarde", "Muitas tentativas erradas. Tente de novo em ${waitText(wait)}."); return@input }
                                 AppLock.registerAttempt() // mesmo limite de tentativas da tela de bloqueio
                                 scope.launch {
-                                    if (Pin.verify(pin, dev.pinHash)) { AppLock.resetFails(); prefs.update { it.copy(pinHash = "") } }
+                                    if (Pin.verify(pin, dev.pinHash)) { AppLock.resetFails(); prefs.update { it.withLock(pinHash = "") }; com.finanplus.widget.Widgets.refresh(ctx) }
                                     else dialogs.notice("Não foi possível remover", "PIN incorreto.")
                                 }
                             } else dialogs.input("Definir PIN", "Use de 4 a 8 números.", "Novo PIN", password = true) { p1 ->
@@ -323,8 +323,8 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
                                         val h = Pin.hash(p1)
                                         val hadWidgetValues = prefs.value.widgetValues
                                         // com bloqueio, o widget passa a ocultar os valores (senão o saldo aparece na tela inicial sem PIN)
-                                        prefs.update { it.copy(pinHash = h, widgetValues = false) }
-                                        com.finanplus.widget.BalanceWidget.refresh(ctx)
+                                        prefs.update { it.withLock(pinHash = h) }
+                                        com.finanplus.widget.Widgets.refresh(ctx)
                                         dialogs.notice("PIN ativado", "O PIN será pedido ao abrir o app." + if (hadWidgetValues) " Os valores do widget foram ocultados; dá para mostrar de novo em “Notificações e widget”." else "")
                                     }
                                 }
@@ -344,14 +344,16 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
                                 title = if (v) "Ativar desbloqueio por digital" else "Desativar desbloqueio por digital",
                                 withPinFallback = false,
                                 onSuccess = {
-                                    prefs.update { it.copy(biometric = v, widgetValues = if (v) false else it.widgetValues) }
-                                    scope.launch { com.finanplus.widget.BalanceWidget.refresh(ctx) }
+                                    val hadWidgetValues = prefs.value.widgetValues
+                                    prefs.update { it.withLock(biometric = v) }
+                                    if (v && hadWidgetValues) dialogs.notice("Digital ativada", "Os valores do widget foram ocultados; dá para mostrar de novo em “Notificações e widget”.")
+                                    scope.launch { com.finanplus.widget.Widgets.refresh(ctx) }
                                 },
                                 onFail = { dialogs.notice("Digital", it) },
                             )
                         }
                     } else if (dev.biometric) {
-                        SwitchRow("Desbloquear com digital", "Nenhuma biometria forte (digital ou rosto 3D) disponível no aparelho agora", true) { prefs.update { it.copy(biometric = false) } }
+                        SwitchRow("Desbloquear com digital", "Nenhuma biometria forte (digital ou rosto 3D) disponível no aparelho agora", true) { prefs.update { it.withLock(biometric = false) }; scope.launch { com.finanplus.widget.Widgets.refresh(ctx) } }
                     } else {
                         Text("Para usar a digital, cadastre uma em Configurações do Android › Segurança.", style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(vertical = 6.dp))
                     }

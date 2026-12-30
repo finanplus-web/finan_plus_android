@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Finan+</string>
-    <string name="widget_name">Saldo Finan+</string>
+    <string name="widget_name">Saldo</string>
     <!-- Atalhos ao segurar o ícone do app (ATALHOS.md): o curto aparece no menu; o longo, quando cabe -->
     <string name="shortcut_expense_short">Despesa</string>
     <string name="shortcut_expense_long">Nova despesa</string>
@@ -11,7 +11,26 @@
     <string name="shortcut_transfer_long">Transferência entre contas</string>
     <string name="shortcut_bill_short">Ler boleto</string>
     <string name="shortcut_bill_long">Ler boleto ou fatura</string>
-    <string name="widget_description">Saldo atual, previsto no fim do mês e próximo vencimento</string>
+    <string name="widget_description">Saldo atual e previsto no fim do mês</string>
+    <string name="widget_bill_short">Boleto</string>
+    <string name="widget_balance_line">Saldo em linha</string>
+    <string name="widget_balance_line_desc">Saldo atual e previsto em uma faixa</string>
+    <string name="widget_balance_month">Saldo e mês</string>
+    <string name="widget_balance_month_desc">Saldo, previsto e o que entrou e saiu no mês</string>
+    <string name="widget_panel">Painel</string>
+    <string name="widget_panel_desc">Saldo, mês, próximas contas e botão de nova despesa</string>
+    <string name="widget_bills">Próximas contas</string>
+    <string name="widget_bills_desc">Quanto falta pagar no mês e o que vence primeiro</string>
+    <string name="widget_next">Próxima conta</string>
+    <string name="widget_next_desc">A conta que vence primeiro</string>
+    <string name="widget_invoice">Fatura</string>
+    <string name="widget_invoice_desc">A fatura que vence primeiro e o uso do limite</string>
+    <string name="widget_goal">Meta</string>
+    <string name="widget_goal_desc">Quanto você já guardou na sua meta</string>
+    <string name="widget_limits">Limites</string>
+    <string name="widget_limits_desc">Quanto ainda dá para gastar em cada categoria</string>
+    <string name="widget_add">Lançar</string>
+    <string name="widget_add_desc">Atalhos para despesa, receita, transferência e boleto</string>
 
     <!-- Lançamentos: reservas para meta no total do dia (o valor já vem formatado, ex.: "R$ 100,00") -->
     <string name="day_goals_saved">%1$s em metas</string>

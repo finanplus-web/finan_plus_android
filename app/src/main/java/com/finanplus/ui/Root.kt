@@ -96,6 +96,7 @@ import com.finanplus.notify.Reminders
 import com.finanplus.security.AppLock
 import com.finanplus.ui.theme.Ground
 import com.finanplus.ui.components.DialogHost
+import androidx.lifecycle.lifecycleScope
 import com.finanplus.ui.components.Dialogs
 import com.finanplus.ui.components.LocalDialogs
 import com.finanplus.ui.components.LocalPrivacy
@@ -275,6 +276,12 @@ fun FinanRoot(activity: MainActivity) {
             val p = shortcut
             if (p != null && !showLock && !showWelcome) { nav.open(p); com.finanplus.ui.screens.AppShortcuts.pending.value = null }
         }
+        // toque em um widget (WIDGETS.md): mesmo caminho, só depois do desbloqueio
+        val fromWidget by com.finanplus.widget.WidgetLink.pending.collectAsStateWithLifecycle()
+        LaunchedEffect(fromWidget, showLock, showWelcome) {
+            val l = fromWidget
+            if (l != null && !showLock && !showWelcome) { openWidgetLink(l, nav, dialogs, activity); com.finanplus.widget.WidgetLink.pending.value = null }
+        }
         CompositionLocalProvider(LocalDialogs provides dialogs, LocalPrivacy provides s.privacy) {
             com.finanplus.ui.components.OnGround {
                 // Bloqueado: o conteúdo do app nem é composto (nada acessível por trás).
@@ -288,6 +295,31 @@ fun FinanRoot(activity: MainActivity) {
             if (!showLock) DialogHost(dialogs)
             // acesso pela rede: "Permitir <navegador>?" aparece em qualquer tela, só com o app desbloqueado
             if (!showLock) com.finanplus.lan.LanPairPrompt(dialogs)
+        }
+    }
+}
+
+/** Abre a tela do widget tocado. O que já foi apagado (cartão, meta) cai na lista do assunto. */
+private fun openWidgetLink(l: com.finanplus.widget.WidgetLink, nav: Nav, dialogs: Dialogs, activity: MainActivity) {
+    val s = Repo.state.value
+    when (l.target) {
+        com.finanplus.widget.WidgetLink.Target.HOME -> { nav.sheet = null; nav.tab = Tab.HOME }
+        com.finanplus.widget.WidgetLink.Target.BILLS -> { nav.sheet = null; nav.filters.thisMonth(); nav.tab = Tab.MOVES }
+        com.finanplus.widget.WidgetLink.Target.INVOICE -> { nav.moneyPage = null; nav.tab = Tab.ACCOUNTS; nav.sheet = if (s.card(l.id) != null) Sheet.CardDetail(l.id) else null }
+        com.finanplus.widget.WidgetLink.Target.GOAL -> { nav.sheet = null; if (s.goals.any { it.id == l.id }) nav.openGoal(l.id) else { nav.moneyPage = com.finanplus.ui.screens.PAGE_GOALS; nav.tab = Tab.ACCOUNTS } }
+        com.finanplus.widget.WidgetLink.Target.LIMITS -> { nav.sheet = null; nav.moneyPage = com.finanplus.ui.screens.PAGE_LIMITS; nav.tab = Tab.ACCOUNTS }
+        com.finanplus.widget.WidgetLink.Target.SHOW -> {
+            val prefs = DevicePrefs.get(activity)
+            // outro aplicativo também pode abrir esta tela: a mudança só acontece com a confirmação da pessoa
+            if (s.privacy || !prefs.value.widgetValues) dialogs.confirm(
+                "Mostrar valores no widget?",
+                "Seu saldo e suas contas vão aparecer na tela inicial, sem pedir desbloqueio." + if (s.privacy) " Os valores também voltam a aparecer no app." else "",
+                ok = "Mostrar",
+            ) {
+                prefs.update { it.withWidgetValues(true) }
+                if (s.privacy) Repo.update { it.copy(privacy = false) }
+                activity.lifecycleScope.launch { com.finanplus.widget.Widgets.refresh(activity) }
+            }
         }
     }
 }

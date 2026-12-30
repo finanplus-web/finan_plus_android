@@ -1,5 +1,11 @@
 # Changelog
 
+## Não lançado
+
+- **Dez widgets no visual novo** ([WIDGETS.md](docs/recursos/WIDGETS.md)): Saldo, Saldo em linha, Saldo e mês, Painel, Próximas contas, Próxima conta, Fatura, Meta, Limites e Lançar. Eles usam o tema escolhido no app e mostram mais conteúdo quando você aumenta o tamanho.
+- **Widget com "R$ ••••" mesmo sem senha:** ao tirar o PIN ou a digital, o widget volta a mostrar os valores, se já mostrava antes. Com os valores ocultos, tocar no widget pergunta se você quer mostrar.
+- **Widget com dados antigos:** duas mudanças seguidas no app podiam deixar o widget com o valor da primeira.
+
 ## 1.24.0 — Hoje em um relance (30/12/2026)
 
 - **Visual novo em todas as telas** ([HOJE-EM-UM-RELANCE.md](docs/design/HOJE-EM-UM-RELANCE.md)): blocos por assunto, números grandes e uma cor para cada coisa (azul nas contas, lilás no cartão, âmbar nas metas). Os 11 temas e o efeito vidro continuam.

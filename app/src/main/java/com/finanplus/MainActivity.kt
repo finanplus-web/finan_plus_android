@@ -38,19 +38,25 @@ class MainActivity : FragmentActivity() {
         }
         setContent { FinanRoot(activity = this) }
         // girar a tela recria a Activity com o mesmo Intent: só trata o compartilhamento na primeira vez
-        if (savedInstanceState == null) { handleShare(intent); handleShortcut(intent) }
+        if (savedInstanceState == null) { handleShare(intent); handleShortcut(intent); handleWidget(intent) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleShare(intent)
         handleShortcut(intent)
+        handleWidget(intent)
     }
 
     /** Atalho do ícone (ATALHOS.md): guarda a tela pedida; o Root abre depois do desbloqueio. */
     private fun handleShortcut(i: Intent?) {
         val sheet = com.finanplus.ui.screens.AppShortcuts.sheetFor(i?.action) ?: return
         com.finanplus.ui.screens.AppShortcuts.pending.value = sheet
+    }
+
+    /** Toque em um widget (WIDGETS.md): guarda o destino; o Root abre depois do desbloqueio. */
+    private fun handleWidget(i: Intent?) {
+        com.finanplus.widget.WidgetLink.pending.value = com.finanplus.widget.WidgetLink.parse(i?.action, i?.data?.pathSegments) ?: return
     }
 
     /**

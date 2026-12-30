@@ -2,4 +2,6 @@
 <resources>
     <color name="bg">#EEF4FF</color>
     <color name="ic_launcher_background">#EEF4FF</color>
+    <!-- bloco claro dos widgets no tema automático: branco translúcido, o mesmo de Palette.inset -->
+    <color name="widget_inset">#9EFFFFFF</color>
 </resources>

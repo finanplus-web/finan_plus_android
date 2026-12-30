@@ -75,6 +75,7 @@
                 android:resource="@xml/shared_files" />
         </provider>
 
+        <!-- Widgets da tela inicial (WIDGETS.md). Não renomeie os receivers: a tela inicial guarda o nome deles. -->
         <receiver
             android:name=".widget.BalanceWidgetReceiver"
             android:exported="true"
@@ -85,6 +86,105 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/balance_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.BalanceLineReceiver"
+            android:exported="true"
+            android:label="@string/widget_balance_line">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/balance_line_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.BalanceMonthReceiver"
+            android:exported="true"
+            android:label="@string/widget_balance_month">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/balance_month_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.PanelReceiver"
+            android:exported="true"
+            android:label="@string/widget_panel">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/panel_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.BillsReceiver"
+            android:exported="true"
+            android:label="@string/widget_bills">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/bills_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.NextReceiver"
+            android:exported="true"
+            android:label="@string/widget_next">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/next_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.InvoiceReceiver"
+            android:exported="true"
+            android:label="@string/widget_invoice">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/invoice_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.GoalReceiver"
+            android:exported="true"
+            android:label="@string/widget_goal">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/goal_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.LimitsReceiver"
+            android:exported="true"
+            android:label="@string/widget_limits">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/limits_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.AddReceiver"
+            android:exported="true"
+            android:label="@string/widget_add">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/add_widget_info" />
         </receiver>
     </application>
 </manifest>

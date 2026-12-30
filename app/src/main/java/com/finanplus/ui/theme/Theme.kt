@@ -91,7 +91,7 @@ data class Palette(
     fun back(g: Ground): Backdrop = when (g) {
         Ground.BASE -> backBase
         Ground.BLUE -> backBlue
-        Ground.GREEN -> if (dark) drop(0xFF0F4A36, 0xFF14305A, 0xFF113628) else drop(0xFFB4E6CB, 0xFFC4DDFF, 0xFFD0EEDF)
+        Ground.GREEN -> if (dark) drop(0xFF0D4532, 0xFF14305A, 0xFF113628) else drop(0xFFB4E6CB, 0xFFC4DDFF, 0xFFD0EEDF)
         Ground.RED -> if (dark) drop(0xFF5A1F38, 0xFF3A1A3A, 0xFF401B28) else drop(0xFFFFC4D0, 0xFFF3D0EE, 0xFFFCD5DB)
         Ground.CARD -> if (dark) drop(0xFF3B2A73, 0xFF1E3473, 0xFF2A1D4D) else drop(0xFFD2BEFB, 0xFFBFD0FF, 0xFFDDD0FB)
         Ground.GOAL -> if (dark) drop(0xFF4F330E, 0xFF4A2420, 0xFF3F2A12) else drop(0xFFFCD795, 0xFFFFCFC0, 0xFFFBE3BC)

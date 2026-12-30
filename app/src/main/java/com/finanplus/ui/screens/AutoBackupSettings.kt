@@ -26,9 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.finanplus.core.BackupCrypto
@@ -108,15 +105,25 @@ fun AutoBackupSettings() {
         }
     }
 
-    Spacer(Modifier.height(16.dp))
-    Text("Backup automático", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+    com.finanplus.ui.components.GroupTitle("Backup automático")
+    com.finanplus.ui.components.Glass(padding = 16.dp) { AutoBackupBody(st, pw, { pw = it }, again, { again = it }, changingPw, { changingPw = it }, ::runNow) { pick = it; AppLock.allowExternalOnce(); folder.launch(null) } }
+}
+
+@Composable
+private fun AutoBackupBody(
+    st: com.finanplus.data.AutoBackupState, pw: String, onPw: (String) -> Unit, again: String, onAgain: (String) -> Unit,
+    changingPw: Boolean, onChanging: (Boolean) -> Unit, runNow: (Boolean) -> Unit, choose: (Pick) -> Unit,
+) {
+    val p = Fin.c
+    val ctx = LocalContext.current
+    val dialogs = LocalDialogs.current
 
     if (!st.enabled) {
         Text("Uma cópia criptografada por dia numa pasta sua (do celular, cartão SD, Google Drive, Syncthing ou Nextcloud). Só o Finan+ com a senha consegue abrir.",
             style = MaterialTheme.typography.bodySmall, color = p.muted)
-        val ok = PasswordPair(pw, { pw = it }, again, { again = it })
+        val ok = PasswordPair(pw, onPw, again, onAgain)
         PrimaryButton(if (ok != null) "Escolher pasta e ligar" else "Defina a senha para continuar", Modifier.padding(top = 8.dp)) {
-            if (ok != null) { pick = Pick.ENABLE; AppLock.allowExternalOnce(); folder.launch(null) }
+            if (ok != null) choose(Pick.ENABLE)
         }
         return
     }
@@ -139,12 +146,12 @@ fun AutoBackupSettings() {
         style = MaterialTheme.typography.labelSmall, color = p.muted)
     Spacer(Modifier.height(8.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Pill(if (st.running) "Gravando…" else "Fazer agora", Modifier.weight(1f)) { if (!st.running) runNow(first = false) }
-        Pill("Trocar pasta", Modifier.weight(1f)) { pick = Pick.FOLDER; AppLock.allowExternalOnce(); folder.launch(null) }
+        Pill(if (st.running) "Gravando…" else "Fazer agora", Modifier.weight(1f)) { if (!st.running) runNow(false) }
+        Pill("Trocar pasta", Modifier.weight(1f)) { choose(Pick.FOLDER) }
     }
     Spacer(Modifier.height(8.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Pill(if (changingPw) "Cancelar" else "Trocar senha", Modifier.weight(1f)) { changingPw = !changingPw; pw = ""; again = "" }
+        Pill(if (changingPw) "Cancelar" else "Trocar senha", Modifier.weight(1f)) { onChanging(!changingPw); onPw(""); onAgain("") }
         Pill("Desligar", Modifier.weight(1f), danger = true) {
             dialogs.confirm("Desligar o backup automático", "As cópias já gravadas continuam na pasta. O Finan+ esquece a pasta e a senha.", ok = "Desligar", danger = true) {
                 AutoBackup.disable(ctx)
@@ -154,9 +161,9 @@ fun AutoBackupSettings() {
     if (changingPw) {
         Text("A nova senha vale para as próximas cópias. As antigas continuam abrindo com a senha antiga.",
             style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 8.dp))
-        val ok = PasswordPair(pw, { pw = it }, again, { again = it })
+        val ok = PasswordPair(pw, onPw, again, onAgain)
         PrimaryButton("Salvar nova senha", Modifier.padding(top = 8.dp)) {
-            if (ok != null) { AutoBackup.setPassword(ctx, ok); changingPw = false; pw = ""; again = ""; runNow(first = false) }
+            if (ok != null) { AutoBackup.setPassword(ctx, ok); onChanging(false); onPw(""); onAgain(""); runNow(false) }
         }
     }
 }

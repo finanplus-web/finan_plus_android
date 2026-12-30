@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.finanplus.security.AppLock
 import com.finanplus.ui.components.Dialogs
-import com.finanplus.ui.components.Eyebrow
 import com.finanplus.ui.components.LocalDialogs
 import com.finanplus.ui.components.Pill
 import com.finanplus.ui.theme.Fin
@@ -105,21 +104,22 @@ fun LanSettings(lan: LanUi) {
         lan.running -> {
             // Um endereço só: o de instalação. Na primeira vez ele ensina a instalar o certificado;
             // depois, abre o Finan+ direto no endereço seguro (https).
-            Text("No computador ou tablet, na mesma rede Wi-Fi, abra no navegador:", color = p.muted)
-            Text(lan.setupUrl, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 6.dp))
-            com.finanplus.ui.components.Glass(padding = 18.dp, brush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(p.washGreen, p.washBlue))) {
-                Eyebrow("Código de pareamento")
-                Text(lan.code.chunked(3).joinToString(" "), style = com.finanplus.ui.theme.BigMoney.copy(fontSize = 40.sp, letterSpacing = 2.sp))
-                Text("Depois do código, o celular pergunta se você permite o aparelho.", style = MaterialTheme.typography.bodySmall, color = p.muted)
+            Column(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Código de pareamento", style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium, color = p.muted)
+                Text(lan.code.chunked(3).joinToString(" "), style = com.finanplus.ui.theme.GiantMoney.copy(letterSpacing = 3.sp), maxLines = 1)
+                Text("Depois do código, o celular pergunta se você permite o aparelho.", style = MaterialTheme.typography.bodyMedium, color = p.muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            }
+            com.finanplus.ui.components.Glass(padding = 16.dp) {
+                Text("No computador ou tablet, na mesma rede Wi-Fi, abra no navegador:", style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
+                Text(lan.setupUrl, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), color = Fin.c.accent, modifier = Modifier.padding(top = 4.dp))
             }
             Text(
                 "Na primeira vez, a página mostra como instalar o certificado deste celular. Nas próximas, ela abre o Finan+ direto, com conexão segura.",
                 style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 8.dp),
             )
             if (lan.devices.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
-                Eyebrow("Aparelhos conectados")
-                lan.devices.forEach { d ->
+                com.finanplus.ui.components.GroupTitle("Aparelhos conectados")
+                com.finanplus.ui.components.Glass(padding = 14.dp) { lan.devices.forEach { d ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f)) {
                             Text(d.label, fontWeight = FontWeight.SemiBold)
@@ -127,18 +127,18 @@ fun LanSettings(lan: LanUi) {
                         }
                         Pill("Desconectar", danger = true) { Lan.revoke(d.id) }
                     }
-                }
+                } }
             }
             Spacer(Modifier.height(10.dp))
             Pill("Parar servidor", Modifier.fillMaxWidth(), danger = true) { Lan.stop(ctx) }
         }
-        else -> {
+        else -> com.finanplus.ui.components.Glass(padding = 18.dp, wash = p.inset) {
             lan.message?.let { Text(it, color = p.red, modifier = Modifier.padding(bottom = 8.dp)) }
             Text(
                 "Liga um servidor seguro (HTTPS) neste celular, só na sua rede Wi-Fi. Os dados continuam aqui; o outro aparelho vê e lança enquanto o servidor estiver ligado. Desliga sozinho após ${Lan.config.idleMillis / 60_000} min sem uso.",
-                color = p.muted, modifier = Modifier.padding(bottom = 10.dp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), modifier = Modifier.padding(bottom = 14.dp),
             )
-            com.finanplus.ui.components.BlockButton("Iniciar servidor", Modifier.fillMaxWidth(), icon = com.finanplus.ui.components.Ico.WIFI) {
+            com.finanplus.ui.components.PrimaryButton("Iniciar servidor") {
                 dialogs.confirm(
                     "Ligar acesso pela rede?",
                     "Use em redes de confiança (sua casa). A conexão é criptografada (HTTPS) e cada aparelho precisa do código e da sua permissão aqui no celular.",
@@ -149,35 +149,36 @@ fun LanSettings(lan: LanUi) {
     }
 
     // ---------- certificado (autoridade) deste celular ----------
-    Spacer(Modifier.height(16.dp))
-    Eyebrow("Certificado deste celular")
-    Text(
-        "Instale uma vez no navegador do computador para abrir sem aviso de segurança. Ele só vale para endereços da rede local: não serve para nenhum site da internet.",
-        style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(vertical = 4.dp),
-    )
-    if (caFp.isNotEmpty()) {
-        Text("Impressão digital (SHA-256) — confira no navegador:", style = MaterialTheme.typography.bodySmall, color = p.muted)
+    com.finanplus.ui.components.GroupTitle("Certificado deste celular")
+    com.finanplus.ui.components.Glass(padding = 16.dp) {
         Text(
-            fingerprintLines(caFp), fontFamily = FontFamily.Monospace, fontSize = 12.sp,
-            modifier = Modifier.padding(top = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.washGray).padding(10.dp),
+            "Instale uma vez no navegador do computador para abrir sem aviso de segurança. Ele só vale para endereços da rede local: não serve para nenhum site da internet.",
+            style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(vertical = 4.dp),
         )
-    } else {
-        Text("Ainda não criado: será criado ao iniciar o servidor ou ao salvar o arquivo.", style = MaterialTheme.typography.bodySmall, color = p.muted)
-    }
-    Spacer(Modifier.height(8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Pill("Salvar certificado", Modifier.weight(1f)) { AppLock.allowExternalOnce(); saveCa.launch("finanplus-ca.crt") }
-        Pill("Gerar novo", Modifier.weight(1f), danger = true) {
-            dialogs.confirm(
-                "Gerar novo certificado?",
-                "O certificado atual deixa de valer: os computadores onde ele foi instalado voltam a mostrar aviso até você instalar o novo (e remover o antigo da lista de autoridades). Use se achar que alguém copiou o certificado ou se trocou de computador.",
-                ok = "Gerar novo", danger = true,
-            ) {
-                Lan.stop(ctx)
-                scope.launch {
-                    withContext(Dispatchers.IO) { LanCa.reset(ctx) }
-                    Lan.set { it.copy(caSha256 = "") }
-                    caVersion++
+        if (caFp.isNotEmpty()) {
+            Text("Impressão digital (SHA-256) — confira no navegador:", style = MaterialTheme.typography.bodySmall, color = p.muted)
+            Text(
+                fingerprintLines(caFp), fontFamily = FontFamily.Monospace, fontSize = 12.sp,
+                modifier = Modifier.padding(top = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.washGray).padding(10.dp),
+            )
+        } else {
+            Text("Ainda não criado: será criado ao iniciar o servidor ou ao salvar o arquivo.", style = MaterialTheme.typography.bodySmall, color = p.muted)
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Pill("Salvar certificado", Modifier.weight(1f)) { AppLock.allowExternalOnce(); saveCa.launch("finanplus-ca.crt") }
+            Pill("Gerar novo", Modifier.weight(1f), danger = true) {
+                dialogs.confirm(
+                    "Gerar novo certificado?",
+                    "O certificado atual deixa de valer: os computadores onde ele foi instalado voltam a mostrar aviso até você instalar o novo (e remover o antigo da lista de autoridades). Use se achar que alguém copiou o certificado ou se trocou de computador.",
+                    ok = "Gerar novo", danger = true,
+                ) {
+                    Lan.stop(ctx)
+                    scope.launch {
+                        withContext(Dispatchers.IO) { LanCa.reset(ctx) }
+                        Lan.set { it.copy(caSha256 = "") }
+                        caVersion++
+                    }
                 }
             }
         }

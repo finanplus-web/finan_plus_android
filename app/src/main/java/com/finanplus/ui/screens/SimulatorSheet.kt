@@ -52,7 +52,6 @@ import com.finanplus.core.Simulator
 import com.finanplus.ui.LocalNav
 import com.finanplus.ui.Sheet
 import com.finanplus.ui.components.AppIcon
-import com.finanplus.ui.components.Eyebrow
 import com.finanplus.ui.components.Field
 import com.finanplus.ui.components.Ico
 import com.finanplus.ui.components.LocalPrivacy
@@ -61,6 +60,11 @@ import com.finanplus.ui.components.MoneyText
 import com.finanplus.ui.components.PrimaryButton
 import com.finanplus.ui.components.sensitive
 import com.finanplus.ui.theme.Fin
+import com.finanplus.ui.theme.Ground
+import com.finanplus.ui.components.Giant
+import com.finanplus.ui.components.GiantWord
+import com.finanplus.ui.components.InsetStat
+import com.finanplus.ui.components.TilePair
 
 /*
  * Simulador "E se…?" (Relatórios › E se…?). Só faz contas: nada aqui muda o seu dinheiro.
@@ -74,6 +78,17 @@ private enum class Scen(val key: String, val title: String, val sub: String, val
     INCOME("income", "E se minha renda mudar…", "Ex.: diminuir 15% a partir do mês que vem", Ico.WORK),
     DEBT("debt", "E se eu antecipar uma dívida…", "Parcelas que faltam, valor para quitar e quanto sobra", Ico.BANK),
 }
+
+/** A cor do fundo do simulador acompanha a pergunta aberta (a página fica dentro de Meu dinheiro). */
+internal object SimulatorShown { val ground = mutableStateOf(Ground.CARD) }
+
+private fun scenarioGround(key: String?): Ground = when (key) {
+    Scen.SAVE.key, Scen.DEBT.key -> Ground.GREEN
+    Scen.INCOME.key -> Ground.RED
+    else -> Ground.CARD
+}
+
+internal fun simulatorGround(sheet: Sheet.Simulator): Ground = scenarioGround(sheet.scenario)
 
 @Composable
 fun SimulatorSheet(s: AppState, sheet: Sheet.Simulator, close: () -> Unit, onExit: (() -> Unit)? = null) {
@@ -93,6 +108,7 @@ fun SimulatorSheet(s: AppState, sheet: Sheet.Simulator, close: () -> Unit, onExi
     // simulação salva aberta para rever (vazio = nova)
     var simId by rememberSaveable { mutableStateOf("") }
     val sim = s.sims.firstOrNull { it.id == simId }
+    androidx.compose.runtime.SideEffect { SimulatorShown.ground.value = if (saved) Ground.GREEN else scenarioGround(scen) }
     // aberto direto em uma pergunta (por Metas), voltar sai; aberto pela lista, volta para ela
     val direct = onExit != null && sheet.scenario != null
     val back: (() -> Unit)? = when {
@@ -103,11 +119,10 @@ fun SimulatorSheet(s: AppState, sheet: Sheet.Simulator, close: () -> Unit, onExi
     androidx.activity.compose.BackHandler(enabled = back != null && (saved || current != null || onExit != null)) { back?.invoke() }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { if (back != null) com.finanplus.ui.components.BackLink(if (saved || !direct && current != null) "E se…?" else if (direct) "Metas" else "Meu dinheiro", onClick = back) }
-        if (s.sims.isNotEmpty() && !saved) com.finanplus.ui.components.Pill("Salvas · ${s.sims.size}") { saved = true }
     }
     Text(
         if (saved) "Simulações salvas" else current?.title?.removeSuffix("…")?.let { if (current == Scen.BUY) "Quanto tempo para comprar?" else "$it…?" } ?: "E se…?",
-        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 25.sp), modifier = Modifier.padding(start = 4.dp, bottom = 2.dp).semantics { heading() },
+        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 27.sp, lineHeight = 33.sp), modifier = Modifier.padding(start = 4.dp, bottom = 2.dp).semantics { heading() },
     )
     if (saved) {
         SavedList(s, base, m, onOpen = { x -> simId = x.id; scen = if (x.buy) "buy" else "save"; saved = false }) { x ->
@@ -124,11 +139,19 @@ fun SimulatorSheet(s: AppState, sheet: Sheet.Simulator, close: () -> Unit, onExi
             BaseCard(base, auto, m, hide)
             BaseAdjust(auto, incTxt, { incTxt = it }, expTxt, { expTxt = it })
             Text("Escolha uma pergunta", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp).semantics { heading() })
-            com.finanplus.ui.components.Panel {
-                Scen.entries.forEachIndexed { i, sc ->
+            Scen.entries.chunked(2).forEach { pair ->
+                val tile: @Composable (Scen, Modifier) -> Unit = { sc, md ->
                     val tone = when (sc) { Scen.SAVE -> com.finanplus.ui.components.Tone.POSITIVE; Scen.BUY -> com.finanplus.ui.components.Tone.PRIMARY; Scen.INCOME -> com.finanplus.ui.components.Tone.GOAL; Scen.DEBT -> com.finanplus.ui.components.Tone.NEGATIVE }
-                    com.finanplus.ui.components.PanelRow(sc.title, subtitle = sc.sub, icon = sc.icon, tone = tone, first = i == 0, chevron = true, onClick = { scen = sc.key })
+                    com.finanplus.ui.components.Glass(md, padding = 14.dp, onClick = { scen = sc.key }, wash = tone.wash()) {
+                        com.finanplus.ui.components.IconTile(sc.icon, tone.color(), Fin.c.inset, size = 44.dp)
+                        Text(sc.title, Modifier.padding(top = 14.dp), style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp))
+                        Text(sc.sub, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
+                    }
                 }
+                Box(Modifier.padding(bottom = 10.dp)) { TilePair({ md -> tile(pair[0], md) }, { md -> tile(pair[1], md) }) }
+            }
+            if (s.sims.isNotEmpty()) com.finanplus.ui.components.Panel {
+                com.finanplus.ui.components.PanelRow("Simulações salvas", subtitle = plural(s.sims.size, "simulação", "simulações"), icon = Ico.ARCHIVE, tone = com.finanplus.ui.components.Tone.NEUTRAL, first = true, chevron = true, onClick = { saved = true })
             }
         }
         Scen.SAVE -> androidx.compose.runtime.key(simId) { SaveScenario(s, base, sim, m, today, close, onSaved) }
@@ -143,7 +166,7 @@ private fun SafeBadge() {
     val p = Fin.c
     Row(
         // selo em tom neutro (não é um "sucesso", só informa)
-        Modifier.padding(top = 8.dp).clip(RoundedCornerShape(99.dp)).background(p.surface).padding(horizontal = 12.dp, vertical = 7.dp),
+        Modifier.padding(top = 8.dp).clip(RoundedCornerShape(99.dp)).background(p.inset).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppIcon(Ico.SHIELD, p.muted, size = 15.dp)
@@ -152,30 +175,30 @@ private fun SafeBadge() {
     }
 }
 
-/** Bloco da simulação. A resposta ([answer]) vem colorida; o resto, neutro. */
+/** Bloco da simulação. A resposta fica fora dele, solta no fundo ([Result]). */
 @Composable
-private fun Box2(answer: com.finanplus.ui.components.Tone? = null, padding: androidx.compose.ui.unit.Dp = 18.dp, content: @Composable () -> Unit) = com.finanplus.ui.components.Glass(
-    Modifier.padding(top = 10.dp), padding = padding, brush = answer?.let { washBrush(it, com.finanplus.ui.components.Tone.PRIMARY) },
-) { content() }
+private fun Box2(padding: androidx.compose.ui.unit.Dp = 18.dp, content: @Composable () -> Unit) =
+    com.finanplus.ui.components.Glass(Modifier.padding(top = 10.dp), padding = padding) { content() }
+
+/** O que falta preencher para haver resultado, no lugar do número. */
+@Composable
+private fun Missing(text: String) = Giant("Resultado") { GiantWord(text) }
 
 @Composable
 private fun BaseCard(base: Simulator.Base, auto: Simulator.Base, m: (Cents) -> String, hide: Boolean) {
     val p = Fin.c
-    Box2 {
-        Eyebrow(if (auto.months > 0) (if (auto.months == 1) "Sua base · média do último mês" else "Sua base · média dos últimos ${auto.months} meses") else "Sua base")
-        if (auto.months == 0 && base.income == 0L && base.expense == 0L)
-            Text("Ainda não há meses completos com valores realizados. Informe abaixo quanto entra e sai num mês típico.", style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 4.dp))
-        Row(Modifier.padding(top = 6.dp)) {
-            listOf(Triple("Entra", base.income, p.green), Triple("Sai", base.expense, p.red), Triple("Sobra", base.left, if (base.left < 0) p.red else p.accent)).forEach { (l, v, c) ->
-                Column(Modifier.weight(1f)) {
-                    Text(l, style = MaterialTheme.typography.bodySmall, color = p.muted)
-                    MoneyText(v, color = c, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
-                }
-            }
-        }
-        if (auto.months in 1..2) Text("Pouco histórico: a média usa só ${auto.months} ${if (auto.months == 1) "mês" else "meses"}. Os resultados são aproximados.",
-            style = MaterialTheme.typography.labelSmall, color = p.muted, modifier = Modifier.padding(top = 6.dp))
-    }
+    Giant(
+        if (base.left < 0) "Falta por mês" else "Sobra por mês", kotlin.math.abs(base.left), color = if (base.left < 0) p.red else p.text,
+        support = if (auto.months > 0) (if (auto.months == 1) "Sua base: média do último mês" else "Sua base: média dos últimos ${auto.months} meses") else "Sua base",
+    )
+    TilePair(
+        { md -> InsetStat(Ico.UP, p.green, "Entra", base.income, md) },
+        { md -> InsetStat(Ico.DOWN, p.red, "Sai", base.expense, md) },
+    )
+    if (auto.months == 0 && base.income == 0L && base.expense == 0L)
+        Text("Ainda não há meses completos com valores realizados. Informe abaixo quanto entra e sai num mês típico.", style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
+    if (auto.months in 1..2) Text("Pouco histórico: a média usa só ${auto.months} ${if (auto.months == 1) "mês" else "meses"}. Os resultados são aproximados.",
+        style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
 }
 
 @Composable
@@ -193,13 +216,10 @@ private fun BaseAdjust(auto: Simulator.Base, inc: String, onInc: (String) -> Uni
     }
 }
 
-/** número grande do resultado + frase */
+/** Número grande do resultado e a frase que o explica. */
 @Composable
-private fun Result(big: String, sentence: String, color: Color = Fin.c.accent) {
-    Eyebrow("Resultado")
-    Text(big, style = com.finanplus.ui.theme.BigMoney, color = if (color == Fin.c.accent) Fin.c.text else color)
-    if (sentence.isNotEmpty()) Text(sentence, style = MaterialTheme.typography.bodyMedium)
-}
+private fun Result(label: String, big: String, sentence: String? = null, color: Color = Fin.c.text) =
+    Giant(label, support = sentence) { GiantWord(big, color) }
 
 @Composable
 private fun Line(label: String, value: String, color: Color = Color.Unspecified) {
@@ -210,7 +230,7 @@ private fun Line(label: String, value: String, color: Color = Color.Unspecified)
 }
 
 @Composable
-private fun Why(text: String) = Text(text, style = MaterialTheme.typography.labelSmall, color = Fin.c.muted, modifier = Modifier.padding(top = 8.dp))
+private fun Why(text: String) = Text(text, style = MaterialTheme.typography.labelSmall, color = Fin.c.muted, modifier = Modifier.padding(top = 10.dp, start = 6.dp, end = 6.dp))
 
 private fun plural(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
 
@@ -269,6 +289,11 @@ private fun SaveScenario(s: AppState, base: Simulator.Base, sim: Simulation?, m:
     val balance = remember(s) { Finance.currentBalance(Finance.homeView(s)) }
     val free = remember(s, today) { com.finanplus.core.GoalMonths.freeTotal(s, today) }
 
+    if (v <= 0 || n <= 0) Missing("Informe quanto guardar")
+    else {
+        Result("Em ${plural(n, "mês", "meses")} você teria", m(total))
+        FitText(base, v, m)
+    }
     Field("Para quê? (opcional)", name, { name = it }, Modifier.padding(top = 6.dp), placeholder = "Ex.: Computador", maxLength = 40)
     Box2(padding = 0.dp) {
         fun money(x: Cents) = typed(x.coerceIn(0L, Money.MAX_ABS))
@@ -278,7 +303,7 @@ private fun SaveScenario(s: AppState, base: Simulator.Base, sim: Simulation?, m:
     }
     // o saldo de hoje sem o que ainda vai sair neste mês: dá para usar sem faltar para as contas
     val on = free > 0 && st == free
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(28.dp)
     if (free > 0) Row(
         Modifier.fillMaxWidth().padding(top = 10.dp).clip(shape).background(if (on) p.washBlue else p.surface).then(if (on) Modifier.border(2.dp, p.accent, shape) else Modifier)
             .clickable(role = Role.Button) { start = typed(if (on) 0L else free) }.semantics { selected = on }.padding(horizontal = 18.dp, vertical = 12.dp),
@@ -290,12 +315,6 @@ private fun SaveScenario(s: AppState, base: Simulator.Base, sim: Simulation?, m:
         }
         MoneyText(free, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
     } else Text("As contas deste mês usam todo o saldo de hoje.", Modifier.padding(start = 6.dp, top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-    Box2(com.finanplus.ui.components.Tone.POSITIVE) {
-        if (v <= 0 || n <= 0) { Text("Informe quanto guardar por mês e por quantos meses.", color = p.muted); return@Box2 }
-        Eyebrow("Em ${plural(n, "mês", "meses")} você teria")
-        Text(m(total), style = com.finanplus.ui.theme.BigMoney.copy(fontSize = 35.sp))
-        FitText(base, v, m)
-    }
     Text("É só uma simulação: seu dinheiro continua onde está. Não considera rendimento.", Modifier.padding(horizontal = 6.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, color = p.muted)
     if (v > 0 && n > 0) {
         PrimaryButton("Criar meta com isso") { close(); nav.open(Sheet.GoalEdit(name = name.trim(), target = total, monthly = v, start = st)) }
@@ -311,7 +330,7 @@ private fun FitText(base: Simulator.Base, per: Cents, m: (Cents) -> String) {
     val ok = per <= base.left
     Text(
         when { none -> "Ainda não há um mês completo para dizer se cabe."; ok -> "Cabe no seu mês: ainda sobram ${m(base.left - per)}."; else -> "Não cabe no seu mês: faltam ${m(per - base.left)}." },
-        Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), fontWeight = if (none || ok) FontWeight.Normal else FontWeight.SemiBold, color = if (none) p.muted else if (ok) p.text else p.warning,
+        Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), fontWeight = if (none || ok) FontWeight.Normal else FontWeight.SemiBold, color = if (none) p.muted else if (ok) p.text else p.warning,
     )
 }
 
@@ -348,7 +367,7 @@ private fun SavedList(s: AppState, base: Simulator.Base, m: (Cents) -> String, o
                     contentAlignment = Alignment.Center,
                 ) { AppIcon(Ico.TRASH, p.muted, size = 20.dp) }
             }
-            Text(m(x.target), style = com.finanplus.ui.theme.MidMoney)
+            Text(m(x.target), style = com.finanplus.ui.theme.BigMoney)
             Text("${m(x.per)} por mês, por ${plural(x.months, "mês", "meses")}" + if (x.start > 0) ", começando com ${m(x.start)}" else "", style = MaterialTheme.typography.bodyMedium, color = p.muted)
             val ok = f.ok || none
             Text(
@@ -381,22 +400,24 @@ private fun BuyScenario(base: Simulator.Base, sim: Simulation?, m: (Cents) -> St
     var price by rememberSaveable { mutableStateOf(sim?.let { Money.input(it.target) } ?: "") }
     var have by rememberSaveable { mutableStateOf(sim?.start?.takeIf { it > 0 }?.let { Money.input(it) } ?: "") }
     var per by rememberSaveable { mutableStateOf(sim?.let { Money.input(it.per) } ?: "") }
+    val pr = Money.parse(price)?.takeIf { it > 0 }
+    val hv = Money.parse(have)?.coerceAtLeast(0) ?: 0
+    val pm = Money.parse(per) ?: 0
+    val r = if (pr == null) null else Simulator.buy(pr, hv, pm, today)
+    when {
+        pr == null -> Missing("Informe o preço")
+        r == null -> Missing("Informe quanto guardar")
+        r.months == 0 -> Result("Resultado", "Já dá", "Você já tem o valor.")
+        else -> Result("Tempo para juntar", plural(r.months, "mês", "meses"), "Você teria o valor em ${Simulator.monthYear(r.doneYm)}.")
+    }
     Field("O que", what, { what = it }, Modifier.padding(top = 10.dp), placeholder = "Ex.: Computador", maxLength = 40)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MoneyField("Preço (R$)", price, { price = it }, Modifier.weight(1f))
         MoneyField("Já tenho (R$)", have, { have = it }, Modifier.weight(1f), placeholder = "0,00")
     }
     MoneyField("Guardar por mês (R$)", per, { per = it })
-    val pr = Money.parse(price)?.takeIf { it > 0 }
-    val hv = Money.parse(have)?.coerceAtLeast(0) ?: 0
-    val pm = Money.parse(per) ?: 0
     if (pm > 0 && base.left > 0 && !hide) Text("${Math.round(pm * 100.0 / base.left)}% do que sobra por mês (${Money.format(base.left)})", style = MaterialTheme.typography.labelSmall, color = p.muted)
-    Box2(com.finanplus.ui.components.Tone.CARD) {
-        if (pr == null) { Text("Informe o preço.", color = p.muted); return@Box2 }
-        val r = Simulator.buy(pr, hv, pm, today)
-        if (r == null) { Text("Informe quanto dá para guardar por mês.", color = p.muted); return@Box2 }
-        if (r.months == 0) { Result("Já dá", "Você já tem o valor."); return@Box2 }
-        Result(plural(r.months, "mês", "meses"), "Você teria o valor em ${Simulator.monthYear(r.doneYm)}.")
+    if (pr != null && r != null && r.months > 0) Box2 {
         // acúmulo mês a mês (até 36 barras); a última, quando o valor fica completo, em verde
         val bars = minOf(r.months, 36)
         Canvas(Modifier.fillMaxWidth().height(80.dp).padding(top = 8.dp).sensitive(hide).semantics { contentDescription = "Gráfico do valor juntado mês a mês" }) {
@@ -424,20 +445,25 @@ private fun BuyScenario(base: Simulator.Base, sim: Simulation?, m: (Cents) -> St
 private fun IncomeScenario(s: AppState, base: Simulator.Base, m: (Cents) -> String) {
     val p = Fin.c
     var pct by rememberSaveable { mutableStateOf("-15") }
-    Field("Mudança na renda (%)", pct, { pct = it.filter { c -> c.isDigit() || c in "-,." } }, Modifier.padding(top = 10.dp), placeholder = "Ex.: -15 ou 10", keyboard = KeyboardType.Number, maxLength = 6)
     val v = pct.replace(',', '.').toDoubleOrNull()?.takeIf { it > -100.0 && it <= 1000.0 }
-    Box2(com.finanplus.ui.components.Tone.NEGATIVE) {
-        if (v == null) { Text("Informe a mudança em porcentagem (ex.: -15 para diminuir 15%).", color = p.muted); return@Box2 }
-        if (base.income == 0L) { Text("Sem renda na base: ajuste a base em \"E se…?\".", color = p.muted); return@Box2 }
-        val r = Simulator.income(base, v, Simulator.goalsMonthly(s))
-        Result(m(r.newLeft), if (r.newLeft >= 0) "passaria a sobrar por mês." else "faltariam por mês.", if (r.newLeft < 0) p.red else p.accent)
-        Line("Renda por mês", "${m(base.income)} → ${m(r.newIncome)}")
-        Line("Diferença por mês", (if (r.diff >= 0) "+ " else "− ") + m(kotlin.math.abs(r.diff)), if (r.diff < 0) p.red else p.green)
-        Line("Em 12 meses", (if (r.yearDiff >= 0) "+ " else "− ") + m(kotlin.math.abs(r.yearDiff)), if (r.yearDiff < 0) p.red else p.green)
+    val r = if (v == null || base.income == 0L) null else Simulator.income(base, v, Simulator.goalsMonthly(s))
+    when {
+        v == null -> Missing("Informe a mudança")
+        r == null -> Giant("Resultado", support = "Ajuste a base em \"E se…?\".") { GiantWord("Sem renda na base") }
+        else -> Result(if (r.newLeft >= 0) "Passaria a sobrar por mês" else "Faltariam por mês", m(kotlin.math.abs(r.newLeft)), color = if (r.newLeft < 0) p.red else p.text)
+    }
+    Field("Mudança na renda (%)", pct, { pct = it.filter { c -> c.isDigit() || c in "-,." } }, Modifier.padding(top = 6.dp), placeholder = "Ex.: -15 ou 10", keyboard = KeyboardType.Number, maxLength = 6)
+    if (r != null && v != null) {
+        Box2 {
+            Line("Renda por mês hoje", m(base.income))
+            Line("Renda por mês depois", m(r.newIncome))
+            Line("Diferença por mês", (if (r.diff >= 0) "+ " else "− ") + m(kotlin.math.abs(r.diff)), if (r.diff < 0) p.red else p.green)
+            Line("Em 12 meses", (if (r.yearDiff >= 0) "+ " else "− ") + m(kotlin.math.abs(r.yearDiff)), if (r.yearDiff < 0) p.red else p.green)
+        }
         if (r.goalsMonthly > 0) Text(
             if (r.newLeft >= r.goalsMonthly) "Suas metas pedem ${m(r.goalsMonthly)} por mês: ainda cabe no que sobra."
             else "Suas metas pedem ${m(r.goalsMonthly)} por mês: não cabe no que sobraria. Os prazos das metas atrasariam.",
-            style = MaterialTheme.typography.bodySmall, color = if (r.newLeft >= r.goalsMonthly) p.muted else p.red, modifier = Modifier.padding(top = 6.dp),
+            style = MaterialTheme.typography.bodyMedium, color = if (r.newLeft >= r.goalsMonthly) p.muted else p.red, modifier = Modifier.padding(top = 10.dp, start = 6.dp, end = 6.dp),
         )
         Why("Conta: renda da base × (1 ${if (v >= 0) "+" else "−"} ${kotlin.math.abs(v)}%), com as despesas da base iguais. Começa a valer no mês que vem.")
     }
@@ -455,11 +481,18 @@ private fun DebtScenario(s: AppState, m: (Cents) -> String, today: java.time.Loc
     var sel by rememberSaveable { mutableStateOf(debts[0].groupId) }
     val d = debts.firstOrNull { it.groupId == sel } ?: debts[0]
     var payTxt by rememberSaveable(d.groupId) { mutableStateOf(Money.input(d.left)) }
+    val pay = Money.parse(payTxt)?.takeIf { it > 0 }
+    val r = if (pay == null) null else Simulator.payoff(d, pay, Finance.currentBalance(s))
+    when {
+        r == null -> Missing("Informe o valor")
+        r.saved > 0 -> Result("Você economizaria", m(r.saved), "a menos do que pagar as ${plural(r.months, "parcela", "parcelas")}.", p.green)
+        else -> Result("Resultado", "Sem desconto", "Pagar hoje o mesmo valor só adianta a saída do dinheiro.")
+    }
     Text("Qual parcelamento", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
     debts.forEach { x ->
         val on = x.groupId == d.groupId
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(16.dp)).background(if (on) p.washBlue else p.surface)
+            Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(24.dp)).background(if (on) p.washBlue else p.surface)
                 .clickable(role = Role.RadioButton) { sel = x.groupId }.semantics { selected = on }.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -472,17 +505,14 @@ private fun DebtScenario(s: AppState, m: (Cents) -> String, today: java.time.Loc
     }
     MoneyField("Valor para quitar hoje (R$)", payTxt, { payTxt = it }, Modifier.padding(top = 8.dp))
     Text("Use o valor que o credor ou o banco oferecer para quitar.", style = MaterialTheme.typography.labelSmall, color = p.muted)
-    val pay = Money.parse(payTxt)?.takeIf { it > 0 }
-    Box2(com.finanplus.ui.components.Tone.POSITIVE) {
-        if (pay == null) { Text("Informe o valor para quitar.", color = p.muted); return@Box2 }
-        val r = Simulator.payoff(d, pay, Finance.currentBalance(s))
-        Result(if (r.saved > 0) m(r.saved) else "Sem desconto", if (r.saved > 0) "a menos do que pagar as ${plural(r.months, "parcela", "parcelas")}." else "Pagar hoje o mesmo valor só adianta a saída do dinheiro.",
-            if (r.saved > 0) p.green else p.muted)
+    if (r != null) {
+        Box2 {
         Line("Pagaria hoje", m(r.payNow))
         Line("Deixaria de pagar", "${plural(r.months, "parcela", "parcelas")} de ${m(d.parcel)}")
         Line("A partir do mês que vem, sobra a mais", "+ ${m(r.freedPerMonth)} por mês", p.green)
         Line("Saldo das contas depois de pagar", m(r.balanceAfter), if (r.balanceAfter < 0) p.red else Color.Unspecified)
         if (r.balanceAfter < 0) Text("O saldo atual não cobre esse pagamento.", color = p.red, style = MaterialTheme.typography.bodySmall)
+        }
         Why("O Finan+ não conhece os juros do parcelamento: a economia é só a diferença entre o que falta (${m(d.left)}) e o valor para quitar. " +
             if (d.card) "No cartão, a antecipação é feita com o banco do cartão." else "Confirme o valor com o credor.")
     }

@@ -212,6 +212,7 @@
     <string name="tx_title_new_income">Nova receita</string>
     <string name="tx_read_bill">Ler boleto</string>
     <string name="tx_amount_title">Quanto foi?</string>
+    <string name="tx_amount_title_refund">Quanto voltou?</string>
     <string name="tx_all_categories">Todas</string>
     <string name="tx_yesterday">Ontem</string>
     <string name="tx_description_placeholder">Ex.: mercado da semana</string>

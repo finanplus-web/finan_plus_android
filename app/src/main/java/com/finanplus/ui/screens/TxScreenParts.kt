@@ -77,6 +77,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
 import com.finanplus.R
 import com.finanplus.core.AmountInput
 import com.finanplus.core.AppState
@@ -162,7 +163,7 @@ internal fun CategoryTile(label: String, selected: Boolean, icon: Ico?, modifier
             .clickable(role = Role.RadioButton, onClick = onClick).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        IconTile(icon ?: Ico.OTHER, if (selected) p.onFab ?: p.onAccent else tone.color(), if (selected) p.fab ?: p.accent else tone.wash(), size = 54.dp, iconSize = 26.dp)
+        IconTile(icon ?: Ico.OTHER, if (selected) p.onFab ?: p.onAccent else tone.color(), if (selected) p.fab ?: p.accent else tone.wash(), size = 58.dp, iconSize = 27.dp)
         Spacer(Modifier.height(7.dp))
         Text(
             label, color = if (selected) p.accent else p.text, fontSize = 12.sp, lineHeight = 15.sp, letterSpacing = 0.sp,
@@ -196,11 +197,11 @@ internal fun FormChip(label: String, selected: Boolean, icon: Ico?, modifier: Mo
 }
 
 /**
- * Valor em destaque: ≈52sp, "R$" menor ao lado, formatação pt-BR enquanto digita.
+ * Valor em destaque: 60sp, "R$" menor ao lado, formatação pt-BR enquanto digita. [negative] aceita o sinal de menos.
  * Com fonte grande do sistema ou valor longo, a fonte do valor encolhe para caber na largura.
  */
 @Composable
-internal fun AmountEntry(amount: String, onChange: (String) -> Unit, tone: Color, autoFocus: Boolean, modifier: Modifier = Modifier, description: String? = null) {
+internal fun AmountEntry(amount: String, onChange: (String) -> Unit, tone: Color, autoFocus: Boolean, modifier: Modifier = Modifier, description: String? = null, negative: Boolean = false) {
     val label = description ?: stringResource(R.string.tx_amount_label)
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -212,32 +213,32 @@ internal fun AmountEntry(amount: String, onChange: (String) -> Unit, tone: Color
         val density = LocalDensity.current
         val shown = amount.ifEmpty { "0,00" }
         // largura aproximada de um algarismo ≈ 0,6 do tamanho da fonte; reserva espaço para o "R$"
-        val basePx = with(density) { 50.sp.toPx() }
+        val basePx = with(density) { 60.sp.toPx() }
         val available = with(density) { maxWidth.toPx() } * 0.78f
         val needed = (shown.length.coerceAtLeast(4)) * 0.6f * basePx
         val scale = if (needed > available) (available / needed).coerceAtLeast(0.45f) else 1f
-        val size = (50f * scale).sp
+        val size = (60f * scale).sp
         val fieldMax = maxWidth * 0.82f
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Text(stringResource(R.string.tx_currency), color = tone, fontWeight = FontWeight.Bold, fontSize = (24f * scale.coerceAtLeast(0.7f)).sp,
+            Text(stringResource(R.string.tx_currency), color = tone, fontWeight = FontWeight.Bold, fontSize = (28f * scale.coerceAtLeast(0.7f)).sp,
                 modifier = Modifier.padding(end = 6.dp, top = 6.dp))
             BasicTextField(
                 value = field,
                 onValueChange = { v ->
-                    val f = AmountInput.format(v.text)
+                    val f = (if (negative && v.text.trimStart().startsWith("-")) "-" else "") + AmountInput.format(v.text)
                     field = TextFieldValue(f, TextRange(f.length)); onChange(f)
                 },
                 // só a largura do que foi digitado, para o R$ ficar encostado no número
                 modifier = Modifier.focusRequester(focus).widthIn(min = 48.dp, max = fieldMax).width(androidx.compose.foundation.layout.IntrinsicSize.Min).heightIn(min = 64.dp)
                     .testTag(TxTags.AMOUNT).semantics { contentDescription = label },
                 singleLine = true,
-                textStyle = TextStyle(color = tone, fontSize = size, fontWeight = FontWeight.Bold, textAlign = TextAlign.Start),
+                textStyle = TextStyle(color = tone, fontSize = size, fontWeight = FontWeight.Bold, letterSpacing = (-0.03).em, textAlign = TextAlign.Start),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 cursorBrush = SolidColor(tone),
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.Center) {
-                        if (amount.isEmpty()) Text(stringResource(R.string.tx_amount_placeholder), color = tone.copy(alpha = 0.45f),
-                            fontSize = size, fontWeight = FontWeight.Bold, maxLines = 1)
+                        if (amount.isEmpty()) Text(stringResource(R.string.tx_amount_placeholder), color = tone.copy(alpha = 0.55f),
+                            fontSize = size, fontWeight = FontWeight.Bold, letterSpacing = (-0.03).em, maxLines = 1)
                         inner()
                     }
                 },
@@ -268,7 +269,7 @@ internal fun CategoryDrawer(
     val searchFocus = remember { FocusRequester() }
     val shown = TxForm.filter(choices, query)
     val closeLabel = stringResource(R.string.tx_close)
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = Fin.c.sheet, shape = com.finanplus.ui.components.SheetShape, modifier = Modifier.statusBarsPadding().testTag(TxTags.DRAWER)) { com.finanplus.ui.components.SheetSurface {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = Fin.c.sheet, shape = com.finanplus.ui.components.SheetShape, dragHandle = null, modifier = Modifier.statusBarsPadding().testTag(TxTags.DRAWER)) { com.finanplus.ui.components.SheetSurface(if (kind == Kind.EXPENSE) com.finanplus.ui.theme.Ground.RED else com.finanplus.ui.theme.Ground.GREEN) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.85f).navigationBarsPadding().padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.tx_category), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
@@ -364,8 +365,8 @@ internal fun PayWithSheet(
 ) {
     val p = Fin.c
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = Fin.c.sheet, shape = com.finanplus.ui.components.SheetShape) {
-        com.finanplus.ui.components.SheetSurface { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp)) {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = Fin.c.sheet, shape = com.finanplus.ui.components.SheetShape, dragHandle = null) {
+        com.finanplus.ui.components.SheetSurface(com.finanplus.ui.theme.Ground.BLUE) { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp)) {
             Text(stringResource(if (isExpense) R.string.tx_pay_with else R.string.tx_receive_in), style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.padding(start = 4.dp, bottom = 6.dp).semantics { heading() })
             if (isExpense && canCard) com.finanplus.ui.components.GroupTitle(stringResource(R.string.tx_pay_accounts))

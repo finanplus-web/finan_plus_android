@@ -63,7 +63,6 @@ import com.finanplus.ui.components.DateField
 import com.finanplus.ui.components.Field
 import com.finanplus.ui.components.Ico
 import com.finanplus.ui.components.LocalDialogs
-import com.finanplus.ui.components.MoneyField
 import com.finanplus.ui.components.Pill
 import com.finanplus.ui.components.PrimaryButton
 import com.finanplus.ui.components.SelectField
@@ -214,7 +213,7 @@ fun BillImportSheet(s: AppState, sheet: Sheet.BillImport, close: () -> Unit) {
             androidx.compose.material3.TextField(
                 code, { code = it.take(600) }, Modifier.fillMaxWidth(),
                 label = { Text("Ou cole o código do boleto ou o Pix copia e cola") }, minLines = 2, maxLines = 4,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text), shape = RoundedCornerShape(20.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text), shape = RoundedCornerShape(22.dp),
                 colors = androidx.compose.material3.TextFieldDefaults.colors(
                     focusedContainerColor = p.surface, unfocusedContainerColor = p.surface,
                     focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent, unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -249,9 +248,9 @@ fun BillImportSheet(s: AppState, sheet: Sheet.BillImport, close: () -> Unit) {
 
         BillStep.RESULT -> {
             if (notice.isNotEmpty()) Note(notice, warn = true)
-            Field("Descrição", desc, { desc = it }, maxLength = Ops.TX_DESC_MAX)
-            MoneyField("Valor (R$)", value, { value = it })
+            AmountBlock("Valor", value, { value = it })
             if (valueNote.isNotEmpty()) SourceNote(valueNote)
+            Field("Descrição", desc, { desc = it }, maxLength = Ops.TX_DESC_MAX)
             DateField("Vencimento", due, { due = it })
             if (dueNote.isNotEmpty()) SourceNote(dueNote)
             if (payeeNote.isNotEmpty()) SourceNote(payeeNote)
@@ -262,7 +261,7 @@ fun BillImportSheet(s: AppState, sheet: Sheet.BillImport, close: () -> Unit) {
                 val bank = Money.parse(value)
                 val diff = if (bank != null) bank - app else null
                 val mes = ym.label()
-                com.finanplus.ui.components.Glass(padding = 18.dp, brush = washBrush(com.finanplus.ui.components.Tone.CARD, com.finanplus.ui.components.Tone.PRIMARY)) {
+                com.finanplus.ui.components.Glass(padding = 18.dp, wash = p.washCard) {
                     Text("Fatura de $mes · ${card.name}", fontWeight = FontWeight.Bold)
                     Text("No Finan+: ${Money.format(app)}", color = p.muted)
                     if (bank != null) Text("No PDF: ${Money.format(bank)}", color = p.muted)
@@ -327,7 +326,7 @@ private fun PrivacyNote() {
 private fun Note(text: String, warn: Boolean) {
     val p = Fin.c
     Row(
-        Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background(if (warn) p.washRed else p.washBlue).padding(12.dp),
+        Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(22.dp)).background(if (warn) p.washRed else p.washBlue).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppIcon(if (warn) Ico.WARNING else Ico.CHECK, if (warn) p.red else p.accent, size = 18.dp)

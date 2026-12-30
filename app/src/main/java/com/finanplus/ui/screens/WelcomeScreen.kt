@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,11 +44,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.finanplus.ui.components.AppIcon
-import com.finanplus.ui.components.Glass
 import com.finanplus.ui.components.Ico
 import com.finanplus.ui.components.IconTile
 import com.finanplus.ui.components.PrimaryButton
 import com.finanplus.ui.theme.Fin
+import com.finanplus.ui.theme.Ground
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -63,10 +62,10 @@ object Welcome {
 }
 
 private data class Point(val icon: Ico, val text: String)
-private data class Page(val icon: Ico, val eyebrow: String, val title: String, val lead: String, val points: List<Point>)
+private data class Page(val ground: Ground, val icon: Ico, val eyebrow: String, val title: String, val lead: String, val points: List<Point>)
 
 private val PAGES = listOf(
-    Page(Ico.WALLET, "Bem-vindo", "Seu dinheiro, sem complicação.",
+    Page(Ground.BASE, Ico.WALLET, "Bem-vindo", "Seu dinheiro, sem complicação.",
         "O Finan+ mostra quanto você tem, quanto vai pagar e quanto vai sobrar no mês.",
         listOf(
             Point(Ico.ADD, "Registre receitas e despesas em poucos toques"),
@@ -74,7 +73,7 @@ private val PAGES = listOf(
             Point(Ico.CALENDAR, "Acompanhe vencimentos na lista ou no calendário"),
             Point(Ico.TUNE, "Veja cada mês isolado ou com o saldo acumulado dos meses anteriores"),
         )),
-    Page(Ico.CARD, "Contas e cartões", "Tudo num lugar só.",
+    Page(Ground.CARD, Ico.CARD, "Contas e cartões", "Tudo num lugar só.",
         "Contas, dinheiro e cartões de crédito juntos, com as faturas organizadas.",
         listOf(
             Point(Ico.BANK, "Várias contas, cada uma com seu saldo"),
@@ -82,7 +81,7 @@ private val PAGES = listOf(
             Point(Ico.RECEIPT, "Leia uma fatura ou boleto em PDF para preencher o lançamento"),
             Point(Ico.REPEAT, "Salário, aluguel e assinaturas como recorrências"),
         )),
-    Page(Ico.GOAL, "Planejamento", "Saiba para onde vai o dinheiro.",
+    Page(Ground.GOAL, Ico.REPORTS, "Planejamento", "Saiba para onde vai o dinheiro.",
         "Resumos claros e ferramentas para decidir com calma.",
         listOf(
             Point(Ico.REPORTS, "Resumo do mês por categoria, com relatório em PDF"),
@@ -91,7 +90,7 @@ private val PAGES = listOf(
             Point(Ico.GROUP, "Despesas compartilhadas: divida com amigos e família e veja quem já pagou"),
             Point(Ico.ASSIST, "Assistente e simulador \"E se…?\", sem enviar nada para fora"),
         )),
-    Page(Ico.SHIELD, "Privacidade", "Seus dados ficam com você.",
+    Page(Ground.GREEN, Ico.SHIELD, "Privacidade", "Seus dados ficam com você.",
         "Sem cadastro, sem anúncios e sem servidor. Código aberto (GPL-3.0).",
         listOf(
             Point(Ico.SHIELD, "Tudo criptografado neste celular"),
@@ -113,27 +112,27 @@ fun WelcomeScreen(onDone: (restore: Boolean) -> Unit) {
 
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 600.dp).fillMaxSize().padding(top = top + 8.dp, bottom = bottom + 16.dp)) {
+    // o fundo é o do assunto da página
+    com.finanplus.ui.components.ScreenBackdrop(PAGES[pager.currentPage].ground, height = 520.dp) {
+        val p = Fin.c
+        Column(Modifier.align(Alignment.TopCenter).widthIn(max = 600.dp).fillMaxSize().padding(top = top + 8.dp, bottom = bottom + 16.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Finan+", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                if (!last) TextButton({ onDone(false) }) { Text("Pular", color = p.accent, fontWeight = FontWeight.Bold) }
+                if (!last) TextButton({ onDone(false) }) { Text("Pular", color = p.text, fontWeight = FontWeight.Bold) }
             }
             HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { i -> PageView(PAGES[i]) }
             // indicador de página (decorativo; a posição é anunciada no botão)
             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).clearAndSetSemantics { }, horizontalArrangement = Arrangement.Center) {
                 PAGES.indices.forEach { i ->
                     val on = i == pager.currentPage
-                    Box(Modifier.padding(horizontal = 4.dp).height(8.dp).width(if (on) 22.dp else 8.dp).clip(CircleShape)
+                    Box(Modifier.padding(horizontal = 4.dp).height(8.dp).width(if (on) 24.dp else 8.dp).clip(CircleShape)
                         .background(if (on) p.accent else p.muted.copy(alpha = 0.35f)))
                 }
             }
             Column(Modifier.padding(horizontal = 18.dp)) {
                 if (last) {
+                    com.finanplus.ui.components.BlockButton("Já tenho um backup", Modifier.fillMaxWidth().padding(bottom = 8.dp), quiet = true) { onDone(true) }
                     PrimaryButton("Começar") { onDone(false) }
-                    TextButton({ onDone(true) }, Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                        Text("Já tenho um backup", color = p.accent, fontWeight = FontWeight.Bold)
-                    }
                 } else {
                     PrimaryButton("Continuar", Modifier.semantics { contentDescription = "Continuar, página ${pager.currentPage + 1} de ${PAGES.size}" }) {
                         scope.launch { pager.animateScrollToPage(pager.currentPage + 1) }
@@ -147,18 +146,14 @@ fun WelcomeScreen(onDone: (restore: Boolean) -> Unit) {
 @Composable
 private fun PageView(pg: Page) {
     val p = Fin.c
-    // cada página com as cores do seu assunto
-    val (a, b) = when (PAGES.indexOf(pg)) { 0 -> p.washRed to p.heroEnd; 1 -> p.washCard to p.washBlue; 2 -> p.washGoal to p.washRed; else -> p.washGreen to p.washBlue }
+    val ink = when (pg.ground) { Ground.CARD -> p.card; Ground.GOAL -> p.goal; Ground.GREEN -> p.green; else -> p.accent }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Glass(padding = 0.dp, brush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(a, b))) {
-            Column(Modifier.fillMaxWidth().heightIn(min = 250.dp).padding(horizontal = 20.dp, vertical = 26.dp), verticalArrangement = Arrangement.Bottom) {
-                AppIcon(pg.icon, p.accent, size = 64.dp, filled = true)
-                Spacer(Modifier.height(26.dp))
-                Text(pg.eyebrow, style = MaterialTheme.typography.bodyMedium, color = p.muted, fontWeight = FontWeight.Medium)
-                Text(pg.title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp, lineHeight = 37.sp), modifier = Modifier.padding(top = 4.dp).semantics { heading() })
-            }
+        Column(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 14.dp, bottom = 18.dp)) {
+            AppIcon(pg.icon, ink, size = 84.dp, filled = true)
+            Text(pg.eyebrow, Modifier.padding(top = 22.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), color = p.muted, fontWeight = FontWeight.Bold)
+            Text(pg.title, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 43.sp, lineHeight = 48.sp, letterSpacing = (-1.2).sp), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp).semantics { heading() })
+            Text(pg.lead, style = MaterialTheme.typography.bodyLarge, color = p.muted, modifier = Modifier.padding(top = 10.dp))
         }
-        Text(pg.lead, style = MaterialTheme.typography.bodyLarge, color = p.muted, modifier = Modifier.padding(horizontal = 6.dp, vertical = 14.dp))
         com.finanplus.ui.components.Panel {
             pg.points.forEachIndexed { i, pt ->
                 if (i > 0) com.finanplus.ui.components.RowRule()

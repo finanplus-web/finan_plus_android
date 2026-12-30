@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +35,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -86,12 +84,11 @@ internal fun CategoriesPage(s: AppState) {
     Glass(Modifier.fillMaxWidth().padding(top = 8.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) {
         key(kind, list) { ReorderableList(kind, list) }
     }
-    Row(
-        Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(18.dp)).background(p.surface).padding(14.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        AppIcon(Ico.INFO, p.accent, size = 20.dp)
-        Text(stringResource(R.string.cats_migration_note), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodySmall, color = p.text)
+    Glass(Modifier.padding(top = 10.dp), padding = 14.dp, wash = p.washBlue) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AppIcon(Ico.INFO, p.accent, size = 20.dp)
+            Text(stringResource(R.string.cats_migration_note), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodySmall, color = p.text)
+        }
     }
     PrimaryButton(stringResource(R.string.cats_new), Modifier.padding(top = 14.dp)) {
         dialogs.input(stringResource0(kind), "", "Nome") { name ->

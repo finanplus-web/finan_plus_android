@@ -3,8 +3,6 @@
 
 package com.finanplus.ui.screens
 
-import com.finanplus.ui.components.Tone
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,21 +60,18 @@ internal fun CardDetailSheet(s: AppState, id: String, close: () -> Unit) {
     val status = Finance.cardStatus(s, card, today)
     Header(card.name, stringResource(R.string.money_card_cycle, card.close, card.due))
 
-    Glass(padding = 18.dp, brush = washBrush(Tone.CARD, Tone.PRIMARY)) {
-        if (r.invoice != null) {
-            Text(
-                stringResource(R.string.money_card_due, MoneyView.dm(r.invoice.due)) + (MoneyView.dueSuffix(r.daysToDue)?.let { " $it" } ?: ""),
-                style = MaterialTheme.typography.bodyMedium, color = p.muted,
-            )
-            MoneyText(r.open, style = com.finanplus.ui.theme.BigMoney.copy(fontSize = 35.sp))
-        } else Text(stringResource(R.string.money_card_no_invoice), style = MaterialTheme.typography.bodyLarge)
-        Bar(r.pct / 100f, if (r.band == MoneyView.Band.NORMAL) p.card else p.warning, Modifier.padding(top = 10.dp, bottom = 8.dp).sensitive(LocalPrivacy.current))
+    if (r.invoice != null) com.finanplus.ui.components.Giant(
+        stringResource(R.string.money_card_due, MoneyView.dm(r.invoice.due)), r.open, support = MoneyView.dueSuffix(r.daysToDue)?.trim(' ', '·', '(', ')'),
+        supportColor = if ((r.daysToDue ?: 99) <= 3) p.red else p.muted,
+    ) else com.finanplus.ui.components.Giant(stringResource(R.string.money_card_no_invoice), r.open)
+    Column(Modifier.padding(horizontal = 4.dp)) {
+        Bar(r.pct / 100f, if (r.band == MoneyView.Band.NORMAL) p.card else p.warning, Modifier.padding(top = 6.dp, bottom = 8.dp).sensitive(LocalPrivacy.current), height = 14.dp)
         Text(
             if (LocalPrivacy.current) stringResource(R.string.money_card_limit_hidden) else stringResource(R.string.money_card_limit_line, r.pct, Money.format(r.available)),
             style = MaterialTheme.typography.bodyMedium, color = p.muted,
         )
-        if (r.invoice != null) com.finanplus.ui.components.BlockButton(stringResource(R.string.money_card_pay), Modifier.fillMaxWidth().padding(top = 14.dp)) { nav.open(Sheet.PayInvoice(card.id)) }
     }
+    if (r.invoice != null) com.finanplus.ui.components.BlockButton(stringResource(R.string.money_card_pay), Modifier.fillMaxWidth().padding(top = 14.dp)) { nav.open(Sheet.PayInvoice(card.id)) }
 
     // compras da fatura mostrada (começa na aberta; sem fatura aberta, na mais recente). As setas trocam de fatura e
     // tocar numa compra mostra "mover para a anterior / a seguinte" (FATURA-DA-COMPRA.md).
@@ -176,28 +171,39 @@ internal fun LimitsListContent(s: AppState) {
     val usage = Finance.budgetUsage(s, LocalToday.current.ym())
     fun money(v: Long) = if (hide) "R$ ••••" else Money.format(v)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (s.limits.isNotEmpty()) {
+            val sum = MoneyView.limitsTotal(s, LocalToday.current)
+            com.finanplus.ui.components.Giant(
+                if (sum.free < 0) "Passou neste mês" else "Livres neste mês", kotlin.math.abs(sum.free), color = if (sum.free < 0) p.red else p.text,
+                support = "${money(sum.used)} usados de ${money(sum.limit)}",
+            )
+        }
         s.limits.forEach { (category, limit) ->
             val spent = usage[category] ?: 0L
             val pct = if (limit > 0) spent * 100.0 / limit else 0.0
-            val color = when { spent > limit -> p.red; pct >= 80 -> p.warning; else -> p.accent }
-            Glass(padding = 18.dp, onClick = { nav.open(Sheet.LimitEdit(category)) }) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    com.finanplus.ui.components.CategoryTile(category, com.finanplus.ui.components.categoryTone(category))
-                    Text(category, Modifier.weight(1f).padding(horizontal = 12.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                    if (!hide) Text("${"%.0f".format(BR, pct)}%", style = MaterialTheme.typography.bodyMedium, color = if (spent > limit) p.red else p.muted)
-                }
-                Bar((pct / 100).toFloat(), color, Modifier.padding(top = 12.dp, bottom = 8.dp).sensitive(hide))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("${money(spent)} de ${money(limit)}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                    Text(
-                        when {
-                            spent > limit -> "passou ${money(spent - limit)}"
-                            pct >= 100 -> "limite atingido"
-                            pct >= 80 -> "só ${money(limit - spent)} livres"
-                            else -> "${money(limit - spent)} livres"
-                        },
-                        style = MaterialTheme.typography.bodyMedium, color = if (spent > limit) p.red else if (pct >= 80) p.warning else p.muted, textAlign = TextAlign.End,
-                    )
+            val over = spent > limit
+            val near = pct >= 80
+            Glass(padding = 16.dp, onClick = { nav.open(Sheet.LimitEdit(category)) }, wash = if (near) p.washGoal else null) {
+                val ink = com.finanplus.ui.theme.Fin.c
+                val color = when { over -> ink.red; near -> ink.goal; else -> ink.accent }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    com.finanplus.ui.components.Ring((pct / 100).toFloat(), color, size = 64.dp, stroke = 8.dp) {
+                        com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.categoryIcon(category) ?: Ico.OTHER, color, size = 22.dp, filled = true)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(category, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            when {
+                                over -> "passou ${money(spent - limit)}"
+                                pct >= 100 -> "limite atingido"
+                                near -> "só ${money(limit - spent)} livres"
+                                else -> "${money(limit - spent)} livres"
+                            },
+                            style = MaterialTheme.typography.bodyMedium, fontWeight = if (near) FontWeight.SemiBold else FontWeight.Normal, color = if (over) ink.red else ink.text,
+                        )
+                        Text("${money(spent)} de ${money(limit)}", style = MaterialTheme.typography.bodySmall, color = ink.muted)
+                    }
+                    if (!hide) Text("${"%.0f".format(BR, pct)}%", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = if (over) ink.red else ink.text)
                 }
             }
         }

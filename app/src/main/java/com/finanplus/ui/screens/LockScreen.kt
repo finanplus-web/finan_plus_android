@@ -5,6 +5,7 @@ package com.finanplus.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -86,16 +86,17 @@ fun LockScreen(activity: MainActivity, dev: DeviceSettings) {
 
     if (!dev.hasPin) {
         // Só digital: um botão grande; a alternativa é o bloqueio de tela do Android.
-        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+        com.finanplus.ui.components.ScreenBackdrop(com.finanplus.ui.theme.Ground.BASE, height = 900.dp) { Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+        val p = Fin.c
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("Finan+", style = MaterialTheme.typography.headlineMedium)
+            Text("Finan+", style = LOCK_TITLE, color = p.text)
             Text("App bloqueado", color = p.muted)
             Spacer(Modifier.height(28.dp))
             Box(
-                Modifier.size(150.dp).clip(CircleShape).background(p.washBlue).clickable(role = Role.Button) { ask() }
+                Modifier.size(150.dp).clip(CircleShape).background(p.inset).clickable(role = Role.Button) { ask() }
                     .semantics { contentDescription = "Desbloquear com digital" },
                 contentAlignment = Alignment.Center,
             ) { com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.FINGERPRINT, p.accent, size = 84.dp) }
@@ -103,24 +104,23 @@ fun LockScreen(activity: MainActivity, dev: DeviceSettings) {
             TextButton({ ask() }) { Text("Desbloquear com digital", fontWeight = FontWeight.Bold) }
             Text(msg, color = p.red, modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
         }
-        }
+        } }
         return
     }
 
     // Rola quando não cabe (celular deitado, fonte grande); quando cabe, fica centralizado.
-    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+    com.finanplus.ui.components.ScreenBackdrop(com.finanplus.ui.theme.Ground.BASE, height = 900.dp) { Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+    val p = Fin.c
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        com.finanplus.ui.components.IconTile(com.finanplus.ui.components.Ico.LOCK, p.accent, p.washBlue, size = 64.dp)
-        Spacer(Modifier.height(14.dp))
-        Text("Finan+", style = MaterialTheme.typography.headlineSmall)
-        Text(if (bio) "Digite seu PIN ou use a digital" else "Digite seu PIN", color = p.muted)
-        Spacer(Modifier.height(20.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.semantics { contentDescription = "${pin.length} dígitos digitados" }) {
+        Text("Finan+", style = LOCK_TITLE, color = p.text)
+        Text(if (bio) "Digite seu PIN ou use a digital" else "Digite seu PIN", color = p.muted, modifier = Modifier.padding(top = 6.dp))
+        Spacer(Modifier.height(32.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(18.dp), modifier = Modifier.semantics { contentDescription = "${pin.length} dígitos digitados" }) {
             repeat(maxOf(4, pin.length)) { i ->
-                Box(Modifier.size(14.dp).clip(CircleShape).background(if (i < pin.length) p.accent else p.track))
+                Box(Modifier.size(16.dp).clip(CircleShape).then(if (i < pin.length) Modifier.background(p.accent) else Modifier.border(2.dp, p.muted, CircleShape)))
             }
         }
         Text(msg, color = p.red, modifier = Modifier.padding(top = 12.dp).height(22.dp).semantics { liveRegion = LiveRegionMode.Polite })
@@ -131,8 +131,8 @@ fun LockScreen(activity: MainActivity, dev: DeviceSettings) {
                 row.forEach { k ->
                     val label = when (k) { "bio" -> "Usar digital ou rosto"; "del" -> "Apagar"; else -> k }
                     Box(
-                        Modifier.size(72.dp).clip(CircleShape)
-                            .then(if (k.isEmpty()) Modifier else Modifier.background(p.surface).clickable(role = Role.Button) {
+                        Modifier.size(76.dp).clip(CircleShape)
+                            .then(if (k.isEmpty()) Modifier else (if (k == "bio" || k == "del") Modifier else Modifier.background(p.inset)).clickable(role = Role.Button) {
                                 when (k) {
                                     "bio" -> ask()
                                     "del" -> pin = pin.dropLast(1)
@@ -142,9 +142,9 @@ fun LockScreen(activity: MainActivity, dev: DeviceSettings) {
                         contentAlignment = Alignment.Center,
                     ) {
                         when (k) {
-                            "bio" -> com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.FINGERPRINT, p.text, size = 26.dp)
-                            "del" -> com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.BACKSPACE, p.text, size = 26.dp)
-                            else -> Text(k, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+                            "bio" -> com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.FINGERPRINT, p.accent, size = 34.dp)
+                            "del" -> com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.BACKSPACE, p.text, size = 30.dp)
+                            else -> Text(k, fontSize = 29.sp, fontWeight = FontWeight.Medium)
                         }
                     }
                 }
@@ -153,8 +153,10 @@ fun LockScreen(activity: MainActivity, dev: DeviceSettings) {
         Spacer(Modifier.height(8.dp))
         TextButton({ submit() }, enabled = pin.length >= 4 && !busy) { Text("Entrar", fontWeight = FontWeight.Bold) }
     }
-    }
+    } }
 }
+
+private val LOCK_TITLE = androidx.compose.ui.text.TextStyle(fontSize = 50.sp, lineHeight = 58.sp, letterSpacing = (-1.4).sp, fontWeight = FontWeight.Bold)
 
 /** "45 s", "2 min", "1 h" */
 internal fun waitText(seconds: Int): String = when {

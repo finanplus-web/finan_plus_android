@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
@@ -66,8 +65,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import com.finanplus.ui.components.appBackground
+import com.finanplus.ui.components.ScreenBackdrop
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
@@ -96,7 +94,7 @@ import com.finanplus.data.LoadProblem
 import com.finanplus.data.Repo
 import com.finanplus.notify.Reminders
 import com.finanplus.security.AppLock
-import com.finanplus.ui.components.AppBackground
+import com.finanplus.ui.theme.Ground
 import com.finanplus.ui.components.DialogHost
 import com.finanplus.ui.components.Dialogs
 import com.finanplus.ui.components.LocalDialogs
@@ -278,7 +276,7 @@ fun FinanRoot(activity: MainActivity) {
             if (p != null && !showLock && !showWelcome) { nav.open(p); com.finanplus.ui.screens.AppShortcuts.pending.value = null }
         }
         CompositionLocalProvider(LocalDialogs provides dialogs, LocalPrivacy provides s.privacy) {
-            AppBackground {
+            com.finanplus.ui.components.OnGround {
                 // Bloqueado: o conteúdo do app nem é composto (nada acessível por trás).
                 if (showLock) LockScreen(activity, dev)
                 else if (showWelcome) com.finanplus.ui.screens.WelcomeScreen { restore ->
@@ -378,7 +376,7 @@ private fun MainScaffold(s: AppState, dev: DeviceSettings, activity: MainActivit
                 // folha (formulário) ou Ajustes aberto: sem troca de aba por gesto por trás
                 userScrollEnabled = nav.sheet == null && nav.tab != Tab.PREFS,
             ) { page ->
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                ScreenBackdrop(tabGround(swipeTabs[page], nav, s)) {
                     when (swipeTabs[page]) {
                         Tab.HOME -> HomeScreen(s, homeListState)
                         Tab.MOVES -> MovesScreen(s, movesListState)
@@ -398,15 +396,12 @@ private fun MainScaffold(s: AppState, dev: DeviceSettings, activity: MainActivit
                     tween(if (prefsOpen) 460 else 320, easing = androidx.compose.animation.core.FastOutSlowInEasing),
                 )
             }
-            if (prefsOpen || reveal.value > 0f) Box(
-                Modifier.fillMaxSize()
+            if (prefsOpen || reveal.value > 0f) ScreenBackdrop(
+                com.finanplus.ui.screens.settingsGround(com.finanplus.ui.screens.SettingsOpen.shown.value),
+                Modifier
                     .graphicsLayer { clip = true; shape = RevealShape(reveal.value, com.finanplus.ui.screens.SettingsOpen.origin.value) }
-                    .appBackground(Fin.c).nestedScroll(collapseOnScroll),
-                contentAlignment = Alignment.TopCenter,
+                    .nestedScroll(collapseOnScroll),
             ) { SettingsScreen(s, dev, activity) }
-            // Faixa atrás da barra de status: o conteúdo rolado não fica sob os ícones do sistema.
-            // com o efeito vidro, levemente translúcida: os brilhos do fundo continuam até o topo
-            Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).then(if (Fin.c.glass) Modifier.background(Fin.c.bg.copy(alpha = 0.9f)) else Modifier.clipToBounds().appBackground(Fin.c)))
             // voltar ao topo (barra recolhida): só as listas do Início e de Lançamentos
             val topList = when (shownTab) { Tab.HOME -> homeListState; Tab.MOVES -> movesListState; else -> null }
             BottomNav(
@@ -427,6 +422,14 @@ private fun MainScaffold(s: AppState, dev: DeviceSettings, activity: MainActivit
         nav.sheet?.let { sh -> if (!(sh is Sheet.TxEdit && com.finanplus.ui.screens.usesTxScreen(s, sh))) key(sh) { SheetHost(s, sh) { nav.sheet = null } } }
         ProblemNotice(reaskProblem)
     }
+}
+
+/** O fundo de cada aba; em Meu dinheiro, o da página aberta. */
+private fun tabGround(tab: Tab, nav: Nav, s: AppState): Ground = when (tab) {
+    Tab.HOME, Tab.PREFS -> Ground.BASE
+    Tab.MOVES -> Ground.BLUE
+    Tab.ACCOUNTS -> com.finanplus.ui.screens.moneyGround(nav.moneyPage)
+    Tab.REPORTS -> if (s.txs.isEmpty()) Ground.CARD else Ground.GREEN
 }
 
 /**
@@ -463,7 +466,7 @@ private fun BottomNav(nav: Nav, shown: Tab, collapsed: Boolean, onExpand: () -> 
                     Modifier.weight(1f)
                         // sem recorte (clip): a sombra e as áreas de toque continuam inteiras
                         .shadow(14.dp, CircleShape, clip = false, ambientColor = p.accent.copy(alpha = 0.6f), spotColor = p.accent.copy(alpha = 0.6f))
-                        .background(p.solid, CircleShape).glassBorder(p, CircleShape).padding(5.dp),
+                        .background(p.solid, CircleShape).glassBorder(p, CircleShape).padding(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     NavItem(Tab.HOME, nav, shown, Modifier.weight(1f))
@@ -538,7 +541,7 @@ private fun NavItem(t: Tab, nav: Nav, shown: Tab, modifier: Modifier) {
     val p = Fin.c
     val on = shown == t
     Column(
-        modifier.height(54.dp).clip(CircleShape)
+        modifier.height(56.dp).clip(CircleShape)
             .background(if (on) p.navActive ?: p.washBlue else androidx.compose.ui.graphics.Color.Transparent)
             .clickable(role = Role.Tab) { nav.tab = t }
             .semantics { selected = on; contentDescription = t.label },
@@ -600,10 +603,10 @@ fun TxRow(t: Tx, s: AppState, first: Boolean = false, onToggle: () -> Unit, onOp
     val value: @Composable () -> Unit = {
         MoneyText(kotlin.math.abs(t.value), prefix = when { t.isRefund -> "+ "; t.kind == Kind.EXPENSE -> "− "; else -> "+ " },
             color = when { t.isRefund -> p.green; t.isGoal && t.kind == Kind.EXPENSE -> p.goal; t.isTransfer || t.kind == Kind.EXPENSE -> p.text; else -> p.green },
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
     }
     if (!first) com.finanplus.ui.components.RowRule()
-    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 62.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.weight(1f).clickable(role = Role.Button, onClick = open).padding(start = 18.dp, top = 10.dp, bottom = 10.dp, end = if (Ops.canTogglePaid(t) && !t.paid && !projected) 2.dp else 18.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),

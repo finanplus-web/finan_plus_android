@@ -45,6 +45,9 @@ import com.finanplus.ui.components.MoneyField
 import com.finanplus.ui.components.PrimaryButton
 import com.finanplus.ui.components.SelectField
 import com.finanplus.ui.theme.Fin
+import androidx.compose.foundation.background
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.zIndex
 import java.time.LocalDate
 
 /**
@@ -85,17 +88,18 @@ internal fun TransferEditor(s: AppState, transferId: String?, close: () -> Unit)
         stringResource(if (legs == null) R.string.transfer_new else R.string.transfer_edit),
         stringResource(R.string.transfer_subtitle),
     )
-    AmountBlock(stringResource(R.string.transfer_value), value, { value = it }, washBrush(com.finanplus.ui.components.Tone.PRIMARY, com.finanplus.ui.components.Tone.POSITIVE))
+    AmountBlock(stringResource(R.string.transfer_value), value, { value = it })
     Column {
         // escolher a mesma conta nos dois campos troca as duas de lugar (nunca fica origem = destino)
         SelectField(stringResource(R.string.transfer_from), accounts, fromId, { id -> if (id == toId) toId = fromId; fromId = id })
         val swap = stringResource(R.string.transfer_swap)
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        // o botão fica entre os dois campos, por cima da emenda
+        Box(Modifier.fillMaxWidth().zIndex(1f).layout { m, c -> val b = m.measure(c); val up = 14.dp.roundToPx(); layout(b.width, b.height - up * 2) { b.place(0, -up) } }, contentAlignment = Alignment.Center) {
             Box(
-                Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { val a = fromId; fromId = toId; toId = a }
+                Modifier.size(48.dp).clip(CircleShape).background(Fin.c.fab ?: com.finanplus.ui.theme.LocalPlain.current.accent).clickable(role = Role.Button) { val a = fromId; fromId = toId; toId = a }
                     .semantics { contentDescription = swap },
                 contentAlignment = Alignment.Center,
-            ) { AppIcon(Ico.TRANSFER, Fin.c.accent, size = 22.dp) }
+            ) { AppIcon(Ico.TRANSFER, Fin.c.onFab ?: Fin.c.onAccent, size = 20.dp) }
         }
         SelectField(stringResource(R.string.transfer_to), accounts, toId, { id -> if (id == fromId) fromId = toId; toId = id })
         DateField(stringResource(R.string.transfer_date), date, { date = it })

@@ -36,6 +36,14 @@ object MoneyView {
 
     data class Overview(val inAccounts: Cents, val inGoals: Cents, val openInvoices: Cents)
 
+    /** Meu dinheiro › Limites: soma dos limites do mês, o que já foi usado neles e o que ainda está livre (negativo = passou). */
+    data class LimitsTotal(val limit: Cents, val used: Cents) { val free: Cents get() = limit - used }
+
+    fun limitsTotal(s: AppState, today: LocalDate): LimitsTotal {
+        val usage = Finance.budgetUsage(s, today.ym())
+        return LimitsTotal(s.limits.values.sum(), s.limits.keys.sumOf { usage[it] ?: 0L })
+    }
+
     /** Escolhe singular ou plural (pt-BR: só 1 é singular; "0 contas", "1 conta", "3 cartões"). */
     fun plural(n: Int, one: String, many: String): String = if (n == 1) one else many
 

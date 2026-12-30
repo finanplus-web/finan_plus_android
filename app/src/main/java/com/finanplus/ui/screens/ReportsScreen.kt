@@ -14,10 +14,10 @@ import com.finanplus.ui.components.TopAction
 import com.finanplus.ui.components.TopActions
 import com.finanplus.ui.components.IconTile
 import com.finanplus.ui.components.Tone
-import com.finanplus.ui.components.heroBrush
+import com.finanplus.ui.components.Giant
+import com.finanplus.ui.components.InsetStat
 import com.finanplus.ui.components.color
 import com.finanplus.ui.components.wash
-import com.finanplus.ui.theme.BigMoney
 import com.finanplus.ui.theme.MidMoney
 import com.finanplus.ui.theme.TileMoney
 import androidx.compose.foundation.Canvas
@@ -160,7 +160,7 @@ fun ReportsScreen(s: AppState) {
         }
         if (acc != null) item {
             val (carried, closing) = acc
-            Glass(padding = 18.dp) {
+            Glass(padding = 18.dp, wash = p.inset) {
                 Text("Saldo acumulado", style = MaterialTheme.typography.bodyMedium, color = p.muted)
                 MoneyText(closing, color = if (closing < 0) p.red else p.text, style = MidMoney)
                 KeyValue("Vindo dos meses anteriores", Modifier.padding(top = 6.dp)) { MoneyText(carried, color = if (carried < 0) p.red else p.text, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)) }
@@ -175,13 +175,13 @@ fun ReportsScreen(s: AppState) {
             val pend = Period.pending(inRange)
             val waiting = pend.toReceive > 0 || pend.toPay > 0
             item {
-                Glass(padding = 20.dp, brush = washBrush(Tone.PRIMARY, Tone.CARD)) {
-                    val name = fullMonth?.let { MonthCalendar.monthName(it) } ?: "este período"
-                    Text("Nada realizado em $name ainda", style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp))
+                val name = fullMonth?.let { MonthCalendar.monthName(it) } ?: "este período"
+                Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 8.dp)) {
+                    Text("Nada realizado em $name ainda", style = MaterialTheme.typography.headlineLarge.copy(fontSize = 33.sp, lineHeight = 38.sp, letterSpacing = (-0.6).sp), fontWeight = FontWeight.SemiBold)
                     Text(
                         if (waiting) "O Resumo mostra o que já foi pago ou recebido. Por enquanto, está pendente:"
                         else "O Resumo mostra o que já foi pago ou recebido. Troque o período ou marque lançamentos como pagos.",
-                        style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(top = 6.dp),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), color = p.muted, modifier = Modifier.padding(top = 8.dp),
                     )
                 }
             }
@@ -207,25 +207,17 @@ fun ReportsScreen(s: AppState) {
                     fullMonth != null -> if (result < 0) "Faltou no mês" else "Sobrou no mês"
                     else -> if (result < 0) "Faltou no período" else "Sobrou no período"
                 }
-                Glass(padding = 0.dp, brush = if (result < 0) heroBrush() else washBrush(Tone.POSITIVE, Tone.PRIMARY)) {
-                    Row(Modifier.padding(start = 18.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), color = p.muted)
-                        TopAction(Ico.INFO, stringResource(R.string.summary_info_button), p.muted) { nav.open(Sheet.SummaryInfo) }
-                    }
-                    Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 18.dp)) {
-                        MoneyText(kotlin.math.abs(result), color = if (result < 0) p.red else p.text, style = BigMoney)
-                        val used = if (flow.income > 0) Math.round(flow.expense * 100.0 / flow.income) else null
-                        Text(
-                            when {
-                                hide -> "Valores ocultos."
-                                used == null -> "Nada foi recebido neste período."
-                                flow.expense == 0L -> "Nenhum gasto registrado."
-                                else -> "Você gastou $used% do que entrou."
-                            },
-                            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), modifier = Modifier.padding(top = 5.dp),
-                        )
-                    }
-                }
+                val used = if (flow.income > 0) Math.round(flow.expense * 100.0 / flow.income) else null
+                Giant(
+                    label, kotlin.math.abs(result), color = if (result < 0) p.red else p.text,
+                    support = when {
+                        hide -> "Valores ocultos."
+                        used == null -> "Nada foi recebido neste período."
+                        flow.expense == 0L -> "Nenhum gasto registrado."
+                        else -> "Você gastou $used% do que entrou."
+                    },
+                    extra = { TopAction(Ico.INFO, stringResource(R.string.summary_info_button), p.muted) { nav.open(Sheet.SummaryInfo) } },
+                )
             }
             // 2) entrou e gastou: comparação só quando o período anterior tem dados; tocar abre os lançamentos
             item {
@@ -270,12 +262,12 @@ fun ReportsScreen(s: AppState) {
             Panel {
                 if (showGoals) PanelRow(
                     stringResource(R.string.summary_goals_saved), subtitle = stringResource(R.string.summary_goals_hint), icon = Ico.GOAL, tone = Tone.GOAL, first = true,
-                    trailing = { MoneyText(goalMoves.net, style = MaterialTheme.typography.bodyLarge) },
+                    trailing = { MoneyText(goalMoves.net, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)) },
                 )
                 cardSpend?.let { c ->
                     PanelRow(
                         "No cartão", subtitle = if (c.invoiceDue != null) "Dos gastos, entra na fatura de ${c.invoiceDue.format(DM)}" else "Parte dos gastos do período", icon = Ico.CARD, tone = Tone.CARD, first = !showGoals,
-                        trailing = { MoneyText(c.amount, style = MaterialTheme.typography.bodyLarge) },
+                        trailing = { MoneyText(c.amount, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)) },
                     )
                 }
             }
@@ -316,10 +308,10 @@ private fun CategoryLine(row: SummaryView.CatRow, biggest: Long, color: Color, l
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (row.name == SummaryView.NO_CATEGORY) stringResource(R.string.summary_no_category) else row.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            MoneyText(row.value, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp))
+            MoneyText(row.value, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp, fontWeight = FontWeight.Bold))
             if (onClick != null) AppIcon(Ico.NEXT, p.muted, Modifier.padding(start = 4.dp), size = 16.dp)
         }
-        Bar(row.value.toFloat() / biggest, color, Modifier.padding(top = 6.dp).sensitive(hide), height = 8.dp)
+        Bar(row.value.toFloat() / biggest, color, Modifier.padding(top = 6.dp).sensitive(hide), height = 10.dp)
         val sub = listOfNotNull(
             subtitle ?: row.cards.takeIf { detailed && it.isNotEmpty() }?.let { pluralStringResource(R.plurals.summary_in_cards, it.size, it.joinToString(", ")) },
             // no Resumo, o limite só é citado quando passou; a lista completa mostra sempre
@@ -351,7 +343,7 @@ private fun EvolutionChart(months: List<SummaryView.EvoMonth>, hide: Boolean, on
                 Row(Modifier.height(barArea + 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
                     listOf(m.income to p.green, m.expense to p.red).forEach { (v, color) ->
                         // mês sem valor não ganha barra; valor pequeno ganha um traço mínimo
-                        Box(Modifier.width(15.dp).height(if (v > 0) maxOf(3f, barArea.value * v / max).dp else 0.dp).sensitive(hide).clip(RoundedCornerShape(6.dp)).background(color.copy(alpha = if (m.current) 1f else 0.45f)))
+                        Box(Modifier.width(14.dp).height(if (v > 0) maxOf(3f, barArea.value * v / max).dp else 0.dp).sensitive(hide).clip(RoundedCornerShape(7.dp)).background(color.copy(alpha = if (m.current) 1f else 0.55f)))
                     }
                 }
                 Text(
@@ -413,14 +405,12 @@ fun MonthDetailSheet(s: AppState, ym: YearMonth, close: () -> Unit) {
     val fl = remember(txs) { Finance.flow(txs) }
     val g = remember(txs) { Finance.goalMoves(txs) }
     Header(MonthCalendar.monthTitle(ym), if (ym == today.ym()) stringResource(R.string.summary_month_until, today.dayOfMonth) else if (ym.isBefore(today.ym())) stringResource(R.string.summary_status_closed) else "")
-    Glass(padding = 18.dp, brush = if (fl.balance < 0) heroBrush() else washBrush(Tone.POSITIVE, Tone.PRIMARY)) {
-        Text(stringResource(R.string.summary_month_result), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-        MoneyText(fl.balance, color = if (fl.balance < 0) p.red else p.text, style = BigMoney.copy(fontSize = 35.sp), modifier = Modifier.padding(bottom = 10.dp))
-        val style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        KeyValue("Receitas") { MoneyText(fl.income, color = p.green, style = style) }
-        KeyValue("Despesas") { MoneyText(fl.expense, color = p.red, style = style) }
-        if (g.saved > 0L || g.withdrawn > 0L) KeyValue(stringResource(R.string.summary_goals_saved)) { MoneyText(g.net, color = p.goal, style = style) }
-    }
+    Giant(stringResource(R.string.summary_month_result), fl.balance)
+    StatGrid(buildList {
+        add { m -> InsetStat(Ico.UP, p.green, "Receitas", fl.income, m) }
+        add { m -> InsetStat(Ico.DOWN, p.red, "Despesas", fl.expense, m) }
+        if (g.saved > 0L || g.withdrawn > 0L) add { m -> InsetStat(Ico.GOAL, p.goal, stringResource(R.string.summary_goals_saved), g.net, m) }
+    }, Modifier.padding(top = 6.dp))
     Spacer(Modifier.height(14.dp))
     com.finanplus.ui.components.PrimaryButton(stringResource(R.string.summary_month_detail_open)) { openMoves(nav, null, ym.atDay(1), ym.atEndOfMonth()); close() }
 }

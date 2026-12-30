@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -76,6 +77,7 @@ import com.finanplus.ui.components.SelectField
 import com.finanplus.ui.components.SwitchRow
 import com.finanplus.ui.components.br
 import com.finanplus.ui.theme.Fin
+import com.finanplus.ui.theme.Ground
 import java.time.LocalDate
 
 /** Aplica a operação: sucesso fecha a folha, erro mostra a mensagem e mantém o formulário. */
@@ -102,7 +104,7 @@ fun SheetHost(s: AppState, sheet: Sheet, onClose: () -> Unit) {
         } else true
     })
     androidx.compose.runtime.CompositionLocalProvider(LocalSheetGuard provides guard) {
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = Fin.c.sheet, shape = com.finanplus.ui.components.SheetShape, modifier = Modifier.statusBarsPadding()) { com.finanplus.ui.components.SheetSurface {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = Fin.c.sheet, shape = com.finanplus.ui.components.SheetShape, modifier = Modifier.statusBarsPadding(), dragHandle = null) { com.finanplus.ui.components.SheetSurface(sheetGround(s, sheet)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 24.dp)) {
             when (sheet) {
                 Sheet.AddChoice -> AddChoiceEditor()
@@ -134,6 +136,20 @@ fun SheetHost(s: AppState, sheet: Sheet, onClose: () -> Unit) {
         }
     } }
     }
+}
+
+/** O fundo de cada folha: a cor do assunto dela. */
+private fun sheetGround(s: AppState, sheet: Sheet): Ground = when (sheet) {
+    Sheet.AddChoice, is Sheet.Assistant, is Sheet.AllCategories, is Sheet.ReportPdf -> Ground.BASE
+    is Sheet.TxEdit -> s.txs.firstOrNull { it.id == sheet.id }.let { t ->
+        when { t?.isGoal == true -> Ground.GOAL; t?.isTransfer == true -> Ground.BLUE; t?.cardPayment?.isNotEmpty() == true -> Ground.CARD; else -> Ground.RED }
+    }
+    is Sheet.GoalEdit, is Sheet.GoalShort -> Ground.GOAL
+    is Sheet.CardEdit, is Sheet.PayInvoice, is Sheet.AnticipateParcels, is Sheet.CardDetail -> Ground.CARD
+    is Sheet.AccountEdit, is Sheet.RecurringEdit, is Sheet.LimitEdit, is Sheet.TransferEdit, Sheet.ForecastInfo, is Sheet.MovesFilters -> Ground.BLUE
+    Sheet.SummaryInfo, is Sheet.MonthDetail, Sheet.SharedList, is Sheet.SharedEdit, is Sheet.SharedDetail, is Sheet.SharedPay -> Ground.GREEN
+    is Sheet.BillImport -> Ground.GRAY
+    is Sheet.Simulator -> simulatorGround(sheet)
 }
 
 @Composable
@@ -172,33 +188,31 @@ private fun AddChoiceEditor() {
 @Composable
 private fun ChoiceTile(icon: Ico, tone: Tone, title: String, support: String, modifier: Modifier, onClick: () -> Unit) {
     Glass(modifier, padding = 0.dp, onClick = onClick, wash = tone.wash()) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 108.dp).padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            com.finanplus.ui.components.AppIcon(icon, tone.color(), size = 26.dp)
-            Column(Modifier.padding(top = 12.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp))
+        Column(Modifier.fillMaxWidth().fillMaxHeight().heightIn(min = 124.dp).padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            androidx.compose.foundation.layout.Box(Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Fin.c.inset), contentAlignment = Alignment.Center) {
+                com.finanplus.ui.components.AppIcon(icon, tone.color(), size = 22.dp)
+            }
+            Column(Modifier.padding(top = 18.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp), fontWeight = FontWeight.Bold)
                 Text(support, style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
             }
         }
     }
 }
 
-/** Valor em destaque dentro das folhas (pagar fatura, transferir, devolver): bloco colorido com o número grande no meio. */
+/** O valor de cada formulário (pagar fatura, transferir, limite): o número grande no meio, solto no fundo da folha. */
 @Composable
-internal fun AmountBlock(label: String, amount: String, onChange: (String) -> Unit, brush: androidx.compose.ui.graphics.Brush, modifier: Modifier = Modifier) {
-    Glass(modifier.padding(bottom = 10.dp), padding = 18.dp, brush = brush) {
-        Text(label, Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted)
-        AmountEntry(amount, onChange, Fin.c.text, autoFocus = false, description = label)
+internal fun AmountBlock(label: String, amount: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, negative: Boolean = false) {
+    Column(modifier.fillMaxWidth().padding(top = 6.dp, bottom = 14.dp)) {
+        Text(label, Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium, color = Fin.c.muted)
+        AmountEntry(amount, onChange, Fin.c.text, autoFocus = false, description = label, negative = negative)
     }
 }
 
-/** Degradê entre dois assuntos (ex.: lilás do cartão ao azul), para os blocos de valor. */
-@Composable
-internal fun washBrush(a: Tone, b: Tone) = androidx.compose.ui.graphics.Brush.linearGradient(listOf(a.wash(), b.wash()))
-
 @Composable
 internal fun Header(title: String, subtitle: String) {
-    Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
-    if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted, modifier = Modifier.padding(horizontal = 4.dp))
+    Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp).semantics { heading() })
+    if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 3.dp))
     Spacer(Modifier.height(12.dp))
 }
 
@@ -207,12 +221,12 @@ internal fun Header(title: String, subtitle: String) {
 internal fun DeleteButton(label: String, onClick: () -> Unit) {
     val p = Fin.c
     Row(
-        Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 52.dp).clip(RoundedCornerShape(50)).background(p.washRed)
+        Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(50)).background(p.washRed).heightIn(min = 50.dp)
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         com.finanplus.ui.components.AppIcon(Ico.TRASH, p.red, size = 20.dp)
-        Text(label, Modifier.padding(start = 8.dp), color = p.red, fontWeight = FontWeight.SemiBold, fontSize = 15.5.sp)
+        Text(label, Modifier.padding(start = 8.dp), color = p.red, fontWeight = FontWeight.Medium, fontSize = 15.sp)
     }
 }
 
@@ -399,16 +413,14 @@ private fun GoalMoveView(s: AppState, tx: com.finanplus.core.Tx, close: () -> Un
     val goal = s.goals.firstOrNull { it.id == tx.goalId }
     val saved = tx.kind == Kind.EXPENSE
     Header(if (saved) "Guardado na meta" else "Retirado da meta", goal?.name ?: "Meta excluída")
-    Glass(Modifier.padding(top = 4.dp), padding = 18.dp, brush = washBrush(Tone.GOAL, Tone.NEGATIVE)) {
-        com.finanplus.ui.components.MoneyText(tx.value, style = com.finanplus.ui.theme.BigMoney)
-        Text("${tx.date.br()} · ${s.account(tx.accountId)?.name ?: "Conta"}", style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted)
+        com.finanplus.ui.components.Giant(if (saved) "Saiu da conta" else "Voltou para a conta", tx.value)
+        Text("${tx.date.br()} · ${s.account(tx.accountId)?.name ?: "Conta"}", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted)
         Text(
             if (saved) "Este valor saiu do saldo da conta para a meta. Não conta como despesa, nem nos limites ou no assistente."
             else "Este valor voltou da meta para o saldo da conta. Não conta como receita.",
-            style = MaterialTheme.typography.bodySmall, color = Fin.c.muted, modifier = Modifier.padding(top = 6.dp),
+            style = MaterialTheme.typography.bodySmall, color = Fin.c.muted, modifier = Modifier.padding(top = 6.dp, start = 4.dp, end = 4.dp),
         )
-    }
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(16.dp))
     if (goal != null) PrimaryButton("Abrir a meta") { close(); nav.openGoal(goal.id) }
     DeleteButton("Excluir lançamento") {
         val what = if (goal == null) "O saldo da conta volta ao que era antes deste lançamento."
@@ -437,12 +449,15 @@ private fun GoalEditor(s: AppState, sheet: Sheet.GoalEdit, close: () -> Unit) {
     val hide = com.finanplus.ui.components.LocalPrivacy.current
     if (g == null) androidx.compose.runtime.LaunchedEffect(Unit) { if (sheet.start > 0 && move.isEmpty()) move = Money.input(sheet.start) }
     Header(if (g == null) "Criar meta" else "Editar meta", if (g == null) "" else "Guardado até agora: ${if (hide) "R$ ••••" else Money.format(g.saved)}")
+    AmountBlock("Quanto quer juntar", target, { target = it })
     Field("Nome", name, { name = it }, maxLength = 60)
-    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        MoneyField("Quanto quer juntar", target, { target = it }, Modifier.weight(1f))
+    if (com.finanplus.ui.components.bigText()) {
+        MoneyField("Por mês", monthly, { monthly = it })
+        DateField("Prazo (opcional)", deadline, { deadline = it }, allowClear = true)
+    } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MoneyField("Por mês", monthly, { monthly = it }, Modifier.weight(1f))
+        DateField("Prazo (opcional)", deadline, { deadline = it }, Modifier.weight(1f), allowClear = true)
     }
-    DateField("Prazo (opcional)", deadline, { deadline = it }, allowClear = true)
     com.finanplus.ui.components.GroupTitle("Onde você guarda")
     val name1 = s.account(goalAccount)?.name ?: s.accounts[0].name
     Choice(!outside, if (s.accounts.size > 1) "Sai da conta" else "Sai de $name1", "Ao marcar o mês, o valor sai do saldo.") { outside = false; fromAccount = true }
@@ -461,7 +476,7 @@ private fun GoalEditor(s: AppState, sheet: Sheet.GoalEdit, close: () -> Unit) {
         // numa meta nova, o valor inicial já conta como guardado neste mês
         val plan = if (g == null) com.finanplus.core.Finance.goalPlan(draft, today, minOf(maxOf(0L, m - begin), t - begin)) else com.finanplus.core.Finance.goalPlan(s, draft, today)
         plan.eta?.let { eta ->
-            Glass(Modifier.padding(top = 8.dp), padding = 18.dp, brush = washBrush(Tone.GOAL, Tone.GOAL)) {
+            Glass(Modifier.padding(top = 8.dp), padding = 18.dp, wash = Fin.c.washGoal) {
                 Text("Termina em", style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted)
                 Text(com.finanplus.core.Simulator.monthYear(eta), style = com.finanplus.ui.theme.MidMoney)
                 Text(
@@ -523,17 +538,21 @@ private fun AccountEditor(s: AppState, id: String?, close: () -> Unit) {
     val dialogs = LocalDialogs.current
     val a = id?.let { s.account(it) }
     var name by rememberSaveable { mutableStateOf(a?.name ?: "") }
-    var initial by rememberSaveable { mutableStateOf(a?.let { Money.input(it.initial) } ?: "0,00") }
+    var initial by rememberSaveable { mutableStateOf(a?.let { Money.input(it.initial) } ?: "") }
     var inTotal by rememberSaveable { mutableStateOf(a?.inTotal ?: true) }
     Header(if (a == null) "Nova conta" else "Editar conta", "O saldo inicial entra no saldo atual.")
+    AmountBlock("Saldo inicial", initial, { initial = it }, negative = true)
     Field("Nome", name, { name = it }, maxLength = 40)
-    MoneyField("Saldo inicial (R$)", initial, { initial = it })
     // conta isolada do Saldo atual do Início (SALDO-ISOLADO.md): só muda a soma, nada nos lançamentos
-    SwitchRow(
-        androidx.compose.ui.res.stringResource(com.finanplus.R.string.account_in_total),
-        androidx.compose.ui.res.stringResource(if (inTotal) com.finanplus.R.string.account_in_total_on else com.finanplus.R.string.account_in_total_off),
-        inTotal,
-    ) { inTotal = it }
+    Glass(Modifier.padding(vertical = 5.dp), padding = 0.dp) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
+            SwitchRow(
+                androidx.compose.ui.res.stringResource(com.finanplus.R.string.account_in_total),
+                androidx.compose.ui.res.stringResource(if (inTotal) com.finanplus.R.string.account_in_total_on else com.finanplus.R.string.account_in_total_off),
+                inTotal,
+            ) { inTotal = it }
+        }
+    }
     Text(androidx.compose.ui.res.stringResource(com.finanplus.R.string.account_in_total_hint), style = MaterialTheme.typography.bodySmall, color = Fin.c.muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
     Spacer(Modifier.height(8.dp))
     PrimaryButton("Salvar") { apply(Ops.saveAccount(Repo.state.value, a?.id, name, initial, inTotal), dialogs, close) }
@@ -556,8 +575,8 @@ private fun CardEditor(s: AppState, id: String?, close: () -> Unit) {
     var close_ by rememberSaveable { mutableStateOf((c?.close ?: 5).toString()) }
     var due by rememberSaveable { mutableStateOf((c?.due ?: 12).toString()) }
     Header(if (c == null) "Novo cartão" else "Editar cartão", "Compras feitas após o dia de fechamento entram na fatura seguinte.")
+    AmountBlock("Limite", limit, { limit = it })
     Field("Nome", name, { name = it }, maxLength = 40)
-    MoneyField("Limite (R$)", limit, { limit = it })
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Field("Fecha dia", close_, { close_ = it.filter(Char::isDigit) }, Modifier.weight(1f), keyboard = KeyboardType.Number, maxLength = 2)
         Field("Vence dia", due, { due = it.filter(Char::isDigit) }, Modifier.weight(1f), keyboard = KeyboardType.Number, maxLength = 2)
@@ -599,7 +618,7 @@ private fun PayInvoiceEditor(s: AppState, cardId: String, close: () -> Unit) {
     var acc by rememberSaveable { mutableStateOf(s.accounts[0].id) }
     var date by rememberSaveable { mutableStateOf<LocalDate?>(LocalDate.now()) }
     Header("Pagar fatura", "${c.name} · fatura de ${cur.ym.label()} · vence ${cur.due.br()} · em aberto ${Money.format(cur.open)}")
-    AmountBlock("Valor pago (R$)", value, { value = it }, washBrush(Tone.CARD, Tone.PRIMARY))
+    AmountBlock("Valor pago", value, { value = it })
     SelectField("Pago com a conta", s.accounts.map { it.id to it.name }, acc, { acc = it })
     DateField("Data do pagamento", date, { date = it })
     Text("Abate o valor da fatura e da conta, sem registrar uma nova despesa.", Modifier.padding(horizontal = 4.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
@@ -631,6 +650,11 @@ private fun AnticipateParcelsEditor(s: AppState, txId: String, close: () -> Unit
     val name = com.finanplus.core.Debts.baseName(first.desc)
     val openYm = Finance.invoiceYm(card, today)
     Header("Antecipar parcelas", "$name · ${card.name}. Como no app do banco: as últimas parcelas vão para a fatura aberta e o desconto entra junto.")
+    com.finanplus.ui.components.Giant(
+        if (payNow) "Sai da conta hoje" else "Na fatura de ${openYm.label()}", sum - off,
+        support = if (off > 0) "${Money.format(sum)} − ${Money.format(off)} de desconto" else null,
+    )
+    Spacer(Modifier.height(6.dp))
     com.finanplus.ui.components.Stepper("Parcelas a antecipar", count, 1..future.size, { count = it }) { "$it de ${future.size}" }
     val nums = chosen.map { it.parcelN }.filter { it > 0 }
     if (nums.isNotEmpty()) Text(
@@ -642,17 +666,16 @@ private fun AnticipateParcelsEditor(s: AppState, txId: String, close: () -> Unit
         "O app do banco mostra o desconto ao antecipar. Ele entra como estorno no cartão, na mesma categoria. Deixe em branco se não teve desconto.",
         style = MaterialTheme.typography.bodySmall, color = Fin.c.muted, modifier = Modifier.padding(start = 4.dp, top = 2.dp),
     )
-    SwitchRow(
-        "Pagar agora com o saldo da conta",
-        if (payNow) "Sai da conta hoje e o limite do cartão volta." else "Fica na fatura de ${openYm.label()} e sai da conta quando você pagar a fatura.",
-        payNow,
-    ) { payNow = it }
-    if (payNow && s.accounts.size > 1) SelectField("Pago com a conta", s.accounts.map { it.id to it.name }, acc, { acc = it })
-    Glass(Modifier.padding(top = 12.dp), padding = 18.dp, brush = washBrush(Tone.CARD, Tone.PRIMARY)) {
-        Text(if (payNow) "Sai da conta hoje" else "Na fatura de ${openYm.label()}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-        Text("${Money.format(sum - off)}" + (if (off > 0) " (${Money.format(sum)} − ${Money.format(off)} de desconto)" else ""),
-            style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 2.dp))
+    Glass(Modifier.padding(vertical = 8.dp), padding = 0.dp) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
+            SwitchRow(
+                "Pagar agora com o saldo da conta",
+                if (payNow) "Sai da conta hoje e o limite do cartão volta." else "Fica na fatura de ${openYm.label()} e sai da conta quando você pagar a fatura.",
+                payNow,
+            ) { payNow = it }
+        }
     }
+    if (payNow && s.accounts.size > 1) SelectField("Pago com a conta", s.accounts.map { it.id to it.name }, acc, { acc = it })
     Spacer(Modifier.height(12.dp))
     PrimaryButton(if (count == 1) "Antecipar 1 parcela" else "Antecipar $count parcelas") {
         val err = Repo.commit(Ops.anticipateParcels(Repo.state.value, txId, count, discount, today, payNow, acc))
@@ -676,8 +699,8 @@ private fun RecurringEditor(s: AppState, id: String?, close: () -> Unit) {
     var start by rememberSaveable { mutableStateOf<LocalDate?>(LocalDate.now()) }
     val cats = s.cats.of(kind).let { if (category !in it) it + category else it }
     Header(if (r == null) "Nova recorrência" else "Editar recorrência", "Cria um lançamento pendente por mês, a partir da data de início.")
+    AmountBlock("Valor", value, { value = it })
     Field("Descrição", desc, { desc = it }, maxLength = 120)
-    MoneyField("Valor (R$)", value, { value = it })
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SelectField("Tipo", listOf(Kind.EXPENSE to "Despesa", Kind.INCOME to "Receita"), kind, { k -> kind = k; if (category !in s.cats.of(k)) category = s.cats.of(k)[0] }, Modifier.weight(1f))
         Field("Dia do mês", day, { day = it.filter(Char::isDigit) }, Modifier.weight(1f), keyboard = KeyboardType.Number, maxLength = 2)
@@ -685,7 +708,9 @@ private fun RecurringEditor(s: AppState, id: String?, close: () -> Unit) {
     SelectField("Categoria", cats.map { it to it }, category, { category = it })
     SelectField("Conta", s.accounts.map { it.id to it.name }, acc, { acc = it })
     if (kind == Kind.EXPENSE && s.cards.isNotEmpty()) SelectField("Cartão (opcional)", listOf("" to "Nenhum (debita da conta)") + s.cards.map { it.id to it.name }, card, { card = it })
-    if (r != null) SwitchRow("Ativa", "Pausada não gera novos lançamentos", active) { active = it }
+    if (r != null) Glass(Modifier.padding(vertical = 5.dp), padding = 0.dp) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) { SwitchRow("Ativa", "Pausada não gera novos lançamentos", active) { active = it } }
+    }
     else DateField("Começa em", start, { start = it })
     Spacer(Modifier.height(8.dp))
     PrimaryButton("Salvar") {
@@ -705,8 +730,8 @@ private fun LimitEditor(s: AppState, current: String?, close: () -> Unit) {
     var cat by rememberSaveable { mutableStateOf(current ?: s.cats.expense[0]) }
     var value by rememberSaveable { mutableStateOf(current?.let { s.limits[it] }?.let { Money.input(it) } ?: "") }
     Header(if (current == null) "Novo limite" else "Editar limite", "Valor máximo mensal da categoria. Despesas pendentes do mês também contam.")
+    AmountBlock("Valor mensal", value, { value = it })
     SelectField("Categoria", s.cats.expense.map { it to it }, cat, { cat = it })
-    MoneyField("Valor mensal (R$)", value, { value = it })
     Spacer(Modifier.height(8.dp))
     PrimaryButton("Salvar") { apply(Ops.saveLimit(Repo.state.value, current, cat, value), dialogs, close) }
     if (current != null) DeleteButton("Excluir limite") {

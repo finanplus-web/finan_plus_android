@@ -377,10 +377,12 @@ object Ops {
     /** Salva uma simulação para rever ([id] = atualizar uma já salva). Não mexe em saldo, metas nem lançamentos. */
     fun saveSimulation(s: AppState, id: String?, name: String, start: Cents, per: Cents, months: Int, target: Cents, buy: Boolean, today: LocalDate): Outcome {
         if (per <= 0 || months !in 1..600 || target <= 0 || start < 0) return err("Complete a simulação antes de salvar.")
-        val n = name.trim().take(40).ifEmpty { if (buy) "Compra" else "Guardar ${Money.format(per)} por mês" }
+        val n = name.trim().take(40).ifEmpty { simulationName(per, buy) }
         val sim = Simulation(id ?: Ids.new(), n, start, per, months, target, today, buy)
         return ok(s, s.copy(sims = if (s.sims.any { it.id == sim.id }) s.sims.map { if (it.id == sim.id) sim else it } else listOf(sim) + s.sims))
     }
+
+    fun simulationName(per: Cents, buy: Boolean) = if (buy) "Compra" else "Guardar ${Money.format(per)} por mês"
 
     fun deleteSimulation(s: AppState, id: String): AppState = s.copy(sims = s.sims.filterNot { it.id == id })
 

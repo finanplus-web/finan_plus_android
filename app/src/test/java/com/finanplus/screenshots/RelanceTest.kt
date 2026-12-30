@@ -11,6 +11,8 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.finanplus.MainActivity
@@ -129,6 +131,13 @@ class RelanceTest {
         kotlin.test.assertEquals(1, Repo.state.value.sims.size); kotlin.test.assertEquals(before, Repo.state.value.copy(sims = emptyList()))
         texto("Rever"); shot("claro-m-13-rever"); texto("Salvar mudanças"); kotlin.test.assertEquals(1, Repo.state.value.sims.size)
         texto("Criar meta"); shot("claro-m-14-criar")
+        // o valor livre soma as contas; saindo de uma só, ela ficaria negativa: o app avisa antes
+        val goals = Repo.state.value.goals.size
+        compose.onAllNodes(androidx.compose.ui.test.hasText("Nome")).onFirst().performTextInput("Carro")
+        // o botão da folha vem depois do que está na lista atrás dela
+        compose.onAllNodes(androidx.compose.ui.test.hasText("Criar meta") and androidx.compose.ui.test.hasClickAction()).let { it[it.fetchSemanticsNodes().size - 1] }
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle(); shot("claro-m-15-confirmar"); kotlin.test.assertEquals(goals, Repo.state.value.goals.size)
+        texto("Guardar e criar"); kotlin.test.assertEquals(goals + 1, Repo.state.value.goals.size); shot("claro-m-16-criada")
     }
 
     /** Letra do sistema em 200%: nada pode ser cortado nem sumir. */

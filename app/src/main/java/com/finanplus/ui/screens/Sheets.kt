@@ -488,12 +488,26 @@ private fun GoalEditor(s: AppState, sheet: Sheet.GoalEdit, close: () -> Unit) {
     }
     Spacer(Modifier.height(14.dp))
     val nav = LocalNav.current
-    PrimaryButton(if (g == null) "Criar meta" else "Salvar") {
+    fun save() {
         val before = Repo.state.value
         apply(Ops.saveGoal(before, g?.id, name, target, move, deadline, monthly, fromAccount, goalAccount, today, outside), dialogs) {
             close()
             // meta nova: abre a tela dela, com os meses para marcar
             if (g == null) Repo.state.value.goals.firstOrNull { n -> before.goals.none { it.id == n.id } }?.let { nav.openGoal(it.id) }
+        }
+    }
+    PrimaryButton(if (g == null) "Criar meta" else "Salvar") {
+        val first = if (g == null && !outside) Money.parse(move) ?: 0L else 0L
+        val acc = s.account(goalAccount) ?: s.accounts[0]
+        // o valor inicial sai da conta na hora: confirma, e avisa quando ele não cabe
+        if (first <= 0) save() else {
+            val balance = com.finanplus.core.Finance.accountBalance(s, acc); val free = com.finanplus.core.GoalMonths.free(s, acc.id, today)
+            fun f(v: Long) = if (hide) "R$ ••••" else Money.format(v)
+            dialogs.confirm("Guardar ${f(first)} agora?", "O valor sai de ${acc.name} e vai para a meta." + when {
+                first > balance -> " A conta ficaria negativa em ${f(first - balance)}."
+                first > free -> " Vão faltar ${f(first - free)} para as contas que ainda vencem neste mês."
+                else -> ""
+            }, ok = "Guardar e criar", danger = first > balance) { save() }
         }
     }
     if (g != null) DeleteButton("Excluir meta") {

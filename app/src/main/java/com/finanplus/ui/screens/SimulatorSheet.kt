@@ -111,7 +111,7 @@ fun SimulatorSheet(s: AppState, sheet: Sheet.Simulator, close: () -> Unit, onExi
     )
     if (saved) {
         SavedList(s, base, m, onOpen = { x -> simId = x.id; scen = if (x.buy) "buy" else "save"; saved = false }) { x ->
-            close(); nav.open(Sheet.GoalEdit(name = x.name, target = x.target, monthly = x.per, start = x.start))
+            close(); nav.open(Sheet.GoalEdit(name = ownName(x), target = x.target, monthly = x.per, start = x.start))
         }
         return
     }
@@ -215,6 +215,12 @@ private fun Why(text: String) = Text(text, style = MaterialTheme.typography.labe
 private fun plural(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
 
 // ------------------------------------------------------------------ economizar
+/** Valor no campo com o ponto do milhar: "18.848,80". */
+private fun typed(c: Cents) = Money.format(c).filter { it.isDigit() || it in ".," }
+
+/** Nome dado pela pessoa; vazio quando é o automático ("Guardar R$ … por mês"), que não serve de nome para uma meta. */
+private fun ownName(x: Simulation) = if (x.name == com.finanplus.core.Ops.simulationName(x.per, x.buy)) "" else x.name
+
 /** Linha com um número para digitar ou ajustar no − e no +. */
 @Composable
 private fun StepRow(label: String, text: String, onText: (String) -> Unit, unit: String?, decimal: Boolean, first: Boolean = false, onLess: () -> Unit, onMore: () -> Unit) {
@@ -252,9 +258,9 @@ private fun SaveScenario(s: AppState, base: Simulator.Base, sim: Simulation?, m:
     val p = Fin.c
     val nav = LocalNav.current
     val dialogs = com.finanplus.ui.components.LocalDialogs.current
-    var name by rememberSaveable { mutableStateOf(sim?.name ?: "") }
-    var start by rememberSaveable { mutableStateOf(Money.input(sim?.start ?: 0L)) }
-    var per by rememberSaveable { mutableStateOf(Money.input(sim?.per ?: 20000L)) }
+    var name by rememberSaveable { mutableStateOf(sim?.let { ownName(it) } ?: "") }
+    var start by rememberSaveable { mutableStateOf(typed(sim?.start ?: 0L)) }
+    var per by rememberSaveable { mutableStateOf(typed(sim?.per ?: 20000L)) }
     var months by rememberSaveable { mutableStateOf((sim?.months ?: 12).toString()) }
     val st = (Money.parse(start) ?: 0L).coerceAtLeast(0L)
     val v = (Money.parse(per) ?: 0L).coerceAtLeast(0L)
@@ -265,7 +271,7 @@ private fun SaveScenario(s: AppState, base: Simulator.Base, sim: Simulation?, m:
 
     Field("Para quê? (opcional)", name, { name = it }, Modifier.padding(top = 6.dp), placeholder = "Ex.: Computador", maxLength = 40)
     Box2(padding = 0.dp) {
-        fun money(x: Cents) = Money.input(x.coerceIn(0L, Money.MAX_ABS))
+        fun money(x: Cents) = typed(x.coerceIn(0L, Money.MAX_ABS))
         StepRow("Começar com", start, { start = it }, null, true, first = true, { start = money(st - 10000) }) { start = money(st + 10000) }
         StepRow("Guardar por mês", per, { per = it }, null, true, onLess = { per = money(maxOf(v - 5000, minOf(v, 5000L))) }) { per = money(v + 5000) }
         StepRow("Por quanto tempo", months, { months = it }, if (n == 1) "mês" else "meses", false, onLess = { months = maxOf(1, n - 1).toString() }) { months = minOf(600, n + 1).toString() }
@@ -275,7 +281,7 @@ private fun SaveScenario(s: AppState, base: Simulator.Base, sim: Simulation?, m:
     val shape = RoundedCornerShape(26.dp)
     if (free > 0) Row(
         Modifier.fillMaxWidth().padding(top = 10.dp).clip(shape).background(if (on) p.washBlue else p.surface).then(if (on) Modifier.border(2.dp, p.accent, shape) else Modifier)
-            .clickable(role = Role.Button) { start = Money.input(if (on) 0L else free) }.semantics { selected = on }.padding(horizontal = 18.dp, vertical = 12.dp),
+            .clickable(role = Role.Button) { start = typed(if (on) 0L else free) }.semantics { selected = on }.padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {

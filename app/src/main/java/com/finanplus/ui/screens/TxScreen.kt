@@ -5,8 +5,6 @@ package com.finanplus.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -132,8 +130,9 @@ import com.finanplus.ui.components.RowRule
 import com.finanplus.ui.components.Tone
 import com.finanplus.ui.components.TopAction
 import com.finanplus.ui.components.TopActions
-import com.finanplus.ui.components.appBackground
-import androidx.compose.ui.graphics.Brush
+import com.finanplus.ui.components.ScreenBackdrop
+import com.finanplus.ui.theme.Ground
+import com.finanplus.ui.theme.LocalPlain
 import androidx.compose.foundation.layout.widthIn
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -229,9 +228,6 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
     val card = useCard && canCard
     // estorno só existe no cartão: trocar para conta ou receita desliga sem perder a escolha
     val isRefund = refund && card
-    // a cor do bloco do valor diz o tipo: rosa = saiu, verde = entrou, lilás = estorno no cartão
-    val washA by animateColorAsState(if (isRefund) p.washCard else if (isExpense) p.washRed else p.washGreen, tween(220), label = "bloco do valor")
-    val washB by animateColorAsState(if (isExpense && !isRefund) p.heroEnd else p.washBlue, tween(220), label = "bloco do valor, fim")
     val canSave = AmountInput.isPositive(amount)
     val choices = TxForm.choices(s.cats.of(kind)).let { l ->
         val cur = TxForm.displayCategory(category)
@@ -262,14 +258,16 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
         } else dialogs.notice(err.title, err.message)
     }
 
-    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }.appBackground(p), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 600.dp).fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
+    ScreenBackdrop(if (isRefund) Ground.CARD else if (isExpense) Ground.RED else Ground.GREEN, Modifier.pointerInput(Unit) { detectTapGestures { } }) {
+        // dentro do fundo colorido, as cores fortes do tema
+        val p = Fin.c
+        Column(Modifier.align(Alignment.TopCenter).widthIn(max = 600.dp).fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
             // ---- topo: título, "Ler boleto" (despesa nova) e fechar
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(if (tx != null) R.string.tx_title_edit else if (isRefund) R.string.tx_title_new_refund else if (isExpense) R.string.tx_title_new_expense else R.string.tx_title_new_income),
                     Modifier.weight(1f).padding(end = 8.dp).semantics { heading() },
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 27.sp, lineHeight = 33.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 TopActions {
                     if (tx == null && isExpense && !isRefund) TopAction(Ico.BARCODE, stringResource(R.string.tx_read_bill)) { leaveThen { nav.open(Sheet.BillImport()) } }
@@ -288,9 +286,9 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
                     }
                 }
 
-                // ---- valor: o bloco principal da tela
-                Glass(padding = 18.dp, brush = Brush.linearGradient(listOf(washA, washB))) {
-                    Text(stringResource(R.string.tx_amount_title), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                // ---- valor: o número grande, solto no fundo (rosa = saiu, verde = entrou, lilás = estorno no cartão)
+                Column(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp)) {
+                    Text(stringResource(if (isRefund) R.string.tx_amount_title_refund else R.string.tx_amount_title), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium, color = p.muted)
                     AmountEntry(amount, { amount = it }, p.text, autoFocus = tx == null)
                     if (AmountInput.isZeroTyped(amount)) Text(
                         stringResource(R.string.tx_amount_error), style = MaterialTheme.typography.bodySmall, color = p.red, textAlign = TextAlign.Center,
@@ -385,13 +383,13 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
             // ---- Salvar: botão principal (cor primária), fixo no rodapé; desabilitado até haver valor
             Button(
                 onClick = { save() }, enabled = canSave,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 54.dp).testTag(TxTags.SAVE),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 56.dp).testTag(TxTags.SAVE),
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = p.fab ?: p.accent, contentColor = p.onFab ?: p.onAccent,
+                    containerColor = p.fab ?: LocalPlain.current.accent, contentColor = p.onFab ?: p.onAccent,
                     disabledContainerColor = p.track, disabledContentColor = p.muted,
                 ),
-            ) { Text(stringResource(if (isRefund) R.string.tx_save_refund else if (isExpense) R.string.tx_save_expense else R.string.tx_save_income), fontWeight = FontWeight.SemiBold, fontSize = 16.5.sp) }
+            ) { Text(stringResource(if (isRefund) R.string.tx_save_refund else if (isExpense) R.string.tx_save_expense else R.string.tx_save_income), fontWeight = FontWeight.Medium, fontSize = 16.sp) }
         }
     }
 
@@ -416,9 +414,10 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
     // ---- mais opções: fatura, situação, parcelas, repetição e anotações
     if (moreOpen) androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = { moreOpen = false }, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = p.sheet, shape = com.finanplus.ui.components.SheetShape, modifier = Modifier.statusBarsPadding(),
+        containerColor = p.sheet, shape = com.finanplus.ui.components.SheetShape, dragHandle = null, modifier = Modifier.statusBarsPadding(),
     ) {
-        com.finanplus.ui.components.SheetSurface {
+        com.finanplus.ui.components.SheetSurface(if (isRefund) Ground.CARD else if (isExpense) Ground.RED else Ground.GREEN) {
+            val p = Fin.c
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp)) {
                 Header(stringResource(R.string.tx_more), "")
                 // estorno no cartão (ESTORNOS.md): valor devolvido na fatura, abate a fatura e o gasto da categoria

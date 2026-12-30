@@ -79,7 +79,9 @@ import com.finanplus.ui.components.TopActions
 import com.finanplus.ui.components.bigText
 import com.finanplus.ui.components.br
 import com.finanplus.ui.components.sensitive
-import com.finanplus.ui.theme.BigMoney
+import com.finanplus.ui.theme.LocalPlain
+import com.finanplus.ui.components.Giant
+import com.finanplus.ui.components.Ring
 import com.finanplus.ui.theme.Fin
 import java.time.LocalDate
 import java.time.YearMonth
@@ -148,16 +150,14 @@ internal fun GoalsListContent(s: AppState) {
             .filter { (g, want, got) -> want > 0 || got > 0 || ym in g.closed }
         if (rows.isNotEmpty()) {
             val left = rows.sumOf { it.second }
-            Glass(padding = 0.dp, brush = goalBrush()) {
-                Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 2.dp)) {
-                    Text(if (left > 0) "Falta guardar em ${month(ym)}" else "Guardado em ${month(ym)}", style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                    MoneyText(if (left > 0) left else rows.sumOf { it.third }, style = BigMoney.copy(fontSize = 35.sp))
+            Giant(if (left > 0) "Falta guardar em ${month(ym)}" else "Guardado em ${month(ym)}", if (left > 0) left else rows.sumOf { it.third })
+            Glass(padding = 0.dp, wash = p.inset) {
+                Column(Modifier.padding(vertical = 4.dp)) {
+                    rows.forEachIndexed { i, (g, want, got) ->
+                        if (i > 0) RowRule()
+                        MonthRow(g, want, got, skipped = ym in g.closed && got <= 0, hide) { if (want > 0) saveMonth(nav, dialogs, g.id, ym, want, today) else undoMonth(dialogs, g.id, ym) }
+                    }
                 }
-                rows.forEachIndexed { i, (g, want, got) ->
-                    if (i > 0) RowRule()
-                    MonthRow(g, want, got, skipped = ym in g.closed && got <= 0, hide) { if (want > 0) saveMonth(nav, dialogs, g.id, ym, want, today) else undoMonth(dialogs, g.id, ym) }
-                }
-                Spacer(Modifier.size(6.dp))
             }
             val inside = rows.any { !it.first.outside }
             Text(
@@ -166,21 +166,17 @@ internal fun GoalsListContent(s: AppState) {
                 Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyMedium, color = p.muted,
             )
         }
-        if (s.goals.isNotEmpty()) Panel {
-            s.goals.forEachIndexed { i, g ->
-                if (i > 0) RowRule()
-                val pct = MoneyView.pct(g.saved, g.target)
-                Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { nav.moneyPage = PAGE_GOAL + g.id }.padding(horizontal = 18.dp, vertical = 14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(g.name, Modifier.weight(1f).padding(end = 10.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        if (!bigText()) MoneyText(g.saved, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
+        s.goals.forEach { g ->
+            val part = if (g.target > 0) g.saved.toFloat() / g.target else 0f
+            Glass(padding = 0.dp, onClick = { nav.moneyPage = PAGE_GOAL + g.id }, wash = p.washGoal) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Ring(part, p.goal, size = 58.dp, stroke = 7.dp) { Text(if (hide) "••" else "${MoneyView.pct(g.saved, g.target)}%", fontSize = if (bigText()) 9.sp else 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                    Column(Modifier.weight(1f)) {
+                        Text(g.name, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        MoneyText(g.saved, style = com.finanplus.ui.theme.TileMoney)
+                        Text(endText(s, g, today), style = MaterialTheme.typography.bodySmall, color = p.muted)
                     }
-                    if (bigText()) MoneyText(g.saved, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
-                    Bar(if (g.target > 0) g.saved.toFloat() / g.target else 0f, p.goal, Modifier.padding(vertical = 8.dp).sensitive(hide))
-                    Row {
-                        Text(endText(s, g, today), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                        Text("$pct%", style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                    }
+                    AppIcon(Ico.NEXT, p.muted, size = 18.dp)
                 }
             }
         }
@@ -189,13 +185,6 @@ internal fun GoalsListContent(s: AppState) {
             PanelRow("E se…?", subtitle = "Teste antes de criar uma meta", icon = Ico.SCIENCE, tone = Tone.NEUTRAL, first = true, chevron = true, onClick = { nav.moneyPage = PAGE_WHATIF_SAVE })
         }
     }
-}
-
-@Composable
-private fun goalBrush() = washBrush(Tone.GOAL, Tone.GOAL).let { b ->
-    // um tom só, clareando para o canto: o mesmo âmbar das metas, sem competir com os botões
-    val p = Fin.c
-    if (p.dark) b else androidx.compose.ui.graphics.Brush.linearGradient(listOf(p.washGoal, androidx.compose.ui.graphics.lerp(p.washGoal, Color.White, 0.5f)))
 }
 
 @Composable
@@ -242,32 +231,27 @@ internal fun GoalDetailContent(s: AppState, g: Goal) {
         Box(Modifier.weight(1f)) { BackLink("Metas") { nav.moneyPage = PAGE_GOALS } }
         TopActions { TopAction(Ico.EDIT, "Editar meta") { nav.open(Sheet.GoalEdit(g.id)) } }
     }
-    Text(g.name, Modifier.padding(start = 4.dp, bottom = 10.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 25.sp))
+    Text(g.name, Modifier.padding(start = 4.dp, bottom = 10.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 27.sp, lineHeight = 33.sp))
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Glass(padding = 18.dp, brush = goalBrush()) {
-            Row {
-                Text("Guardado na meta", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                Text("${MoneyView.pct(g.saved, g.target)}%", style = MaterialTheme.typography.bodyMedium, color = p.muted)
+        Giant(
+            "Guardado na meta", g.saved,
+            support = if (plan.done) "Meta atingida: ${moneyOf(g.target, hide)}." else "Faltam ${moneyOf(plan.remaining, hide)} de ${moneyOf(g.target, hide)}",
+            extra = { Text("${MoneyView.pct(g.saved, g.target)}%", style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), fontWeight = FontWeight.Bold) },
+        )
+        Column(Modifier.padding(horizontal = 4.dp)) {
+            Bar(if (g.target > 0) g.saved.toFloat() / g.target else 0f, p.goal, Modifier.sensitive(hide), height = 14.dp)
+            val eta = if (plan.done) null else plan.eta?.let { "Termina em ${Simulator.monthYear(it)}." }
+            val due = if (plan.done || g.deadline == null) null else when {
+                plan.pastDue -> "O prazo era ${g.deadline.br()}."
+                plan.late && plan.needed != null -> "Para o prazo de ${g.deadline.br()}, precisa de ${moneyOf(plan.needed, hide)} por mês."
+                else -> "Prazo: ${g.deadline.br()}."
             }
-            MoneyText(g.saved, style = BigMoney.copy(fontSize = 35.sp))
-            Bar(if (g.target > 0) g.saved.toFloat() / g.target else 0f, p.goal, Modifier.padding(top = 6.dp, bottom = 10.dp).sensitive(hide))
-            Text(
-                if (plan.done) "Meta atingida: ${moneyOf(g.target, hide)}."
-                else "Faltam ${moneyOf(plan.remaining, hide)} de ${moneyOf(g.target, hide)}." + (plan.eta?.let { " Termina em ${Simulator.monthYear(it)}." } ?: ""),
-                style = MaterialTheme.typography.bodyMedium, color = p.muted,
-            )
-            if (!plan.done && g.deadline != null) Text(
-                when {
-                    plan.pastDue -> "O prazo era ${g.deadline.br()}."
-                    plan.late && plan.needed != null -> "Para o prazo de ${g.deadline.br()}, precisa de ${moneyOf(plan.needed, hide)} por mês."
-                    else -> "Prazo: ${g.deadline.br()}."
-                },
-                style = MaterialTheme.typography.bodyMedium, color = if (plan.late || plan.pastDue) p.warning else p.muted,
-            )
+            val line = listOfNotNull(eta, due).joinToString(" ")
+            if (line.isNotEmpty()) Text(line, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = if (plan.late || plan.pastDue) p.warning else p.muted)
         }
         Panel {
             if (g.outside) PanelRow("Guardo por fora", subtitle = "Marcar um mês não mexe no saldo", first = true, chevron = true, onClick = { nav.open(Sheet.GoalEdit(g.id)) })
-            else PanelRow(acc.name, subtitle = "O valor sai desta conta", first = true, onClick = { nav.open(Sheet.GoalEdit(g.id)) },
+            else PanelRow(acc.name, subtitle = "O valor sai desta conta", icon = Ico.BANK, first = true, onClick = { nav.open(Sheet.GoalEdit(g.id)) },
                 trailing = { MoneyText(Finance.accountBalance(s, acc), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)) })
         }
         if (g.monthly > 0) Glass(padding = 14.dp) {
@@ -299,7 +283,7 @@ internal fun GoalDetailContent(s: AppState, g: Goal) {
         if (want > 0) {
             Text(if (g.outside) "Marque quando guardar. O saldo da conta não muda." else "Ao marcar, o dinheiro sai da conta e vai para a meta. Não conta como despesa.",
                 Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyMedium, color = p.muted)
-            MainButton("Guardar ${moneyOf(want, hide)} de ${month(ym)}", p.ink, p.onInk) { saveMonth(nav, dialogs, g.id, ym, want, today) }
+            MainButton("Guardar ${moneyOf(want, hide)} de ${month(ym)}", p.fab ?: LocalPlain.current.accent, p.onFab ?: p.onAccent) { saveMonth(nav, dialogs, g.id, ym, want, today) }
         } else if (g.monthly > 0 && (got > 0 || ym in g.closed)) {
             Text(if (got <= 0) "Você pulou este mês." else if (g.outside) "${moneyOf(got, hide)} guardados neste mês." else "${moneyOf(got, hide)} foram para a meta neste mês. O lançamento está em Lançamentos.",
                 Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyMedium, color = p.muted)
@@ -310,9 +294,9 @@ internal fun GoalDetailContent(s: AppState, g: Goal) {
 
 @Composable
 private fun MainButton(text: String, bg: Color, fg: Color, onClick: () -> Unit) = Box(
-    Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(50)).background(bg).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
+    Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(50)).background(bg).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
     contentAlignment = Alignment.Center,
-) { Text(text, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+) { Text(text, color = fg, fontWeight = FontWeight.Medium, fontSize = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
 
 private fun cellName(ym: YearMonth) = month(ym).let { if (it.length <= 4) it else it.take(3) + "." }
 
@@ -329,7 +313,7 @@ private fun MonthCell(c: GoalMonths.Cell, cur: YearMonth, hide: Boolean, modifie
         GoalMonths.State.SKIPPED -> "pulado"
         GoalMonths.State.FUTURE -> "ainda não chegou"
     }
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(20.dp)
     Column(
         modifier.heightIn(min = 70.dp).clip(shape).background(when { done -> p.washGoal; current -> p.washBlue; else -> p.washGray.copy(alpha = 0.45f) })
             .then(if (current) Modifier.border(2.dp, p.accent, shape) else Modifier)
@@ -399,7 +383,7 @@ internal fun GoalShortSheet(s: AppState, id: String, close: () -> Unit) {
 @Composable
 internal fun Choice(on: Boolean, title: String, text: String, onPick: () -> Unit) {
     val p = Fin.c
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(24.dp)
     Row(
         Modifier.fillMaxWidth().padding(vertical = 4.dp).heightIn(min = 68.dp).clip(shape).background(if (on) p.washBlue else com.finanplus.ui.components.controlColor())
             .then(if (on) Modifier.border(2.dp, p.accent, shape) else Modifier)

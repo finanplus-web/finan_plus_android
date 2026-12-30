@@ -63,8 +63,8 @@ internal class RepoBackend(private val ctx: Context) : LanBackend {
         cached?.takeIf { cachedKey == key }?.let { return it }
         val t = linkedMapOf<String, Any?>(
             "id" to id.json,
-            "light" to css(paletteFor(id, ctx, dark = false)),
-            "dark" to css(paletteFor(id, ctx, dark = true)),
+            "light" to css(paletteFor(id, dark = false)),
+            "dark" to css(paletteFor(id, dark = true)),
         )
         cachedKey = key; cached = t
         return t

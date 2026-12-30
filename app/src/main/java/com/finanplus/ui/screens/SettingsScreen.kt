@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -79,6 +80,7 @@ import com.finanplus.ui.screenPadding
 import com.finanplus.ui.components.color
 import com.finanplus.ui.components.wash
 import com.finanplus.ui.theme.Fin
+import com.finanplus.ui.theme.Ground
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -94,6 +96,16 @@ private val THEME_SWATCH = mapOf(
     ThemeId.PESSEGO to (0xFFF6D9C9 to 0xFF4A2A1E), ThemeId.PESSEGO_OLED to (0xFF2A1A13 to 0xFFF1C3AB),
     ThemeId.CEU to (0xFFCFE3F2 to 0xFFF4E3A8), ThemeId.CEU_OLED to (0xFF12222F to 0xFFF4E3A8),
 )
+
+/** O fundo de cada página de Ajustes, na cor do assunto. */
+internal fun settingsGround(page: String?): Ground = when (page) {
+    "Aparência", "Assistente" -> Ground.CARD
+    "Notificações e widget", "Dados e backup" -> Ground.GOAL
+    "Recorrências", "Privacidade e segurança" -> Ground.GREEN
+    FEATURES_PAGE, "Cálculo do saldo", "Acesso pela rede", "Atualizações" -> Ground.BLUE
+    DONATE_PAGE -> Ground.RED
+    else -> Ground.BASE
+}
 
 @Composable
 fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
@@ -183,6 +195,7 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
     val requested by SettingsOpen.page.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(requested) { requested?.let { page.value = it; SettingsOpen.page.value = null } }
     androidx.activity.compose.BackHandler(enabled = page.value != null) { page.value = null }
+    androidx.compose.runtime.SideEffect { SettingsOpen.shown.value = page.value }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     androidx.compose.runtime.LaunchedEffect(page.value) { listState.scrollToItem(0) }
     androidx.compose.runtime.CompositionLocalProvider(LocalSettingsPage provides page) {
@@ -190,18 +203,25 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
         if (page.value == null) item {
             BackLink("Início") { nav.tab = com.finanplus.ui.Tab.HOME }
             Text("Ajustes", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 4.dp).semantics { heading() })
-            Row(Modifier.padding(start = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Tudo fica criptografado neste aparelho.", style = MaterialTheme.typography.bodyMedium, color = p.muted)
+            Text("Tudo fica criptografado neste aparelho.", Modifier.padding(start = 4.dp, bottom = 6.dp), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+            if (!dev.lockEnabled && activity.canUseBiometric()) BiometricInvite {
+                activity.promptBiometric(
+                    title = "Ativar desbloqueio por digital", withPinFallback = false,
+                    onSuccess = { prefs.update { it.copy(biometric = true, widgetValues = false) }; scope.launch { com.finanplus.widget.BalanceWidget.refresh(ctx) } },
+                    onFail = { dialogs.notice("Digital", it) },
+                )
             }
         }
 
         item { SettingsGroup("Personalização") {
-            Collapsible("Aparência", first = true, summary =  "Tema: ${s.theme.label}" + if (dev.glass) " · efeito vidro" else "") {
-                SwitchRow(
-                    "Efeito vidro",
-                    "Cartões translúcidos sobre um fundo com brilhos suaves nas cores do tema. Vale para todos os temas.",
-                    dev.glass,
-                ) { v -> prefs.update { it.copy(glass = v) } }
+            Collapsible("Aparência", first = true, summary =  "Tema: ${s.theme.label}" + if (dev.glass) " · efeito vidro" else "", block = false) {
+                SettingsBlock {
+                    SwitchRow(
+                        "Efeito vidro",
+                        "Cartões translúcidos sobre um fundo com brilhos suaves nas cores do tema. Vale para todos os temas.",
+                        dev.glass,
+                    ) { v -> prefs.update { it.copy(glass = v) } }
+                }
                 // amostras: o fundo do tema com a cor de destaque; a escolhida ganha contorno
                 ThemeId.entries.chunked(3).forEach { row ->
                     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -209,16 +229,16 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
                             val on = s.theme == t
                             val (a, b) = THEME_SWATCH.getValue(t)
                             Column(
-                                Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
+                                Modifier.weight(1f).clip(RoundedCornerShape(26.dp))
                                     .clickable(role = Role.RadioButton) { Repo.update { it.copy(theme = t) } }
                                     .semantics { stateDescription = if (on) "selecionado" else "" },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Box(
-                                    Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(20.dp)).background(androidx.compose.ui.graphics.Color(a))
-                                        .border(if (on) 3.dp else 1.dp, if (on) p.accent else p.border, RoundedCornerShape(20.dp)).padding(10.dp),
+                                    Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(26.dp)).background(androidx.compose.ui.graphics.Color(a))
+                                        .border(if (on) 3.dp else 1.dp, if (on) p.accent else p.border, RoundedCornerShape(26.dp)).padding(12.dp),
                                     contentAlignment = Alignment.BottomEnd,
-                                ) { Box(Modifier.size(24.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(b))) }
+                                ) { Box(Modifier.size(32.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(b))) }
                                 Text(t.label, Modifier.padding(top = 6.dp, bottom = 2.dp), style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) p.accent else p.text)
                             }
@@ -228,19 +248,23 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
                 }
             }
             // recursos opcionais (RECURSOS.md): o que aparece no app
-            Collapsible(FEATURES_PAGE, if (s.hiddenFeatures.isEmpty()) "Tudo visível" else com.finanplus.core.Words.count(com.finanplus.core.Features.hidden(s).size, "recurso oculto", "recursos ocultos")) {
+            Collapsible(FEATURES_PAGE, if (s.hiddenFeatures.isEmpty()) "Tudo visível" else com.finanplus.core.Words.count(com.finanplus.core.Features.hidden(s).size, "recurso oculto", "recursos ocultos"), block = false) {
                 FeaturesSettings(s)
             }
             val notifOn = dev.notifications && Reminders.canNotify(ctx)
-            Collapsible("Notificações e widget", if (notifOn) "Avisos: " + com.finanplus.core.NotifyRules.daysLabel(dev.notify.weekdays).replaceFirstChar { it.lowercase() } + " · " + com.finanplus.core.NotifyRules.daysBeforeLabel(dev.notify.daysBefore).replaceFirstChar { it.lowercase() } else "Avisos de vencimento desligados") {
-                SwitchRow("Avisar vencimentos", "Por volta das 9h, só quando houver algo para avisar", notifOn) { v ->
-                    if (v && Build.VERSION.SDK_INT >= 33 && !Reminders.canNotify(ctx)) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    else prefs.update { it.copy(notifications = v) }
+            Collapsible("Notificações e widget", if (notifOn) "Avisos: " + com.finanplus.core.NotifyRules.daysLabel(dev.notify.weekdays).replaceFirstChar { it.lowercase() } + " · " + com.finanplus.core.NotifyRules.daysBeforeLabel(dev.notify.daysBefore).replaceFirstChar { it.lowercase() } else "Avisos de vencimento desligados", block = false) {
+                SettingsBlock {
+                    SwitchRow("Avisar vencimentos", "Por volta das 9h, só quando houver algo para avisar", notifOn) { v ->
+                        if (v && Build.VERSION.SDK_INT >= 33 && !Reminders.canNotify(ctx)) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        else prefs.update { it.copy(notifications = v) }
+                    }
                 }
                 if (notifOn) NotifySettings(dev.notify) { f -> prefs.update { it.copy(notify = f(it.notify)) } }
-                SwitchRow("Mostrar valores no widget", "Desligado, o widget mostra “R$ ••••”", dev.widgetValues) { v ->
-                    prefs.update { it.copy(widgetValues = v) }
-                    scope.launch { com.finanplus.widget.BalanceWidget.refresh(ctx) }
+                SettingsBlock(Modifier.padding(top = 12.dp)) {
+                    SwitchRow("Mostrar valores no widget", "Desligado, o widget mostra “R$ ••••”", dev.widgetValues) { v ->
+                        prefs.update { it.copy(widgetValues = v) }
+                        scope.launch { com.finanplus.widget.BalanceWidget.refresh(ctx) }
+                    }
                 }
             }
         } }
@@ -269,101 +293,100 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
         } }
 
         item { SettingsGroup("Segurança e dados") {
-            Collapsible("Privacidade e segurança", first = true, summary = (if (dev.lockEnabled) "Bloqueio ativo" else "Bloqueio desativado") + if (s.privacy) " · valores ocultos" else "") {
-                Text("Bloqueio do app", fontWeight = FontWeight.SemiBold)
-                Text(
-                    when {
-                        dev.hasPin && dev.biometric -> "Ativo: PIN ou digital"
-                        dev.hasPin -> "Ativo: PIN"
-                        dev.biometric -> "Ativo: digital (alternativa: bloqueio de tela do Android)"
-                        else -> "Desativado. Defina um PIN, ative a digital, ou os dois."
-                    },
-                    style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(bottom = 8.dp),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill(if (dev.hasPin) "Remover PIN" else "Definir PIN", Modifier.weight(1f)) {
-                        if (dev.hasPin) dialogs.input("Remover PIN", "Digite o PIN atual para confirmar.", "PIN atual", password = true) { pin ->
-                            val wait = AppLock.waitSeconds()
-                            if (wait > 0) { dialogs.notice("Aguarde", "Muitas tentativas erradas. Tente de novo em ${waitText(wait)}."); return@input }
-                            AppLock.registerAttempt() // mesmo limite de tentativas da tela de bloqueio
-                            scope.launch {
-                                if (Pin.verify(pin, dev.pinHash)) { AppLock.resetFails(); prefs.update { it.copy(pinHash = "") } }
-                                else dialogs.notice("Não foi possível remover", "PIN incorreto.")
-                            }
-                        } else dialogs.input("Definir PIN", "Use de 4 a 8 números.", "Novo PIN", password = true) { p1 ->
-                            if (!Pin.isValidFormat(p1)) { dialogs.notice("PIN inválido", "Use de 4 a 8 números."); return@input }
-                            dialogs.input("Confirmar PIN", "Digite o PIN de novo.", "Repita o PIN", password = true) { p2 ->
-                                if (p1 != p2) { dialogs.notice("PIN não definido", "Os PINs não conferem."); return@input }
+            Collapsible("Privacidade e segurança", first = true, summary = (if (dev.lockEnabled) "Bloqueio ativo" else "Bloqueio desativado") + if (s.privacy) " · valores ocultos" else "", block = false) {
+                Glass(padding = 18.dp, wash = p.inset) {
+                    Text("Bloqueio do app", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        when {
+                            dev.hasPin && dev.biometric -> "Ativo: PIN ou digital"
+                            dev.hasPin -> "Ativo: PIN"
+                            dev.biometric -> "Ativo: digital (alternativa: bloqueio de tela do Android)"
+                            else -> "Desativado. Defina um PIN, ative a digital, ou os dois."
+                        },
+                        style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        com.finanplus.ui.components.BlockButton(if (dev.hasPin) "Remover PIN" else "Definir PIN", Modifier.weight(1f), icon = com.finanplus.ui.components.Ico.LOCK) {
+                            if (dev.hasPin) dialogs.input("Remover PIN", "Digite o PIN atual para confirmar.", "PIN atual", password = true) { pin ->
+                                val wait = AppLock.waitSeconds()
+                                if (wait > 0) { dialogs.notice("Aguarde", "Muitas tentativas erradas. Tente de novo em ${waitText(wait)}."); return@input }
+                                AppLock.registerAttempt() // mesmo limite de tentativas da tela de bloqueio
                                 scope.launch {
-                                    val h = Pin.hash(p1)
-                                    val hadWidgetValues = prefs.value.widgetValues
-                                    // com bloqueio, o widget passa a ocultar os valores (senão o saldo aparece na tela inicial sem PIN)
-                                    prefs.update { it.copy(pinHash = h, widgetValues = false) }
-                                    com.finanplus.widget.BalanceWidget.refresh(ctx)
-                                    dialogs.notice("PIN ativado", "O PIN será pedido ao abrir o app." + if (hadWidgetValues) " Os valores do widget foram ocultados; dá para mostrar de novo em “Notificações e widget”." else "")
+                                    if (Pin.verify(pin, dev.pinHash)) { AppLock.resetFails(); prefs.update { it.copy(pinHash = "") } }
+                                    else dialogs.notice("Não foi possível remover", "PIN incorreto.")
+                                }
+                            } else dialogs.input("Definir PIN", "Use de 4 a 8 números.", "Novo PIN", password = true) { p1 ->
+                                if (!Pin.isValidFormat(p1)) { dialogs.notice("PIN inválido", "Use de 4 a 8 números."); return@input }
+                                dialogs.input("Confirmar PIN", "Digite o PIN de novo.", "Repita o PIN", password = true) { p2 ->
+                                    if (p1 != p2) { dialogs.notice("PIN não definido", "Os PINs não conferem."); return@input }
+                                    scope.launch {
+                                        val h = Pin.hash(p1)
+                                        val hadWidgetValues = prefs.value.widgetValues
+                                        // com bloqueio, o widget passa a ocultar os valores (senão o saldo aparece na tela inicial sem PIN)
+                                        prefs.update { it.copy(pinHash = h, widgetValues = false) }
+                                        com.finanplus.widget.BalanceWidget.refresh(ctx)
+                                        dialogs.notice("PIN ativado", "O PIN será pedido ao abrir o app." + if (hadWidgetValues) " Os valores do widget foram ocultados; dá para mostrar de novo em “Notificações e widget”." else "")
+                                    }
                                 }
                             }
                         }
                     }
                 }
-                if (activity.canUseBiometric()) {
-                    SwitchRow(
-                        "Desbloquear com digital",
-                        if (dev.hasPin) "Use a digital ou o PIN, o que preferir" else "Funciona sozinha ou junto com o PIN",
-                        dev.biometric,
-                    ) { v ->
-                        // Confirma com a digital antes de ligar (garante que funciona) ou de desligar.
-                        activity.promptBiometric(
-                            title = if (v) "Ativar desbloqueio por digital" else "Desativar desbloqueio por digital",
-                            withPinFallback = false,
-                            onSuccess = {
-                                prefs.update { it.copy(biometric = v, widgetValues = if (v) false else it.widgetValues) }
-                                scope.launch { com.finanplus.widget.BalanceWidget.refresh(ctx) }
-                            },
-                            onFail = { dialogs.notice("Digital", it) },
-                        )
-                    }
-                } else if (dev.biometric) {
-                    SwitchRow("Desbloquear com digital", "Nenhuma biometria forte (digital ou rosto 3D) disponível no aparelho agora", true) { prefs.update { it.copy(biometric = false) } }
-                } else {
-                    Text("Para usar a digital, cadastre uma em Configurações do Android › Segurança.", style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(vertical = 6.dp))
-                }
-                SwitchRow("Ocultar valores", "Esconde os valores em reais na tela, no widget e nas notificações", s.privacy) { v -> Repo.update { it.copy(privacy = v) } }
-                if (dev.lockEnabled) SelectField(
-                    "Pedir desbloqueio ao voltar ao app",
-                    AppLock.AUTOLOCK_OPTIONS.map {
-                        it to when (it) {
-                            AppLock.AUTOLOCK_IMMEDIATE -> "Imediatamente"
-                            AppLock.AUTOLOCK_ON_OPEN -> "Só ao abrir o app"
-                            else -> "Após $it minuto${if (it > 1) "s" else ""} em segundo plano"
+                SettingsBlock(Modifier.padding(top = 10.dp)) {
+                    if (activity.canUseBiometric()) {
+                        SwitchRow(
+                            "Desbloquear com digital",
+                            if (dev.hasPin) "Use a digital ou o PIN, o que preferir" else "Funciona sozinha ou junto com o PIN",
+                            dev.biometric,
+                        ) { v ->
+                            // Confirma com a digital antes de ligar (garante que funciona) ou de desligar.
+                            activity.promptBiometric(
+                                title = if (v) "Ativar desbloqueio por digital" else "Desativar desbloqueio por digital",
+                                withPinFallback = false,
+                                onSuccess = {
+                                    prefs.update { it.copy(biometric = v, widgetValues = if (v) false else it.widgetValues) }
+                                    scope.launch { com.finanplus.widget.BalanceWidget.refresh(ctx) }
+                                },
+                                onFail = { dialogs.notice("Digital", it) },
+                            )
                         }
-                    },
-                    dev.autoLock, { v -> prefs.update { it.copy(autoLock = v) } },
-                )
-                SwitchRow("Bloquear capturas de tela", "Também esconde o conteúdo na lista de apps recentes", dev.secureScreen) { v -> prefs.update { it.copy(secureScreen = v) } }
+                    } else if (dev.biometric) {
+                        SwitchRow("Desbloquear com digital", "Nenhuma biometria forte (digital ou rosto 3D) disponível no aparelho agora", true) { prefs.update { it.copy(biometric = false) } }
+                    } else {
+                        Text("Para usar a digital, cadastre uma em Configurações do Android › Segurança.", style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(vertical = 6.dp))
+                    }
+                    SwitchRow("Ocultar valores", "Esconde os valores em reais na tela, no widget e nas notificações", s.privacy) { v -> Repo.update { it.copy(privacy = v) } }
+                    if (dev.lockEnabled) SelectField(
+                        "Pedir desbloqueio ao voltar ao app",
+                        AppLock.AUTOLOCK_OPTIONS.map {
+                            it to when (it) {
+                                AppLock.AUTOLOCK_IMMEDIATE -> "Imediatamente"
+                                AppLock.AUTOLOCK_ON_OPEN -> "Só ao abrir o app"
+                                else -> "Após $it minuto${if (it > 1) "s" else ""} em segundo plano"
+                            }
+                        },
+                        dev.autoLock, { v -> prefs.update { it.copy(autoLock = v) } },
+                    )
+                    SwitchRow("Bloquear capturas de tela", "Também esconde o conteúdo na lista de apps recentes", dev.secureScreen) { v -> prefs.update { it.copy(secureScreen = v) } }
+                }
                 Text(
                     "Os dados ficam criptografados (AES-256) com uma chave guardada no Android Keystore deste aparelho. O PIN e a biometria impedem o acesso pelo app; o PIN nunca vai para o backup.",
-                    style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 6.dp),
-                )
-            }
-            if (page.value == null && !dev.lockEnabled && activity.canUseBiometric()) BiometricInvite {
-                activity.promptBiometric(
-                    title = "Ativar desbloqueio por digital", withPinFallback = false,
-                    onSuccess = { prefs.update { it.copy(biometric = true, widgetValues = false) }; scope.launch { com.finanplus.widget.BalanceWidget.refresh(ctx) } },
-                    onFail = { dialogs.notice("Digital", it) },
+                    style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 10.dp, start = 6.dp, end = 6.dp),
                 )
             }
             val lan by com.finanplus.lan.Lan.ui.collectAsState()
             // oculto, mas ligado: continua aqui para poder desligar
-            if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.LAN) || lan.running) Collapsible("Acesso pela rede", if (lan.running) "Ligado · " + (if (lan.devices.size == 1) "1 aparelho conectado" else "${lan.devices.size} aparelhos conectados") else "Lançar e exportar pelo navegador de outro aparelho") {
+            if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.LAN) || lan.running) Collapsible("Acesso pela rede", if (lan.running) "Ligado · " + (if (lan.devices.size == 1) "1 aparelho conectado" else "${lan.devices.size} aparelhos conectados") else "Lançar e exportar pelo navegador de outro aparelho", block = false) {
                 com.finanplus.lan.LanSettings(lan)
             }
             val auto by com.finanplus.data.AutoBackup.state.collectAsState()
-            Collapsible("Dados e backup", if (auto.enabled) "Backup automático ligado · restauração, CSV e PDF" else "Backup, backup automático, restauração, CSV e PDF") {
+            Collapsible("Dados e backup", if (auto.enabled) "Backup automático ligado · restauração, CSV e PDF" else "Backup, backup automático, restauração, CSV e PDF", block = false) {
+                SettingsBlock {
                 ActionRow(com.finanplus.ui.components.Ico.SAVE, com.finanplus.ui.components.Tone.PRIMARY, "Backup JSON", "Também abre no Finan+ web e no Linux", first = true) { AppLock.allowExternalOnce(); exportJson.launch("backup-finan-plus-${LocalDate.now()}.json") }
                 ActionRow(com.finanplus.ui.components.Ico.RESTORE, com.finanplus.ui.components.Tone.CARD, "Restaurar", "De um arquivo de backup") { AppLock.allowExternalOnce(); importJson.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
                 ActionRow(com.finanplus.ui.components.Ico.TABLE, com.finanplus.ui.components.Tone.POSITIVE, "Exportar CSV", "Para abrir em planilha") { AppLock.allowExternalOnce(); exportCsv.launch("lancamentos-${LocalDate.now()}.csv") }
                 ActionRow(com.finanplus.ui.components.Ico.PDF, com.finanplus.ui.components.Tone.NEGATIVE, "Relatório em PDF", "Do período que você escolher") { nav.open(Sheet.ReportPdf()) }
+                }
                 AutoBackupSettings()
                 Spacer(Modifier.height(16.dp))
                 DeleteButton("Apagar tudo") {
@@ -380,11 +403,11 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
             Collapsible("Atualizações", first = true, summary = if (dev.updateCheck) "Busca no GitHub ligada" else "Busca no GitHub desligada") {
                 UpdateSettings()
             }
-            Collapsible(DONATE_PAGE, summary = "Doe por Pix, de qualquer valor") {
+            Collapsible(DONATE_PAGE, summary = "Doe por Pix, de qualquer valor", block = false) {
                 DonationSection()
             }
-            Collapsible("Sobre", summary = "Conheça o Finan+ · versão ${BuildConfig.VERSION_NAME}") {
-                Pill("Ver apresentação", Modifier.fillMaxWidth().padding(bottom = 8.dp), icon = com.finanplus.ui.components.Ico.ASSIST) { Welcome.reopen.value = true }
+            Collapsible("Sobre", summary = "Conheça o Finan+ · versão ${BuildConfig.VERSION_NAME}", block = false) {
+                com.finanplus.ui.components.BlockButton("Ver apresentação", Modifier.fillMaxWidth().padding(bottom = 10.dp), icon = com.finanplus.ui.components.Ico.ASSIST, quiet = true) { Welcome.reopen.value = true }
                 AboutText()
             }
         } }
@@ -399,30 +422,47 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
 private fun NotifySettings(o: com.finanplus.core.NotifyOptions, set: ((com.finanplus.core.NotifyOptions) -> com.finanplus.core.NotifyOptions) -> Unit) {
     val p = Fin.c
     val rules = com.finanplus.core.NotifyRules
-    Text("Avisar sobre", Modifier.padding(top = 14.dp, bottom = 2.dp, start = 2.dp).semantics { heading() }, style = MaterialTheme.typography.labelLarge, color = p.muted, fontWeight = FontWeight.SemiBold)
-    SwitchRow("Contas a pagar", "Despesas pendentes que vencem em breve", o.bills) { v -> set { it.copy(bills = v) } }
-    SwitchRow("Contas atrasadas", "Despesas vencidas que ainda não foram pagas", o.overdue) { v -> set { it.copy(overdue = v) } }
-    SwitchRow("Valores a receber", "Receitas previstas para o dia", o.income) { v -> set { it.copy(income = v) } }
-    SwitchRow("Faturas do cartão", "Faturas fechadas com valor a pagar", o.invoices) { v -> set { it.copy(invoices = v) } }
+    com.finanplus.ui.components.GroupTitle("Avisar sobre")
+    SettingsBlock {
+        SwitchRow("Contas a pagar", "Despesas pendentes que vencem em breve", o.bills) { v -> set { it.copy(bills = v) } }
+        SwitchRow("Contas atrasadas", "Despesas vencidas que ainda não foram pagas", o.overdue) { v -> set { it.copy(overdue = v) } }
+        SwitchRow("Valores a receber", "Receitas previstas para o dia", o.income) { v -> set { it.copy(income = v) } }
+        SwitchRow("Faturas do cartão", "Faturas fechadas com valor a pagar", o.invoices) { v -> set { it.copy(invoices = v) } }
+    }
     SelectField(
         "Avisar com antecedência",
         com.finanplus.core.NotifyOptions.DAYS_BEFORE_OPTIONS.map { it to rules.daysBeforeLabel(it) },
         o.daysBefore, { v -> set { it.copy(daysBefore = v) } }, Modifier.padding(top = 10.dp),
     )
-    Text("Dias da semana", Modifier.padding(top = 14.dp, bottom = 2.dp, start = 2.dp).semantics { heading() }, style = MaterialTheme.typography.labelLarge, color = p.muted, fontWeight = FontWeight.SemiBold)
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (d in 1..7) {
-            val on = d in o.weekdays
-            FormChip(rules.dayShort(d), on, null) { set { it.copy(weekdays = if (on) it.weekdays - d else it.weekdays + d) } }
+    com.finanplus.ui.components.GroupTitle("Dias da semana")
+    // sete na mesma linha; com letra muito grande, quatro por linha
+    (1..7).chunked(if (com.finanplus.ui.components.bigText()) 4 else 7).forEach { days ->
+        Row(Modifier.padding(bottom = 5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            days.forEach { d ->
+                val on = d in o.weekdays
+                Box(
+                    Modifier.weight(1f).height(50.dp).clip(RoundedCornerShape(50)).background(if (on) p.washBlue else p.surface)
+                        .clickable(role = Role.Checkbox) { set { it.copy(weekdays = if (on) it.weekdays - d else it.weekdays + d) } }
+                        .semantics { selected = on },
+                    contentAlignment = Alignment.Center,
+                ) { Text(rules.dayShort(d), color = if (on) p.accent else p.text, style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1) }
+            }
         }
     }
     Text(rules.daysLabel(o.weekdays), style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(start = 2.dp, bottom = 4.dp))
-    if (o.weekdays != com.finanplus.core.NotifyOptions.ALL_DAYS) SwitchRow(
-        "Nos outros dias, avisar o que vence hoje",
-        "Fora dos dias escolhidos, o aviso sai só se alguma conta, fatura ou receita vencer no próprio dia",
-        o.dueTodayAnyDay,
-    ) { v -> set { it.copy(dueTodayAnyDay = v) } }
+    if (o.weekdays != com.finanplus.core.NotifyOptions.ALL_DAYS) SettingsBlock(Modifier.padding(top = 6.dp)) {
+        SwitchRow(
+            "Nos outros dias, avisar o que vence hoje",
+            "Fora dos dias escolhidos, o aviso sai só se alguma conta, fatura ou receita vencer no próprio dia",
+            o.dueTodayAnyDay,
+        ) { v -> set { it.copy(dueTodayAnyDay = v) } }
+    }
 }
+
+/** Bloco branco de uma página de Ajustes. */
+@Composable
+internal fun SettingsBlock(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Glass(modifier, padding = 0.dp) { Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), content = content) }
 
 /** Cabeçalho de grupo que facilita localizar preferências sem aumentar o número de telas. */
 @Composable
@@ -458,12 +498,12 @@ private fun ActionRow(icon: com.finanplus.ui.components.Ico, tone: com.finanplus
 @Composable
 private fun BiometricInvite(onEnable: () -> Unit) {
     val p = Fin.c
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(RoundedCornerShape(20.dp)).background(p.washBlue).padding(start = 14.dp, end = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("Proteja o app com sua digital.", Modifier.weight(1f).padding(vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = p.text)
-        com.finanplus.ui.components.BlockButton("Ativar", Modifier.padding(vertical = 6.dp), onClick = onEnable)
+    Glass(Modifier.padding(top = 6.dp), padding = 0.dp, wash = p.inset) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            com.finanplus.ui.components.IconTile(com.finanplus.ui.components.Ico.FINGERPRINT, p.accent, p.inset, size = 44.dp)
+            Text("Proteja o app com sua digital.", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium)
+            com.finanplus.ui.components.BlockButton("Ativar", onClick = onEnable)
+        }
     }
 }
 
@@ -472,7 +512,7 @@ private fun BiometricInvite(onEnable: () -> Unit) {
  * do item, com "‹ Ajustes" para voltar. Um conceito, um ícone (REDESIGN-COERENCIA.md).
  */
 @Composable
-private fun Collapsible(title: String, summary: String, first: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+private fun Collapsible(title: String, summary: String, first: Boolean = false, block: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val page = LocalSettingsPage.current
     val p = Fin.c
     val icon = when (title) {
@@ -503,9 +543,9 @@ private fun Collapsible(title: String, summary: String, first: Boolean = false, 
         }
         title -> {
             BackLink("Ajustes") { page.value = null }
-            Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 25.sp), modifier = Modifier.padding(start = 4.dp).semantics { heading() })
+            Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 27.sp, lineHeight = 33.sp), modifier = Modifier.padding(start = 4.dp).semantics { heading() })
             Text(summary, style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
-            Glass(padding = 18.dp) { content() }
+            if (block) Glass(padding = 18.dp) { content() } else Column(Modifier.fillMaxWidth()) { content() }
         }
         else -> Unit
     }
@@ -519,18 +559,21 @@ private fun AboutText() {
         "Funciona sem internet, sem conta e sem cadastro. Os dados ficam só no aparelho, criptografados (AES-256, com chave no Android Keystore). O acesso pela rede é opcional e funciona apenas na sua rede local.",
         "O assistente também roda no aparelho, com regras simples e código aberto, sem IA externa.",
     )
-    paras.forEach { Text(it, color = p.muted, modifier = Modifier.padding(bottom = 12.dp)) }
-    Text("Seus dados financeiros ficam no seu celular.", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 14.dp))
-    Text("Desenvolvimento", style = MaterialTheme.typography.titleMedium)
-    Text(
-        "Projeto independente de bezkyn, que concebe, decide e testa o app. A inteligência artificial ajuda a escrever e revisar o código.",
-        color = p.muted, modifier = Modifier.padding(vertical = 8.dp),
-    )
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.washBlue).padding(17.dp)) {
-        Eyebrow("Idealizado e desenvolvido por")
-        Text("bezkyn", style = MaterialTheme.typography.titleLarge)
+    Glass(padding = 18.dp) {
+        paras.forEach { Text(it, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), modifier = Modifier.padding(bottom = 10.dp)) }
+        Text("Seus dados financeiros ficam no seu celular.", fontWeight = FontWeight.SemiBold)
     }
-    LicenseNotice()
+    com.finanplus.ui.components.GroupTitle("Desenvolvimento")
+    Glass(padding = 18.dp, wash = p.washBlue) {
+        Eyebrow("Idealizado e desenvolvido por")
+        Text("bezkyn", style = MaterialTheme.typography.headlineSmall.copy(fontSize = 27.sp, lineHeight = 33.sp))
+        Text(
+            "Projeto independente de bezkyn, que concebe, decide e testa o app. A inteligência artificial ajuda a escrever e revisar o código.",
+            style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted, modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+    com.finanplus.ui.components.GroupTitle("Licença")
+    Glass(padding = 18.dp) { LicenseNotice() }
 }
 
 /** Avisos legais exigidos pela GPL (seção 5d) e o texto completo da licença, que vai dentro do app. */
@@ -538,7 +581,6 @@ private fun AboutText() {
 private fun LicenseNotice() {
     val p = Fin.c
     var full by rememberSaveable { mutableStateOf(false) }
-    Text("Licença", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 18.dp))
     Text(
         "Finan+ — Copyright (C) 2026 Juscelino Be.\n\n" +
             "Este programa é software livre: você pode redistribuí-lo e/ou modificá-lo sob os termos da Licença Pública Geral GNU (GNU GPL), " +

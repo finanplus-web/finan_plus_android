@@ -66,6 +66,8 @@ import com.finanplus.ui.components.ManageItem
 import com.finanplus.ui.components.Pill
 import com.finanplus.ui.components.SwitchRow
 import com.finanplus.ui.theme.Fin
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import java.time.LocalDate
 
 /*
@@ -98,21 +100,20 @@ private fun WhyToggle(why: String) {
         if (open) "Ocultar explicação" else "Por quê?",
         color = p.accent, fontWeight = FontWeight.Bold, fontSize = 13.sp,
         modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { open = !open }
-            .semantics { stateDescription = if (open) "explicação aberta" else "explicação fechada" }.padding(vertical = 6.dp),
+            .semantics { stateDescription = if (open) "explicação aberta" else "explicação fechada" }.heightIn(min = 48.dp).wrapContentHeight().padding(horizontal = 2.dp),
     )
     if (open) Text(
         why, style = MaterialTheme.typography.bodySmall, color = p.muted,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.accent2.copy(alpha = 0.6f)).padding(10.dp),
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.inset).padding(12.dp),
     )
 }
 
 @Composable
 private fun TipItem(t: Insight, onDismiss: (() -> Unit)?, onOpen: (() -> Unit)?) {
-    val p = Fin.c
-    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(p.accent2.copy(alpha = 0.45f)).padding(12.dp)) {
+    Glass(Modifier.padding(vertical = 5.dp), padding = 16.dp, wash = Fin.c.washGoal) {
         Eyebrow(t.type.label)
-        Text(t.title, fontWeight = FontWeight.Bold)
-        Text(t.text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp))
+        Text(t.title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), fontWeight = FontWeight.Bold)
+        Text(t.text, style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted, modifier = Modifier.padding(top = 2.dp))
         WhyToggle(t.why)
         if (onOpen != null || onDismiss != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
             if (onOpen != null) Pill("Ver lançamentos", onClick = onOpen)
@@ -248,7 +249,7 @@ fun AssistantSheet(s: AppState, close: () -> Unit) {
         com.finanplus.ui.components.PrimaryButton("Perguntar") { asked = question.trim() }
         if (asked.isNotEmpty()) {
             val a = remember(asked, s, money) { Ask.answer(asked, s, today, money) }
-            Glass(Modifier.padding(top = 10.dp), padding = 18.dp, brush = com.finanplus.ui.components.heroBrush()) {
+            Glass(Modifier.padding(top = 10.dp), padding = 18.dp, wash = p.washBlue) {
                 Text(a.text, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp))
                 Text(a.understood, style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 6.dp))
                 if (a.matches.isNotEmpty()) Pill("Ver lançamentos", Modifier.padding(top = 8.dp)) {
@@ -261,9 +262,13 @@ fun AssistantSheet(s: AppState, close: () -> Unit) {
 
     if (dev.assistTips) {
         val report = remember(s, money, today) { Insights.report(s, today, money) }
+        // a primeira frase em destaque; o resto, no painel
+        Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 12.dp)) {
+            Text(report.title, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium)
+            report.lines.firstOrNull()?.let { Text(it, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 27.sp, lineHeight = 34.sp, letterSpacing = (-0.4).sp), modifier = Modifier.padding(top = 4.dp)) }
+        }
         Glass(padding = 18.dp) {
-            Text(report.title, style = MaterialTheme.typography.titleMedium)
-            report.lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp)) }
+            report.lines.drop(1).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp)) }
             WhyToggle(report.why)
         }
         Spacer(Modifier.height(12.dp))

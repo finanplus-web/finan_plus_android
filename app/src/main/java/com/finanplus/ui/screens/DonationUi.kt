@@ -3,7 +3,6 @@
 
 package com.finanplus.ui.screens
 
-import com.finanplus.ui.components.Glass
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -17,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.finanplus.core.Donation
 import com.finanplus.ui.components.Ico
 import com.finanplus.ui.components.Pill
@@ -34,11 +34,11 @@ fun DonationSection() {
     val ctx = LocalContext.current
     val p = Fin.c
     Column {
-        Glass(Modifier.padding(bottom = 10.dp), padding = 22.dp, brush = com.finanplus.ui.components.heroBrush()) {
-            com.finanplus.ui.components.AppIcon(Ico.HEALTH, p.red, size = 46.dp, filled = true)
-            Text("Gratuito, sem anúncios e sem coleta de dados.", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp))
+        Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 14.dp, bottom = 18.dp)) {
+            com.finanplus.ui.components.AppIcon(Ico.HEALTH, p.red, size = 64.dp, filled = true)
+            Text("Gratuito, sem anúncios e sem coleta de dados.", style = MaterialTheme.typography.headlineLarge.copy(fontSize = 33.sp, lineHeight = 39.sp, letterSpacing = (-0.6).sp), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp))
             Text("Se ele ajuda você, dá para apoiar o desenvolvimento com um Pix de qualquer valor. É opcional e nada muda no app.",
-                style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(top = 6.dp))
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), color = p.muted, modifier = Modifier.padding(top = 8.dp))
         }
         com.finanplus.ui.components.BlockButton("Copiar Pix copia e cola", Modifier.fillMaxWidth(), icon = Ico.PIX) {
             copy(ctx, "Pix Finan+", Donation.pixCode, "Pix copiado. Cole no app do seu banco e escolha o valor.")

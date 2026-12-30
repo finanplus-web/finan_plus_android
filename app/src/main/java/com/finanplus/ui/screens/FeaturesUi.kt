@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,6 +53,8 @@ internal const val FEATURES_PAGE = "Recursos do app"
 /** Pedido para abrir uma página de Ajustes a partir de outra tela (o SettingsScreen consome e limpa). */
 object SettingsOpen {
     val page = MutableStateFlow<String?>(null)
+    /** página mostrada agora (null = lista); a cor do fundo de Ajustes sai daqui */
+    val shown = androidx.compose.runtime.mutableStateOf<String?>(null)
     /** centro da engrenagem do Início (coordenadas da raiz): Ajustes abre como um círculo crescendo dali */
     val origin = androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Offset?>(null)
 }
@@ -70,21 +71,22 @@ fun FeaturesSettings(s: AppState) {
     val p = Fin.c
     val dialogs = LocalDialogs.current
     val today = LocalToday.current
-    Text(
+    com.finanplus.ui.components.Glass(padding = 16.dp, wash = p.inset) { Text(
         "Escolha o que aparece no Finan+. Ocultar só tira da tela: nada é apagado, e as contas continuam certas. Itens ocultos somem do Início, de Meu dinheiro, do menu do + e das dicas do Assistente.",
-        style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(bottom = 6.dp),
-    )
+        style = MaterialTheme.typography.bodyMedium,
+    ) }
     Feature.groups.forEach { g ->
-        Text(g, style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(top = 16.dp, bottom = 2.dp).semantics { heading() })
-        Feature.entries.filter { it.group == g }.forEach { f ->
-            SwitchRow(f.title, f.desc, Features.visible(s, f)) { on ->
-                if (on) Repo.update { Features.set(it, f, true) }
-                else {
-                    val warn = Features.hideWarning(s, f, today)
-                    if (warn == null) Repo.update { Features.set(it, f, false) }
-                    else dialogs.confirm("Ocultar ${f.title}?", "$warn Nada é apagado: dá para mostrar de novo aqui quando quiser.", ok = "Ocultar") {
-                        Repo.update { Features.set(it, f, false) }
+        com.finanplus.ui.components.GroupTitle(g)
+        SettingsBlock {
+            Feature.entries.filter { it.group == g }.forEach { f ->
+                SwitchRow(f.title, f.desc, Features.visible(s, f)) { on ->
+                    if (on) Repo.update { Features.set(it, f, true) }
+                    else {
+                        val warn = Features.hideWarning(s, f, today)
+                        if (warn == null) Repo.update { Features.set(it, f, false) }
+                        else dialogs.confirm("Ocultar ${f.title}?", "$warn Nada é apagado: dá para mostrar de novo aqui quando quiser.", ok = "Ocultar") {
+                            Repo.update { Features.set(it, f, false) }
+                        }
                     }
                 }
             }

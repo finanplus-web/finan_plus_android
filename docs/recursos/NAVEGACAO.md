@@ -1,6 +1,6 @@
 # Navegação: barra com o + no centro
 
-> **Desde a 1.24.0 o visual é outro:** veja [Hoje em um relance](../design/HOJE-EM-UM-RELANCE.md). As regras e as contas abaixo continuam valendo; as partes sobre posição, cores e formato contam como era antes.
+> **Desde a 1.24.0 o visual é outro:** veja [Hoje em um relance](../design/HOJE-EM-UM-RELANCE.md) e [Saldo gigante](../design/SALDO-GIGANTE.md). As regras e as contas abaixo continuam valendo; as partes sobre posição, cores e formato contam como era antes.
 
 A barra inferior tem **4 abas e o + no centro**: Início, Lançamentos, **+**, Meu dinheiro e Resumo. Mockup no canvas "Finan+ · navegação lateral direita" (artboards C, D e E).
 

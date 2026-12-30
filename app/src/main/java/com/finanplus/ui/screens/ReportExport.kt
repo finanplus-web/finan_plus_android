@@ -99,17 +99,21 @@ fun ReportExportSheet(s: AppState, initialFrom: LocalDate?, initialTo: LocalDate
         DateField("De", from, { from = it }, Modifier.weight(1f))
         DateField("Até", to, { to = it }, Modifier.weight(1f))
     }
-    SwitchRow("Incluir a lista de lançamentos", "Todos os lançamentos do período, inclusive pendentes", withTxs) { withTxs = it }
 
     val a = from; val b = to
     if (a != null && b != null && !b.isBefore(a)) {
         val r = remember(s, a, b, accumulate) { Reports.build(s, a, b, today, accumulate) }
         val m: (Long) -> String = { if (hide) "R$ ••••" else Money.format(it) }
-        Text(
-            "${com.finanplus.core.Words.count(r.txs.size, "lançamento", "lançamentos")} · receitas ${m(r.income)} · despesas ${m(r.expense)} · saldo ${m(r.balance)}" +
+        com.finanplus.ui.components.Giant(
+            "Saldo do período", r.balance,
+            support = "${com.finanplus.core.Words.count(r.txs.size, "lançamento", "lançamentos")} · receitas ${m(r.income)} · despesas ${m(r.expense)}" +
                 (r.accumulated?.let { " · saldo acumulado ${m(it)}" } ?: ""),
-            style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(vertical = 6.dp),
         )
+    }
+    com.finanplus.ui.components.Glass(Modifier.padding(vertical = 8.dp), padding = 0.dp) {
+        androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
+            SwitchRow("Incluir a lista de lançamentos", "Todos os lançamentos do período, inclusive pendentes", withTxs) { withTxs = it }
+        }
     }
     Text(
         "O PDF mostra os valores mesmo com “Ocultar valores” ligado e não é criptografado: guarde em local seguro e cuidado ao compartilhar.",

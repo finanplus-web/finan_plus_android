@@ -3,7 +3,9 @@
 ## 1.24.0 — Hoje em um relance (30/12/2026)
 
 - **Visual novo em todas as telas** ([HOJE-EM-UM-RELANCE.md](docs/design/HOJE-EM-UM-RELANCE.md)): blocos por assunto, números grandes e uma cor para cada coisa (azul nas contas, lilás no cartão, âmbar nas metas). Os 11 temas e o efeito vidro continuam.
-- **Início:** a conta que vence primeiro aparece no topo, com **Já paguei** ou **Pagar fatura** ali mesmo. Depois vêm o saldo com o previsto, a fatura, os limites e as metas.
+- **Número principal gigante** ([SALDO-GIGANTE.md](docs/design/SALDO-GIGANTE.md)): em cada tela ele fica solto sobre um fundo na cor do assunto. Folhas, formulários, Ajustes, boas-vindas e bloqueio seguem o mesmo desenho.
+- **Início:** o saldo atual abre a tela, com o previsto logo embaixo. Depois vem a conta que vence primeiro, com **Já paguei** ou **Pagar fatura** ali mesmo. Fatura, limite e metas passam para o lado.
+- **Limites:** a página mostra quanto ainda está livre no mês, somando todos.
 - **Menu do +:** reúne tudo o que dá para lançar, agora com **Pagar fatura**. O + fica ao lado da barra, e segurar nele continua abrindo uma despesa direto.
 - **Lançamentos:** os dias ficam em um painel só, e o resumo do mês mostra o que falta receber e pagar.
 - **Despesa e receita:** o valor fica em destaque, e parcelas, fatura, estorno, repetição e anotações foram para **Mais opções**.

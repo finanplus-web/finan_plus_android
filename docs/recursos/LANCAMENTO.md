@@ -1,6 +1,6 @@
 # Nova tela de lançamento (Receita e Despesa)
 
-> **Desde a 1.24.0 o visual é outro:** veja [Hoje em um relance](../design/HOJE-EM-UM-RELANCE.md). As regras e as contas abaixo continuam valendo; as partes sobre posição, cores e formato contam como era antes.
+> **Desde a 1.24.0 o visual é outro:** veja [Hoje em um relance](../design/HOJE-EM-UM-RELANCE.md) e [Saldo gigante](../design/SALDO-GIGANTE.md). As regras e as contas abaixo continuam valendo; as partes sobre posição, cores e formato contam como era antes.
 
 Mudança de interface e de fluxo. **Nenhuma regra de cálculo, nenhum campo salvo e nenhum total de outra tela mudou.** Não foi preciso criar campo novo: a tela monta o mesmo `TxDraft` de antes e salva por `Ops.saveTx`.
 

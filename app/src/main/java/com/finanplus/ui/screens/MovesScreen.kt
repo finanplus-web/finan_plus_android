@@ -59,7 +59,6 @@ import com.finanplus.ui.components.Eyebrow
 import com.finanplus.ui.components.Field
 import com.finanplus.ui.components.Glass
 import com.finanplus.ui.components.LocalPrivacy
-import com.finanplus.ui.components.MoneyText
 import com.finanplus.ui.components.Pill
 import com.finanplus.ui.components.SectionHead
 import com.finanplus.ui.components.SelectField
@@ -288,43 +287,32 @@ private fun PeriodSummary(flow: com.finanplus.core.Flow, pending: com.finanplus.
     val p = Fin.c
     val balance = acc?.balance ?: flow.balance
     val forecast = acc?.forecast ?: (flow.balance + pending.toReceive - pending.toPay)
-    Glass(padding = 0.dp) { Column(Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp)) { top() }
-        Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 16.dp, top = 4.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SummaryCol("Receitas", flow.income, p.green, "a receber", pending.toReceive, p.green, Modifier.weight(1f))
-            SummaryCol("Despesas", flow.expense, p.red, "a pagar", pending.toPay, p.red, Modifier.weight(1f))
-            SummaryCol("Saldo", balance, if (balance < 0) p.red else p.text, "previsto", forecast, if (forecast < 0) p.red else p.accent, Modifier.weight(1f),
-                showSub = if (acc != null) forecast != balance else pending.toReceive > 0 || pending.toPay > 0)
-        }
+    Column(Modifier.padding(bottom = 6.dp)) {
+        top()
+        val waiting = if (acc != null) forecast != balance else pending.toReceive > 0 || pending.toPay > 0
+        com.finanplus.ui.components.Giant("Saldo", balance, centered = true, support = if (waiting) "previsto " + (if (hide) "R$ ••••" else Money.format(forecast)) else null)
+        StatGrid(
+            buildList {
+                add { m -> com.finanplus.ui.components.InsetStat(Ico.UP, p.green, "Receitas", flow.income, m) }
+                add { m -> com.finanplus.ui.components.InsetStat(Ico.DOWN, p.red, "Despesas", flow.expense, m) }
+                if (pending.toReceive > 0) add { m -> com.finanplus.ui.components.InsetStat(Ico.INCOME, p.green, "A receber", pending.toReceive, m) }
+                if (pending.toPay > 0) add { m -> com.finanplus.ui.components.InsetStat(Ico.EXPENSE, p.red, "A pagar", pending.toPay, m) }
+            },
+            Modifier.padding(top = 4.dp),
+        )
         if ((flow.income > 0 || flow.expense > 0) && !hide) Text(
             when {
                 flow.income == flow.expense -> "Neste período, você gastou o mesmo valor que recebeu."
                 flow.expense > flow.income -> "Você gastou ${Money.format(flow.expense - flow.income)} a mais do que recebeu."
                 else -> "Depois das despesas, sobraram ${Money.format(flow.income - flow.expense)}."
             },
-            style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 10.dp),
+            style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 10.dp, start = 6.dp, end = 6.dp),
         )
         if (acc != null || accOffByFilter) Text(
             if (acc != null) "Saldo acumulado: inclui o saldo das contas que vem dos meses anteriores."
             else "Com filtro, o saldo mostra só este período (sem acumular).",
-            style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 6.dp),
+            style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 6.dp, start = 6.dp, end = 6.dp),
         )
-        } }
-}
-
-@Composable
-private fun SummaryCol(
-    label: String, value: Long, color: androidx.compose.ui.graphics.Color, subLabel: String, sub: Long, subColor: androidx.compose.ui.graphics.Color,
-    modifier: Modifier, showSub: Boolean = sub > 0,
-) {
-    val p = Fin.c
-    androidx.compose.foundation.layout.Column(modifier) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1)
-        MoneyText(value, color = color, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
-        if (showSub) {
-            Text(subLabel, style = MaterialTheme.typography.labelSmall, color = p.muted, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
-            MoneyText(sub, color = subColor, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
-        }
     }
 }
 
@@ -332,7 +320,7 @@ private fun SummaryCol(
 @Composable
 internal fun DayGroupHeader(date: LocalDate, total: com.finanplus.core.DayTotal, today: LocalDate, hide: Boolean, first: Boolean) {
     val p = Fin.c
-    Row(Modifier.fillMaxWidth().padding(top = if (first) 12.dp else 18.dp, bottom = 2.dp, start = 18.dp, end = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = if (first) 16.dp else 20.dp, bottom = 4.dp, start = 18.dp, end = 18.dp), verticalAlignment = Alignment.CenterVertically) {
         val title = com.finanplus.core.MonthCalendar.dayTitle(date, today)
         Text(
             when (date) { today -> "Hoje, "; today.minusDays(1) -> "Ontem, "; today.plusDays(1) -> "Amanhã, "; else -> null }?.let { it + title.replaceFirstChar { c -> c.lowercase() } } ?: title,

@@ -121,8 +121,12 @@ fun MovesViewSwitch(nav: Nav, modifier: Modifier = Modifier) {
 
 /** Itens da visão Calendário, dentro da LazyColumn da aba Lançamentos. */
 fun LazyListScope.calendarItems(s: AppState, nav: Nav, days: Map<LocalDate, CalDay>, today: LocalDate, hide: Boolean) {
+    item(key = "cal-totals") {
+        // os mesmos números da lista (core/Totals.kt)
+        val t = remember(s, nav.calMonth, today) { com.finanplus.core.Totals.month(s, nav.calMonth, today) }
+        MonthTotalsHead(t)
+    }
     item(key = "cal-grid") { CalendarCard(nav, days, today, hide) }
-    item(key = "cal-totals") { MonthTotals(s, nav.calMonth, today) }
     val sel = nav.calDay?.takeIf { it.ym() == nav.calMonth }
     if (sel == null) {
         item(key = "cal-hint") {
@@ -168,7 +172,7 @@ private fun CalendarCard(nav: Nav, days: Map<LocalDate, CalDay>, today: LocalDat
                 onDragEnd = { if (dx > 120f) go(-1) else if (dx < -120f) go(1) },
             ) { change, amount -> change.consume(); dx += amount } // consome: o gesto não troca de aba
         },
-        radius = 26.dp, padding = 10.dp,
+        padding = 10.dp,
     ) {
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             RoundIconButton(Ico.PREV, "Mês anterior") { go(-1) }
@@ -318,24 +322,11 @@ private fun ShrinkText(text: String, color: Color) {
     )
 }
 
-// ------------------------------------------------------------------ totais do mês
-@Composable
-private fun MonthTotals(s: AppState, ym: java.time.YearMonth, today: LocalDate) {
-    val p = Fin.c
-    // os mesmos números da lista (core/Totals.kt): a receber, a pagar (+ metas) e previsto
-    val t = remember(s, ym, today) { com.finanplus.core.Totals.month(s, ym, today) }
-    MonthTotalsRow(t)
-    Text(
-        "Inclui o que ainda está pendente, as faturas no vencimento e, nos próximos meses, as recorrências previstas. Compras no cartão aparecem no dia, mas só contam na fatura.",
-        style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 6.dp, start = 4.dp, end = 4.dp),
-    )
-}
-
 // ------------------------------------------------------------------ dia escolhido
 @Composable
 private fun DayHeader(s: AppState, nav: Nav, d: LocalDate, day: CalDay?, today: LocalDate, hide: Boolean) {
     val p = Fin.c
-    Glass(Modifier.padding(top = 10.dp), padding = 18.dp) {
+    Glass(Modifier.padding(top = 10.dp), padding = 18.dp, wash = p.washBlue) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
                 Text((if (d == today) "Hoje, " else "") + MonthCalendar.dayTitle(d, today).let { if (d == today) it.replaceFirstChar { c -> c.lowercase() } else it }, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), modifier = Modifier.semantics { heading() })
@@ -361,8 +352,8 @@ private fun DayHeader(s: AppState, nav: Nav, d: LocalDate, day: CalDay?, today: 
         }
         // lançar direto nesta data, já como receita ou despesa
         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            com.finanplus.ui.components.BlockButton("Receita", Modifier.weight(1f), icon = Ico.ADD, quiet = true) { nav.open(Sheet.TxEdit(Kind.INCOME, date = d)) }
-            com.finanplus.ui.components.BlockButton("Despesa", Modifier.weight(1f), icon = Ico.REMOVE, quiet = true) { nav.open(Sheet.TxEdit(Kind.EXPENSE, date = d)) }
+            com.finanplus.ui.components.BlockButton("Receita", Modifier.weight(1f), icon = Ico.UP, quiet = true) { nav.open(Sheet.TxEdit(Kind.INCOME, date = d)) }
+            com.finanplus.ui.components.BlockButton("Despesa", Modifier.weight(1f), icon = Ico.DOWN, quiet = true) { nav.open(Sheet.TxEdit(Kind.EXPENSE, date = d)) }
         }
     }
 }

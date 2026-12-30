@@ -107,11 +107,7 @@ import java.time.LocalDate
  */
 
 @Composable
-private fun SharedHeader(title: String, subtitle: String) {
-    Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-    if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted)
-    Spacer(Modifier.height(12.dp))
-}
+private fun SharedHeader(title: String, subtitle: String) = Header(title, subtitle)
 
 private fun money(hide: Boolean): (Long) -> String = { if (hide) "R$ ••••" else Money.format(it) }
 
@@ -159,11 +155,7 @@ fun SharedListSheet(s: AppState) {
     val (pending, received) = remember(s.shared) { Shared.totals(s.shared) }
 
     SharedHeader("Despesas compartilhadas", "Divida uma despesa e acompanhe quem já devolveu a parte dela.")
-    Glass(padding = 18.dp, brush = washBrush(Tone.POSITIVE, Tone.PRIMARY)) {
-        Text("A receber", style = MaterialTheme.typography.bodyMedium, color = p.muted)
-        MoneyText(pending, color = if (pending > 0) p.green else p.text, style = com.finanplus.ui.theme.BigMoney.copy(fontSize = 35.sp))
-        Text("Já recebido: ${m(received)}", style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(top = 4.dp))
-    }
+    com.finanplus.ui.components.Giant("A receber", pending, support = "Já recebido: ${m(received)}")
     Spacer(Modifier.height(10.dp))
     PrimaryButton("Nova despesa compartilhada") { nav.open(Sheet.SharedEdit()) }
 
@@ -281,7 +273,7 @@ fun SharedEditor(s: AppState, id: String?, close: () -> Unit) {
 
     SharedHeader(if (old == null) "Nova despesa compartilhada" else "Editar despesa", "Quem pagou, quem divide e quanto cada um deve.")
 
-    AmountBlock("Valor total (R$)", total, { total = it }, washBrush(Tone.POSITIVE, Tone.PRIMARY))
+    AmountBlock("Valor total", total, { total = it })
     Field("Nome da despesa", name, { name = it }, placeholder = "Ex.: Mercado do mês", maxLength = Shared.NAME_MAX)
     DateField("Data", date, { date = it })
 
@@ -433,23 +425,13 @@ fun SharedDetailSheet(s: AppState, id: String, close: () -> Unit) {
     // resumo: falta receber em destaque (atenção, não erro), total e progresso
     val me = st.people.firstOrNull { isMe(it.person.name) }
     val debtors = st.people.count { !it.isPayer && it.remaining > 0 }
-    Glass(padding = 18.dp, brush = washBrush(Tone.POSITIVE, Tone.PRIMARY)) {
-        Row(verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
-                Text(if (st.pending > 0) "Falta receber" else "Tudo recebido", style = MaterialTheme.typography.bodyMedium, color = p.muted, fontWeight = FontWeight.SemiBold)
-                MoneyText(st.pending, color = p.green, style = com.finanplus.ui.theme.BigMoney.copy(fontSize = 35.sp))
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text("Total", style = MaterialTheme.typography.bodySmall, color = p.muted)
-                MoneyText(e.total, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
-            }
-        }
-        if (st.toReceive > 0) Bar(st.received.toFloat() / st.toReceive, p.green, Modifier.padding(top = 10.dp).sensitive(hide))
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            Text(if (me != null) "Sua parte · ${m(me.person.share)}" else st.state.label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = p.muted)
-            Text(if (debtors == 0) "Ninguém deve" else com.finanplus.core.Words.count(debtors, "pessoa deve", "pessoas devem"), style = MaterialTheme.typography.bodySmall, color = p.muted)
-        }
-    }
+    com.finanplus.ui.components.Giant(
+        if (st.pending > 0) "Falta receber" else "Tudo recebido", st.pending,
+        support = (if (me != null) "Sua parte: ${m(me.person.share)}" else st.state.label) + " · " +
+            (if (debtors == 0) "ninguém deve" else com.finanplus.core.Words.count(debtors, "pessoa deve", "pessoas devem")),
+        extra = { Text("Total ${m(e.total)}", style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), fontWeight = FontWeight.Bold) },
+    )
+    if (st.toReceive > 0) Bar(st.received.toFloat() / st.toReceive, p.green, Modifier.padding(horizontal = 4.dp, vertical = 4.dp).sensitive(hide), height = 10.dp)
 
     Text("Quem participa", Modifier.padding(top = 16.dp, bottom = 6.dp, start = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     Glass(radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) {
@@ -475,7 +457,7 @@ fun SharedDetailSheet(s: AppState, id: String, close: () -> Unit) {
                         ps.remaining > 0 -> Triple("Deve ${m(ps.remaining)}", p.warning, p.warningContainer)
                         else -> Triple(ps.state.label, p.muted, p.accent2)
                     }
-                    Text(label, Modifier.clip(RoundedCornerShape(10.dp)).background(bg).padding(horizontal = 8.dp, vertical = 4.dp), color = fg, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    Text(label, Modifier.clip(RoundedCornerShape(14.dp)).background(bg).padding(horizontal = 10.dp, vertical = 5.dp), color = fg, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 }
                 if (!ps.isPayer && ps.remaining > 0) Row(Modifier.fillMaxWidth().padding(top = 10.dp, start = 50.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     com.finanplus.ui.components.BlockButton("Registrar", Modifier.weight(1f), quiet = true) { nav.open(Sheet.SharedPay(e.id, ps.person.id)) }
@@ -640,7 +622,7 @@ fun SharedPaySheet(s: AppState, expenseId: String, personId: String) {
 
     SharedHeader("Registrar pagamento", "${ps.person.name} devolvendo a ${e.payer?.name ?: "quem pagou"} · ${e.name}")
     val hidden = LocalPrivacy.current
-    AmountBlock("Valor pago (R$)", value, { value = it }, washBrush(Tone.POSITIVE, Tone.PRIMARY))
+    AmountBlock("Valor pago", value, { value = it })
     DateField("Data do pagamento", date, { date = it })
     Text(
         "Falta ${if (hidden) "R$ ••••" else Money.format(ps.remaining)} de ${if (hidden) "R$ ••••" else Money.format(ps.owed)}. Pode ser parcial: o restante continua pendente.",

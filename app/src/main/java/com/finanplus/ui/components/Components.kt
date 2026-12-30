@@ -20,14 +20,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
@@ -62,13 +60,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -135,40 +129,6 @@ fun MoneyText(c: Cents, modifier: Modifier = Modifier, style: TextStyle = Materi
 fun Modifier.sensitive(hide: Boolean): Modifier = if (!hide) this
     else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) this.blur(10.dp) else this.alpha(0.1f)
 
-/** Fundo com os brilhos radiais, adaptado à paleta ativa. */
-@Composable
-fun AppBackground(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().appBackground(Fin.c)) { content() }
-}
-
-/**
- * O desenho do fundo. Também pinta a faixa da barra de status e a tela de Ajustes: como os brilhos partem
- * do topo e dependem só da largura, os três se encaixam sem emenda.
- */
-fun Modifier.appBackground(p: com.finanplus.ui.theme.Palette): Modifier = background(p.bg).drawBehind {
-    if (p.glass) {
-        // efeito vidro: brilhos suaves nas cores do tema (já "desfocados": gradiente radial até transparente).
-        // Nos temas escuros ficam bem mais fracos; no preto puro (OLED), quase apagados.
-        val k = when { !p.dark -> 1f; p.bg.luminance() < 0.01f -> 0.35f; else -> 0.55f }
-        val violet = androidx.compose.ui.graphics.lerp(p.accent, p.red, 0.45f)
-        fun orb(c: Color, a: Float, fx: Float, fy: Float, fr: Float) {
-            val center = Offset(size.width * fx, size.height * fy)
-            val r = size.width * fr
-            drawCircle(Brush.radialGradient(listOf(c.copy(alpha = a * k), Color.Transparent), center, r), r, center)
-        }
-        orb(p.accent, 0.32f, 0.95f, 0.04f, 0.75f)
-        orb(p.red, 0.13f, 0.0f, 0.24f, 0.65f)
-        orb(violet, 0.20f, 1.0f, 0.48f, 0.62f)
-        orb(p.green, 0.15f, 0.05f, 0.68f, 0.68f)
-        orb(p.accent, 0.24f, 0.9f, 0.95f, 0.7f)
-    } else {
-        // dois brilhos no topo: a cor do tema à esquerda e um segundo tom à direita
-        val r = size.width.coerceAtMost(620.dp.toPx())
-        if (p.glowB != p.bg) drawCircle(Brush.radialGradient(listOf(p.glowB, p.glowB.copy(alpha = 0f)), Offset(size.width, 0f), r), r, Offset(size.width, 0f))
-        if (p.glowA != p.bg) drawCircle(Brush.radialGradient(listOf(p.glowA, p.glowA.copy(alpha = 0f)), Offset(0f, 0f), r * 1.05f), r * 1.05f, Offset(0f, 0f))
-    }
-}
-
 /** Borda dos blocos: só aparece com o efeito vidro, mais clara em cima e mais fraca embaixo (reflexo da borda do vidro). */
 fun Modifier.glassBorder(p: com.finanplus.ui.theme.Palette, shape: androidx.compose.ui.graphics.Shape): Modifier =
     if (p.glass) border(1.dp, Brush.verticalGradient(listOf(p.rim, p.rim.copy(alpha = p.rim.alpha * 0.35f))), shape) else this
@@ -176,43 +136,28 @@ fun Modifier.glassBorder(p: com.finanplus.ui.theme.Palette, shape: androidx.comp
 /** Dentro de um bloco, os controles (chips, campos, seletores) usam um fundo cinza-azulado; fora, o fundo do próprio bloco. */
 val LocalInBlock = staticCompositionLocalOf { false }
 
+/** Dentro de um bloco pintado na cor do assunto: ícones e controles usam fundos claros, que não somem na cor. */
+val LocalInWash = staticCompositionLocalOf { false }
+
 /** Fundo dos controles conforme o lugar em que estão (veja [LocalInBlock]). */
 @Composable
-fun controlColor(): Color = if (LocalInBlock.current) Fin.c.washGray else Fin.c.surface
-
-/** Dentro das folhas e dos diálogos os blocos são sólidos: não há brilho do fundo para deixar passar. */
-@Composable
-fun SheetSurface(content: @Composable () -> Unit) {
-    val p = Fin.c
-    androidx.compose.runtime.CompositionLocalProvider(
-        com.finanplus.ui.theme.LocalPalette provides p.copy(surface = p.solid), LocalInBlock provides false, content = content,
-    )
-}
-
-/** Degradê do bloco principal: do vermelho suave ao azul (ou às cores do tema pastel). Um por tela. */
-@Composable
-fun heroBrush(): Brush = Fin.c.let { p -> Brush.linearGradient(listOf(p.washRed, p.heroEnd)) }
+fun controlColor(): Color = if (LocalInBlock.current && !LocalInWash.current) Fin.c.washGray else Fin.c.surface
 
 /**
- * Bloco: a unidade do visual "Hoje em um relance". Cantos grandes e sem contorno.
- * [brush] pinta o bloco principal; [wash] acende um canto na cor do assunto (fatura, meta, limites…).
+ * Bloco: cantos grandes e sem contorno. Sem [wash], é o bloco claro das listas; com [wash], é pintado inteiro na cor
+ * do assunto (ou em [com.finanplus.ui.theme.Palette.inset], que deixa passar o fundo) e os textos ficam mais fortes.
  */
 @Composable
 fun Glass(
     modifier: Modifier = Modifier, radius: Dp = FinRadius.card, padding: Dp = FinSpace.lg, onClick: (() -> Unit)? = null,
-    brush: Brush? = null, wash: Color? = null, content: @Composable ColumnScope.() -> Unit,
+    wash: Color? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
-    val p = Fin.c
+    val plain = com.finanplus.ui.theme.LocalPlain.current
+    val p = if (wash != null) plain.onGround() else plain
     val shape = RoundedCornerShape(radius)
-    androidx.compose.runtime.CompositionLocalProvider(LocalInBlock provides true) {
+    androidx.compose.runtime.CompositionLocalProvider(com.finanplus.ui.theme.LocalPalette provides p, LocalInBlock provides true, LocalInWash provides (wash != null)) {
         Column(
-            modifier.fillMaxWidth().clip(shape)
-                .then(if (brush != null) Modifier.background(brush, shape) else Modifier.background(p.surface, shape))
-                .then(if (wash == null) Modifier else Modifier.drawBehind {
-                    val r = size.width * 0.78f; val c = Offset(size.width * 1.06f, size.height * 0.45f)
-                    drawCircle(Brush.radialGradient(0.22f to wash, 1f to wash.copy(alpha = 0f), center = c, radius = r), r, c)
-                })
-                .glassBorder(p, shape)
+            modifier.fillMaxWidth().clip(shape).background(wash ?: p.surface, shape).glassBorder(p, shape)
                 .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
                 .padding(padding),
             content = content,
@@ -232,11 +177,14 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 @Composable
 fun PanelSlice(first: Boolean = false, last: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val top = if (first) FinRadius.card else 0.dp; val bottom = if (last) FinRadius.card else 0.dp
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(Fin.c.surface)
-            .padding(top = if (first) 4.dp else 0.dp, bottom = if (last) 4.dp else 0.dp),
-        content = content,
-    )
+    val plain = com.finanplus.ui.theme.LocalPlain.current
+    androidx.compose.runtime.CompositionLocalProvider(com.finanplus.ui.theme.LocalPalette provides plain, LocalInBlock provides true) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(plain.surface)
+                .padding(top = if (first) 4.dp else 0.dp, bottom = if (last) 4.dp else 0.dp),
+            content = content,
+        )
+    }
 }
 
 /** Fio entre as linhas de um painel, alinhado ao texto quando a linha tem ícone. */
@@ -256,7 +204,7 @@ fun PanelRow(
     val p = Fin.c
     if (!first) RowRule()
     Row(
-        modifier.fillMaxWidth().heightIn(min = 60.dp).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+        modifier.fillMaxWidth().heightIn(min = 62.dp).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(horizontal = 18.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -271,22 +219,30 @@ fun PanelRow(
     }
 }
 
-/** Bloco pequeno, dois por linha: ícone e assunto em cima, valor e apoio embaixo, com a cor do assunto no canto. */
+/**
+ * Bloco de assunto, pintado na cor dele: ícone em cima (dentro de um anel, quando há [fraction]), nome, valor e apoio.
+ */
 @Composable
 fun Tile(
     icon: Ico, tone: Tone, title: String, modifier: Modifier = Modifier, note: String? = null, support: String? = null,
-    minHeight: Dp = 116.dp, onClick: (() -> Unit)? = null, value: (@Composable () -> Unit)? = null,
+    minHeight: Dp = 140.dp, fraction: Float? = null, onClick: (() -> Unit)? = null, value: (@Composable () -> Unit)? = null,
 ) {
-    val p = Fin.c
     Glass(modifier, padding = 0.dp, onClick = onClick, wash = tone.wash()) {
-        Column(Modifier.fillMaxWidth().heightIn(min = minHeight).padding(horizontal = 16.dp, vertical = 15.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // as setas ficam em linha: preenchidas, viram um bloco
-                AppIcon(icon, tone.color(), size = 22.dp, filled = icon != Ico.UP && icon != Ico.DOWN && icon != Ico.MOVES)
-                Text(title, Modifier.weight(1f).padding(start = 8.dp, end = if (note != null) 6.dp else 0.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1)
+        val p = Fin.c
+        // as setas ficam em linha: preenchidas, viram um bloco
+        val filled = icon != Ico.UP && icon != Ico.DOWN && icon != Ico.MOVES
+        Column(Modifier.fillMaxWidth().fillMaxHeight().heightIn(min = minHeight).padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                if (fraction != null) {
+                    Ring(fraction, tone.color()) { AppIcon(icon, tone.color(), size = 20.dp, filled = filled) }
+                    Percent(fraction)
+                } else {
+                    Box(Modifier.size(44.dp).clip(CircleShape).background(p.inset), contentAlignment = Alignment.Center) { AppIcon(icon, tone.color(), size = 22.dp, filled = filled) }
+                    if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1)
+                }
             }
             Column(Modifier.padding(top = 10.dp)) {
+                Text(title, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 value?.invoke()
                 if (support != null) Text(support, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
@@ -298,7 +254,9 @@ fun Tile(
 @Composable
 fun TilePair(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit) {
     if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.45f) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { a(Modifier.fillMaxWidth()); b(Modifier.fillMaxWidth()) }
-    else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { a(Modifier.weight(1f)); b(Modifier.weight(1f)) }
+    else Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        a(Modifier.weight(1f).fillMaxHeight()); b(Modifier.weight(1f).fillMaxHeight())
+    }
 }
 
 /** Linha "nome … valor" dentro de um bloco. */
@@ -329,7 +287,7 @@ fun TopAction(icon: Ico, description: String, tint: Color = Fin.c.text, onClick:
 /** Título de um grupo entre os blocos. */
 @Composable
 fun GroupTitle(text: String, modifier: Modifier = Modifier) =
-    Text(text, modifier.padding(start = 6.dp, top = 14.dp, bottom = 6.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    Text(text, modifier.padding(start = 4.dp, top = 14.dp, bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
 
 @Composable
 fun Eyebrow(text: String, modifier: Modifier = Modifier) =
@@ -348,8 +306,9 @@ fun SectionHead(eyebrow: String?, title: String, action: String? = null, actionI
 
 /** Ícone preenchido dentro de um círculo suave na cor do assunto. */
 @Composable
-fun IconTile(icon: Ico, tint: Color, bg: Color, size: Dp = 38.dp, iconSize: Dp = size * 0.55f) {
-    Box(Modifier.size(size).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
+fun IconTile(icon: Ico, tint: Color, bg: Color, size: Dp = 40.dp, iconSize: Dp = size * 0.52f) {
+    // em um bloco pintado, o círculo na mesma cor sumiria
+    Box(Modifier.size(size).clip(CircleShape).background(if (LocalInWash.current) Fin.c.inset else bg), contentAlignment = Alignment.Center) {
         AppIcon(icon, tint, size = iconSize, filled = true)
     }
 }
@@ -360,10 +319,9 @@ fun Pill(text: String, modifier: Modifier = Modifier, selected: Boolean = false,
     val p = Fin.c
     val bg = when { danger -> p.washRed; selected -> p.washBlue; else -> controlColor() }
     val fg = when { danger -> p.red; selected -> p.accent; else -> p.text }
-    // minimumInteractiveComponentSize reserva 48dp de altura para o toque sem mudar o desenho da pílula
     Row(
-        modifier.minimumInteractiveComponentSize().clip(RoundedCornerShape(50)).background(bg).clickable(role = Role.Button, onClick = onClick)
-            .semantics { if (selected) stateDescription = "selecionado" }.heightIn(min = 42.dp).padding(horizontal = 14.dp, vertical = 9.dp),
+        modifier.clip(RoundedCornerShape(50)).background(bg).clickable(role = Role.Button, onClick = onClick)
+            .semantics { if (selected) stateDescription = "selecionado" }.heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) { AppIcon(icon, fg, size = 18.dp); Spacer(Modifier.width(6.dp)) }
@@ -374,13 +332,13 @@ fun Pill(text: String, modifier: Modifier = Modifier, selected: Boolean = false,
 /** Botão principal: um por tela, em pílula, na cor de ação. Excluir vem em vermelho suave. */
 @Composable
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, danger: Boolean = false, onClick: () -> Unit) {
-    val p = Fin.c
+    val p = com.finanplus.ui.theme.LocalPlain.current
     Button(
-        onClick, modifier.fillMaxWidth().heightIn(min = 54.dp),
+        onClick, modifier.fillMaxWidth().heightIn(min = 56.dp),
         shape = RoundedCornerShape(50),
         colors = if (danger) ButtonDefaults.buttonColors(containerColor = p.washRed, contentColor = p.red)
         else ButtonDefaults.buttonColors(containerColor = p.fab ?: p.accent, contentColor = p.onFab ?: p.onAccent),
-    ) { Text(text, fontWeight = FontWeight.SemiBold, fontSize = 16.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+    ) { Text(text, fontWeight = FontWeight.Medium, fontSize = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
 }
 
 /** Botão de dentro de um bloco ("Já paguei", "Pagar fatura"): escuro, na cor do texto. [quiet] = o secundário, claro. */
@@ -389,12 +347,12 @@ fun BlockButton(text: String, modifier: Modifier = Modifier, icon: Ico? = null, 
     val p = Fin.c
     val fg = if (quiet) p.text else p.onInk
     Row(
-        modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(50)).background(if (quiet) controlColor() else p.ink)
+        modifier.heightIn(min = 50.dp).clip(RoundedCornerShape(50)).background(if (quiet) controlColor() else p.ink)
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) { AppIcon(icon, fg, size = 19.dp); Spacer(Modifier.width(8.dp)) }
-        Text(text, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
+        Text(text, color = fg, fontWeight = FontWeight.Medium, fontSize = 15.sp, maxLines = 1)
     }
 }
 
@@ -417,7 +375,7 @@ private fun fieldColors() = controlColor().let { bg ->
     )
 }
 
-private val FieldShape = RoundedCornerShape(20.dp)
+private val FieldShape = RoundedCornerShape(22.dp)
 
 /** Campo em uso: contorno na cor de ação (os campos não têm contorno em repouso). */
 @Composable
@@ -489,8 +447,8 @@ fun <T> OptionSheet(title: String, options: List<Pair<T, String>>, selected: T?,
     }
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onClose, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = p.sheet, shape = SheetShape, modifier = Modifier.statusBarsPadding(),
-    ) { SheetSurface {
+        containerColor = p.sheet, shape = SheetShape, modifier = Modifier.statusBarsPadding(), dragHandle = null,
+    ) { SheetSurface(com.finanplus.ui.theme.Ground.BLUE) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
             Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp).semantics { heading() })
             if (options.size > 7) androidx.compose.material3.TextField(
@@ -518,23 +476,23 @@ fun <T> OptionSheet(title: String, options: List<Pair<T, String>>, selected: T?,
 }
 
 /** Cantos das folhas que sobem de baixo. */
-val SheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+val SheetShape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
 
 /** Número pequeno (parcelas, meses): − valor + (substitui o campo de texto). */
 @Composable
 fun Stepper(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit, modifier: Modifier = Modifier, format: (Int) -> String = { it.toString() }) {
     val p = Fin.c
-    Column(modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = p.muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
-        Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(controlColor()).padding(4.dp)
-                .semantics(mergeDescendants = true) { stateDescription = format(value) },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            StepButton(Ico.REMOVE, "Diminuir $label", value > range.first) { onChange(value - 1) }
-            Text(format(value), Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            StepButton(Ico.ADD, "Aumentar $label", value < range.last) { onChange(value + 1) }
+    Row(
+        modifier.fillMaxWidth().then(if (LocalInBlock.current) Modifier else Modifier.padding(vertical = 5.dp).clip(RoundedCornerShape(22.dp)).background(p.surface))
+            .heightIn(min = 64.dp).padding(start = if (LocalInBlock.current) 0.dp else 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { stateDescription = format(value) }) {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = p.muted)
+            Text(format(value), style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), fontWeight = FontWeight.Bold)
         }
+        StepButton(Ico.REMOVE, "Diminuir $label", value > range.first) { onChange(value - 1) }
+        StepButton(Ico.ADD, "Aumentar $label", value < range.last) { onChange(value + 1) }
     }
 }
 
@@ -555,10 +513,10 @@ fun <T> SegmentedChoice(options: List<Pair<T, String>>, selected: T, modifier: M
         options.forEach { (k, l) ->
             val on = k == selected
             Box(
-                Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(if (on) p.ink else Color.Transparent)
+                Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(50)).background(if (on) p.ink else Color.Transparent)
                     .clickable(role = Role.RadioButton) { onSelect(k) }.semantics { this.selected = on },
                 contentAlignment = Alignment.Center,
-            ) { Text(l, fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = if (on) p.onInk else p.muted, maxLines = 1) }
+            ) { Text(l, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (on) p.onInk else p.muted, maxLines = 1) }
         }
     }
 }
@@ -666,7 +624,7 @@ fun DialogHost(d: Dialogs) {
     val p = Fin.c
     val cancel = { d.close(); spec.onCancel() }
     androidx.compose.ui.window.Dialog(onDismissRequest = cancel) {
-        SheetSurface {
+        SheetPalette {
             // rola quando não cabe (letra grande, celular deitado)
             Column(
                 Modifier.widthIn(max = 420.dp).fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(p.sheet)

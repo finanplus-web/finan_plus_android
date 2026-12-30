@@ -268,7 +268,7 @@ internal class PdfPen(private val ctx: Context, private val sheets: Sheets, priv
         if (y > top) y += 12f
         y += ink.text(t, M + 4, y, 21f, 700)
         if (sub.isNotEmpty()) for (l in ink.wrap(sub, CW - 8, 13f)) y += ink.text(l, M + 4, y + 2, 13f, color = Cor.MUTED)
-        y += 14f
+        y += if (sub.isEmpty()) 10f else 14f
     }
 
     fun note(t: String) { panel(listOf(Row(38f) { x, _, y0 -> ink.text(t, x, y0 + 9, 14f, color = Cor.MUTED) })) }

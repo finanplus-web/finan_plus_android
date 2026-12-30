@@ -86,17 +86,6 @@ class ExportacoesTest {
         assertTrue(report("exporta-relatorio-enorme", s, m.atDay(1), m.atEndOfMonth()) >= 3)
     }
 
-    /** O arquivo PDF de verdade, quando o Robolectric consegue gravar um. */
-    @Test fun arquivosPdf() {
-        val m = today.ym()
-        val s = DemoData.state()
-        val made = runCatching {
-            File(dir, "exporta-relatorio.pdf").outputStream().use { PdfReport.write(ctx, it, Reports.build(s, m.minusMonths(2).atDay(1), m.atEndOfMonth(), today), s, PdfReport.Options()) }
-            File(dir, "exporta-comprovante.pdf").outputStream().use { SharedPdf.write(ctx, it, open) }
-        }
-        println("PDF no Robolectric: $made")
-    }
-
     private val people = listOf("João", "Maria", "Pedro", "Ana").mapIndexed { i, n -> SharedPerson("p$i", n, 30000) }
     private val open = SharedExpense("s1", "Casa de praia", 120000, today.minusDays(4), "p0", people, note = "Aluguel da casa no fim de semana, sem a gasolina.",
         payments = listOf(SharedPayment("a", "p1", 30000, today.minusDays(3)), SharedPayment("b", "p2", 12000, today.minusDays(2))))

@@ -89,7 +89,7 @@ object SharedPdf {
         pen.section("Participantes", keep = 130f)
         val ends = floatArrayOf(0.28f, 0.45f, 0.62f, 0.79f, 1f)
         pen.panel(st.people.map { ps ->
-            Row(37f) { x0, x1, y ->
+            Row(36f) { x0, x1, y ->
                 val ink = pen.ink
                 val w = x1 - x0
                 fun cell(i: Int, t: String, color: Int = Cor.TEXT, weight: Int = 400) = ink.value(t, x0 + w * ends[i], y + 8, 15f, w * 0.17f - 8, color, weight, RIGHT)
@@ -98,7 +98,7 @@ object SharedPdf {
                 cell(2, if (ps.isPayer) "—" else m(ps.paid), if (ps.paid > 0) Cor.GREEN_STRONG else Cor.TEXT)
                 cell(3, if (ps.isPayer) "—" else m(ps.remaining), if (ps.remaining > 0) Cor.RED_STRONG else Cor.TEXT, if (ps.remaining > 0) 700 else 400)
                 val (fg, bg) = tone(ps.state)
-                ink.chip(label(ps), x1, y + 18.5f, 13f, fg, bg)
+                ink.chip(label(ps), x1, y + 18f, 13f, fg, bg)
             }
         }) {
             Row(28f) { x0, x1, y ->

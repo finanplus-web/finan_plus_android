@@ -1,6 +1,6 @@
 # Resumo: resultado, comparação, fluxo, categorias e evolução
 
-> **Desde a 1.24.0 o visual é outro:** veja [Hoje em um relance](../design/HOJE-EM-UM-RELANCE.md) e, em teste, [Saldo gigante](../design/SALDO-GIGANTE.md). As regras e as contas abaixo continuam valendo; as partes sobre posição, cores e formato contam como era antes.
+> **Desde a 1.24.0 o visual é outro:** veja [Hoje em um relance](../design/HOJE-EM-UM-RELANCE.md) e [Saldo gigante](../design/SALDO-GIGANTE.md). As regras e as contas abaixo continuam valendo; as partes sobre posição, cores e formato contam como era antes.
 
 Reorganização da aba **Resumo**: textos, organização e apresentação. A regra de quais lançamentos entram nas contas não mudou. Receitas, despesas, reservas para meta e o saldo previsto continuam vindo de `Finance` e `Period`, os mesmos do Início. Cores só do tema (Gruvbox, Gruvbox OLED e efeito vidro), ícones só do Material Symbols e textos novos em `res/values/strings.xml`.
 

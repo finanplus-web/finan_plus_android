@@ -2,7 +2,7 @@
 
 O visual do app desde a versão 1.24.0. As funções e as contas são as mesmas; mudou a forma de mostrar. Este documento vale mais do que as partes de desenho de [REDESENHO.md](REDESENHO.md) e dos documentos de cada recurso, que contam como era antes.
 
-> **Em teste:** o número gigante e os fundos coloridos estão descritos em [Saldo gigante](SALDO-GIGANTE.md), que vale mais do que este documento nas partes de desenho.
+> O número gigante e os fundos coloridos estão descritos em [Saldo gigante](SALDO-GIGANTE.md), que vale mais do que este documento nas partes de desenho.
 
 ## A ideia
 

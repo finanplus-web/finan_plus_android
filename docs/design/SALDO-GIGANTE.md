@@ -1,6 +1,6 @@
-# Visual "Saldo gigante" (em teste)
+# Visual "Saldo gigante" (1.24.0)
 
-Evolução do [Hoje em um relance](HOJE-EM-UM-RELANCE.md), na ramificação `teste/saldo-gigante`. Os assuntos e as cores continuam os mesmos, e onde os dois documentos discordam sobre desenho, vale este. Nenhum cálculo que já existia mudou.
+Evolução do [Hoje em um relance](HOJE-EM-UM-RELANCE.md). Os assuntos e as cores continuam os mesmos, e onde os dois documentos discordam sobre desenho, vale este. Nenhum cálculo que já existia mudou.
 
 ## A ideia
 

@@ -3,25 +3,18 @@
 
 package com.finanplus.ui
 
-import android.app.Application
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
-import androidx.test.core.app.ApplicationProvider
 import com.finanplus.core.ThemeId
 import com.finanplus.ui.theme.Ground
 import com.finanplus.ui.theme.Palette
 import com.finanplus.ui.theme.glassy
 import com.finanplus.ui.theme.paletteFor
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.assertTrue
 
 /** Textos sobre os fundos coloridos e os blocos pintados: contraste de pelo menos 4,5:1 em todos os temas, com e sem vidro. */
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class)
 class PaletteContrastTest {
     private fun ratio(a: Color, b: Color): Float {
         val x = a.luminance(); val y = b.luminance()
@@ -29,10 +22,9 @@ class PaletteContrastTest {
     }
 
     @Test fun textosLegiveisEmTodosOsFundos() {
-        val ctx = ApplicationProvider.getApplicationContext<Application>()
         val low = mutableListOf<String>()
         for (theme in ThemeId.entries) for (dark in listOf(false, true)) for (glass in listOf(false, true)) {
-            val plain = paletteFor(theme, ctx, dark).let { if (glass) it.glassy() else it }
+            val plain = paletteFor(theme, dark).let { if (glass) it.glassy() else it }
             val p = plain.onGround()
             fun check(where: String, back: Color, inks: Map<String, Color>) = inks.forEach { (n, ink) ->
                 val r = ratio(ink, back)

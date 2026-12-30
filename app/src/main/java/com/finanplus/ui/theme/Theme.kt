@@ -3,7 +3,6 @@
 
 package com.finanplus.ui.theme
 
-import android.content.Context
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
@@ -18,7 +17,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -242,13 +240,13 @@ fun Palette.glassy(): Palette = if (glass) this else copy(
 object Fin { val c: Palette @Composable get() = LocalPalette.current }
 
 @Composable
-fun resolvePalette(theme: ThemeId): Palette = paletteFor(theme, LocalContext.current, isSystemInDarkTheme())
+fun resolvePalette(theme: ThemeId): Palette = paletteFor(theme, isSystemInDarkTheme())
 
 /**
  * Escolha das cores de cada tema, fora do Compose. Usada pelo app e pelo acesso pela rede,
  * para o navegador mostrar exatamente as mesmas cores do celular.
  */
-fun paletteFor(theme: ThemeId, ctx: Context, dark: Boolean): Palette = when (theme) {
+fun paletteFor(theme: ThemeId, dark: Boolean): Palette = when (theme) {
     ThemeId.AUTO -> if (dark) Oled else Light
     ThemeId.LIGHT -> Light
     ThemeId.OLED -> Oled

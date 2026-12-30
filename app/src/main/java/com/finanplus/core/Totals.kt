@@ -53,14 +53,14 @@ object Totals {
         if (ym.isBefore(cur)) return 0L
         var total = 0L
         for (g in s.goals) {
-            if (g.monthly <= 0) continue
+            // guardada por fora: o dinheiro não sai do saldo
+            if (g.monthly <= 0 || g.outside) continue
             var left = maxOf(0L, g.target - g.saved)
             if (left == 0L) continue
-            val doneNow = s.txs.filter { it.goalId == g.id && it.paid && inMonth(it.date, cur) }
-                .sumOf { if (it.kind == Kind.EXPENSE) it.value else -it.value }
+            val now = GoalMonths.want(s, g, today)
             var m = cur
             while (!m.isAfter(ym) && left > 0) {
-                val want = if (m == cur) maxOf(0L, g.monthly - doneNow) else g.monthly
+                val want = if (m == cur) now else g.monthly
                 val take = minOf(want, left)
                 if (m == ym) total += take
                 left -= take

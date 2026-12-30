@@ -256,7 +256,7 @@ object Ops {
         s.txs.filter { it.id in ids && it.isGoal }.forEach { t ->
             goals = goals.map { g ->
                 if (g.id != t.goalId) g
-                else g.copy(saved = (if (t.kind == Kind.EXPENSE) g.saved - t.value else g.saved + t.value).coerceAtLeast(0L))
+                else g.copy(saved = (if (t.kind == Kind.EXPENSE) g.saved - t.value else g.saved + t.value).coerceAtLeast(0L), closed = g.closed - t.date.ym())
             }
         }
         return s.copy(txs = s.txs.filterNot { it.id in ids }, goals = goals)
@@ -310,7 +310,7 @@ object Ops {
      */
     fun saveGoal(
         s: AppState, id: String?, name: String, target: String, move: String, deadline: LocalDate?, monthly: String,
-        fromAccount: Boolean = false, accountId: String = "", today: LocalDate = LocalDate.now(),
+        fromAccount: Boolean = false, accountId: String = "", today: LocalDate = LocalDate.now(), outside: Boolean? = null,
     ): Outcome {
         val n = name.trim().take(60)
         val t = Money.parse(target)
@@ -319,13 +319,26 @@ object Ops {
         if (t == null || t <= 0) return err("Informe um valor de meta maior que zero. Ex.: 1500,50")
         if (m == null || m < 0) return err("Contribuição mensal inválida.")
         val mv = if (move.isBlank()) 0L else Money.parse(move) ?: return err("Valor a guardar inválido.")
-        if (id == null) return ok(s, s.copy(goals = s.goals + Goal(Ids.new(), n, t, 0, deadline, m)))
+        // [outside] null = quem chama não escolheu onde a meta é guardada: fica como está
+        val keep = accountId.takeIf { outside == false && s.account(it) != null } ?: ""
+        if (id == null) {
+            if (mv < 0) return err("Valor a guardar inválido.")
+            if (mv > t) return err("O valor para começar é maior do que a meta.")
+            val g = Goal(Ids.new(), n, t, 0, deadline, m, keep, outside == true)
+            val created = s.copy(goals = s.goals + g)
+            if (mv == 0L) return ok(s, created)
+            return when (val o = GoalMonths.save(created, g.id, today.ym(), mv, today)) { is Outcome.Ok -> ok(s, o.state); is Outcome.Err -> o }
+        }
         val old = s.goals.firstOrNull { it.id == id } ?: return err("Meta não encontrada.")
         val saved = try { Math.addExact(old.saved, mv).coerceAtLeast(0L) }
         catch (_: ArithmeticException) { return err("O valor guardado excede o limite seguro.", "Limite financeiro excedido") }
-        val goals = s.goals.map { if (it.id == id) it.copy(name = n, target = t, deadline = deadline, monthly = m, saved = saved) else it }
         // o que mudou de fato (uma retirada maior que o guardado para no zero)
         val moved = saved - old.saved
+        // guardado sem sair da conta: fica anotado no mês, para a tela da meta saber que ele foi feito
+        val marks = if (fromAccount || moved == 0L) old.marks
+        else maxOf(0L, (old.marks[today.ym()] ?: 0L) + moved).let { v -> if (v == 0L) old.marks - today.ym() else old.marks + (today.ym() to v) }
+        val goals = s.goals.map { if (it.id == id) it.copy(name = n, target = t, deadline = deadline, monthly = m, saved = saved, marks = marks,
+            outside = outside ?: it.outside, account = if (outside == null) it.account else keep.ifEmpty { it.account }) else it }
         if (!fromAccount || moved == 0L) return ok(s.copy(goals = goals))
         val acc = if (s.account(accountId) != null) accountId else s.accounts[0].id
         val tx = goalTx(n, id, moved, acc, today)
@@ -333,7 +346,7 @@ object Ops {
     }
 
     /** Lançamento de reserva: [moved] > 0 sai da conta para a meta; < 0 volta da meta para a conta. */
-    private fun goalTx(goalName: String, goalId: String, moved: Cents, accountId: String, date: LocalDate, prefix: String? = null): Tx {
+    internal fun goalTx(goalName: String, goalId: String, moved: Cents, accountId: String, date: LocalDate, prefix: String? = null): Tx {
         val label = prefix ?: if (moved > 0) "Meta" else "Retirada da meta"
         return Tx(
             Ids.new(), if (moved > 0) Kind.EXPENSE else Kind.INCOME, Math.abs(moved), date,
@@ -360,6 +373,19 @@ object Ops {
         return rest.copy(txs = rest.txs + goalTx(g.name, id, -back, acc, today, prefix = "Meta excluída"))
     }
 
+    // ---------------- simulações salvas ----------------
+    /** Salva uma simulação para rever ([id] = atualizar uma já salva). Não mexe em saldo, metas nem lançamentos. */
+    fun saveSimulation(s: AppState, id: String?, name: String, start: Cents, per: Cents, months: Int, target: Cents, buy: Boolean, today: LocalDate): Outcome {
+        if (per <= 0 || months !in 1..600 || target <= 0 || start < 0) return err("Complete a simulação antes de salvar.")
+        val n = name.trim().take(40).ifEmpty { simulationName(per, buy) }
+        val sim = Simulation(id ?: Ids.new(), n, start, per, months, target, today, buy)
+        return ok(s, s.copy(sims = if (s.sims.any { it.id == sim.id }) s.sims.map { if (it.id == sim.id) sim else it } else listOf(sim) + s.sims))
+    }
+
+    fun simulationName(per: Cents, buy: Boolean) = if (buy) "Compra" else "Guardar ${Money.format(per)} por mês"
+
+    fun deleteSimulation(s: AppState, id: String): AppState = s.copy(sims = s.sims.filterNot { it.id == id })
+
     // ---------------- contas ----------------
     fun saveAccount(s: AppState, id: String?, name: String, initial: String, inTotal: Boolean = true): Outcome {
         val n = name.trim().take(40)
@@ -383,6 +409,7 @@ object Ops {
             accounts = rest,
             txs = s.txs.map { if (it.accountId == id) it.copy(accountId = first) else it },
             recurring = s.recurring.map { if (it.accountId == id) it.copy(accountId = first) else it },
+            goals = s.goals.map { if (it.account == id) it.copy(account = "") else it },
         ))
     }
 

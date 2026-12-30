@@ -1,6 +1,6 @@
 # Simulador "E se…?"
 
-Fica em **Relatórios › E se…?**. Serve para testar uma decisão **antes** de tomá-la. **Nada é gravado**: as contas usam os seus lançamentos só para leitura, e os valores digitados somem ao fechar a folha. O selo "Só simulação: seus dados não mudam" fica sempre à vista.
+Fica em **Meu dinheiro › E se…?** e em **Metas**. Serve para testar uma decisão **antes** de tomá-la. As contas usam os seus lançamentos só para leitura. Se quiser, dá para salvar a simulação e rever depois; isso também não mexe no seu dinheiro. O selo "Só simulação: seus dados não mudam" fica sempre à vista.
 
 O código das contas está em `core/Simulator.kt` (sem Android, testado em JVM em `SimulatorTest.kt`). A tela está em `ui/screens/SimulatorSheet.kt`.
 
@@ -30,9 +30,17 @@ Todas as perguntas partem de **quanto entra, sai e sobra num mês típico**:
 - **Juros:** o Finan+ não sabe a taxa da dívida, então a economia é só a diferença entre o que falta e o valor oferecido. Sem valor oferecido, considera o total que falta.
 - **Rendimento:** economias e compras **não** consideram rendimento nem mudança de preço; o texto "Conta: …" embaixo de cada resultado diz isso.
 
-## Transformar em meta
+## Começar com o que está livre
 
-Em **Economizar** e **Comprar**, o botão **Transformar em meta** fecha o simulador e abre o formulário de meta já preenchido (nome, valor-alvo e contribuição por mês). A meta só é criada se você salvar.
+Em **Economizar**, "Usar o que está livre" começa a conta com o Saldo atual menos as contas que ainda vencem no mês (as mesmas do "Falta pagar"). Dá para trocar por outro valor.
+
+## Salvar para rever
+
+**Economizar** e **Comprar** podem ser salvas. Em **Salvas**, cada uma diz se ainda cabe no que sobra em um mês típico e, se não couber, quanto falta e quanto tempo levaria com um valor que cabe. "Rever" abre a simulação para mudar; excluir pede confirmação.
+
+## Criar meta
+
+Em **Economizar** e **Comprar**, o botão **Criar meta com isso** abre o formulário de meta já preenchido (nome, valor, quanto por mês e com quanto começa). A meta só é criada se você salvar.
 
 ## Privacidade e acessibilidade
 

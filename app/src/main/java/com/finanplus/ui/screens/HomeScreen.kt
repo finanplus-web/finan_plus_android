@@ -234,7 +234,7 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
             }
             if (tiles.size == 2) TilePair(tiles[0], tiles[1]) else tiles.forEach { it(Modifier) }
         }
-        if (visible(com.finanplus.core.Feature.GOALS) && s.goals.isNotEmpty()) item { GoalTile(s.goals.first(), money) { nav.open(Sheet.GoalEdit(it)) } }
+        if (visible(com.finanplus.core.Feature.GOALS) && s.goals.isNotEmpty()) item { GoalTile(s.goals.first(), money) { nav.openGoal(it) } }
         // assistente: um aviso principal que cruza as informações (pode ser desligado em Ajustes)
         item { HomeAssistantCard(s) }
         item {
@@ -252,7 +252,7 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
                     val left = (g.target - g.saved).coerceAtLeast(0)
                     PanelRow(
                         g.name, subtitle = "${com.finanplus.core.MoneyView.pct(g.saved, g.target)}% guardado", icon = Ico.GOAL, tone = Tone.GOAL, first = i == 0,
-                        onClick = { nav.open(Sheet.GoalEdit(g.id)) },
+                        onClick = { nav.openGoal(g.id) },
                         trailing = { Text(if (left == 0L) "completa" else "faltam ${money(left)}", style = MaterialTheme.typography.bodyMedium, color = p.muted) },
                     )
                 }

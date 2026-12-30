@@ -189,7 +189,10 @@ object Backup {
         rawGoals.forEach { x ->
             val g = obj(x); val target = cents(g?.get("target"))
             if (g == null || str(g["name"], 60).isEmpty() || target <= 0) { d = d.copy(goals = d.goals + 1); return@forEach }
-            goals.add(Goal(idFor(g["id"]), str(g["name"], 60), target, maxOf(0, cents(g["saved"])), parseDate(g["deadline"]), maxOf(0, cents(g["monthly"]))))
+            goals.add(Goal(idFor(g["id"]), str(g["name"], 60), target, maxOf(0, cents(g["saved"])), parseDate(g["deadline"]), maxOf(0, cents(g["monthly"])),
+                account = safeId(g["account"]).takeIf { a -> accounts.any { it.id == a } } ?: "", outside = g["outside"] == true,
+                marks = obj(g["marks"]).orEmpty().entries.take(600).mapNotNull { (k, v) -> parseYm(k)?.let { ym -> cents(v).takeIf { it > 0 }?.let { ym to it } } }.toMap(),
+                closed = (g["closed"] as? List<*>).orEmpty().take(600).mapNotNull { parseYm(it) }.toSet()))
         }
 
         // despesas compartilhadas (campo só do Android; sem ele, nenhuma)
@@ -197,6 +200,14 @@ object Backup {
         val rawShared = r["shared"] as? List<*> ?: emptyList<Any?>()
         if (enforceLimits && rawShared.size > AppState.Limits.SHARED) throw BackupException("Muitas despesas compartilhadas no backup")
         rawShared.forEach { x -> normalizeShared(obj(x), ::idFor)?.let { shared.add(it) } ?: run { d = d.copy(shared = d.shared + 1) } }
+
+        // simulações salvas (campo só do Android): a que não fizer sentido é ignorada
+        val sims = (r["sims"] as? List<*>).orEmpty().take(AppState.Limits.SIMS).mapNotNull { x ->
+            val o = obj(x) ?: return@mapNotNull null
+            val per = cents(o["per"]); val months = intIn(o["months"], 1, 600, 0); val target = cents(o["target"]); val day = parseDate(o["created"])
+            if (str(o["name"], 40).isEmpty() || per <= 0 || months == 0 || target <= 0 || day == null) null
+            else Simulation(idFor(o["id"]), str(o["name"], 40), maxOf(0, cents(o["start"])), per, months, target, day, o["buy"] == true)
+        }
 
         // limites
         val limits = LinkedHashMap<String, Cents>()
@@ -206,7 +217,7 @@ object Backup {
         // transferência com um lado só ou lados que não combinam vira lançamento comum (Transfers.sanitize)
         // recursos ocultos (RECURSOS.md): só ids conhecidos; backup sem o campo = tudo visível
         val hiddenFeatures = Features.sanitize((r["hiddenFeatures"] as? List<*>).orEmpty().filterIsInstance<String>())
-        val state = AppState(Transfers.sanitize(txs), goals, accounts, cards, recurring, cats, limits, r["privacy"] == true, autoLock, ThemeId.of(r["theme"]), shared, hiddenFeatures)
+        val state = AppState(Transfers.sanitize(txs), goals, accounts, cards, recurring, cats, limits, r["privacy"] == true, autoLock, ThemeId.of(r["theme"]), shared, hiddenFeatures, sims)
         if (!state.hasSafeMoneyTotals()) throw BackupException("O total dos valores excede o limite seguro")
         val version = num(r["backupVersion"])?.takeIf { it >= 0 && it <= Int.MAX_VALUE.toDouble() }?.roundToInt()
         return Normalized(state, d, version)
@@ -274,7 +285,12 @@ object Backup {
                 if (t.invoice != null && t.cardId.isNotEmpty()) put("invoice", t.invoice.toString())
             }
         }
-        m["goals"] = s.goals.map { linkedMapOf("id" to it.id, "name" to it.name, "target" to Money.toReaisJson(it.target), "saved" to Money.toReaisJson(it.saved), "deadline" to (it.deadline?.toString() ?: ""), "monthly" to Money.toReaisJson(it.monthly)) }
+        m["goals"] = s.goals.map { linkedMapOf<String, Any?>("id" to it.id, "name" to it.name, "target" to Money.toReaisJson(it.target), "saved" to Money.toReaisJson(it.saved), "deadline" to (it.deadline?.toString() ?: ""), "monthly" to Money.toReaisJson(it.monthly)).apply {
+            if (it.account.isNotEmpty()) put("account", it.account)
+            if (it.outside) put("outside", true)
+            if (it.marks.isNotEmpty()) put("marks", it.marks.toSortedMap().entries.associate { (k, v) -> k.toString() to Money.toReaisJson(v) })
+            if (it.closed.isNotEmpty()) put("closed", it.closed.sorted().map { m -> m.toString() })
+        } }
         m["accounts"] = s.accounts.map { linkedMapOf<String, Any>("id" to it.id, "name" to it.name, "initial" to Money.toReaisJson(it.initial)).apply { if (!it.inTotal) put("inTotal", false) } }
         m["cards"] = s.cards.map { linkedMapOf("id" to it.id, "name" to it.name, "limit" to Money.toReaisJson(it.limit), "close" to it.close, "due" to it.due) }
         m["recurring"] = s.recurring.map {
@@ -288,6 +304,10 @@ object Backup {
         m["autoLock"] = s.autoLock
         m["theme"] = s.theme.json
         if (s.hiddenFeatures.isNotEmpty()) m["hiddenFeatures"] = Features.sanitize(s.hiddenFeatures).toList()
+        if (s.sims.isNotEmpty()) m["sims"] = s.sims.map {
+            linkedMapOf<String, Any?>("id" to it.id, "name" to it.name, "start" to Money.toReaisJson(it.start), "per" to Money.toReaisJson(it.per), "months" to it.months,
+                "target" to Money.toReaisJson(it.target), "created" to it.created.toString(), "buy" to it.buy)
+        }
         // só aparece quando há despesas compartilhadas (o Finan+ web ignora o campo)
         if (s.shared.isNotEmpty()) m["shared"] = s.shared.map { e ->
             linkedMapOf<String, Any?>(

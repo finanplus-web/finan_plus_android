@@ -191,21 +191,24 @@ object Finance {
     }
 
     // ---------------- metas ----------------
-    fun goalPlan(g: Goal, today: LocalDate): GoalPlan {
+    /** Plano da meta sabendo o que já foi guardado neste mês: depois de guardar, a conta recomeça no mês que vem. */
+    fun goalPlan(s: AppState, g: Goal, today: LocalDate): GoalPlan = goalPlan(g, today, if (g.monthly > 0) GoalMonths.want(s, g, today) else 0L)
+
+    fun goalPlan(g: Goal, today: LocalDate, now: Cents = g.monthly): GoalPlan {
         val remaining = maxOf(0L, g.target - g.saved)
         if (remaining == 0L) return GoalPlan(0, true, null, null, false, false)
         var needed: Cents? = null; var pastDue = false
         if (g.deadline != null) {
             if (g.deadline.isBefore(today)) pastDue = true
             else {
-                val months = ChronoUnit.MONTHS.between(today.ym(), g.deadline.ym()) + 1
+                val months = maxOf(1L, ChronoUnit.MONTHS.between(today.ym(), g.deadline.ym()) + if (g.monthly > 0 && now <= 0L) 0 else 1)
                 needed = (remaining + months - 1) / months
             }
         }
         var eta: YearMonth? = null; var late = false
         if (g.monthly > 0) {
-            val months = (remaining + g.monthly - 1) / g.monthly
-            eta = today.ym().plusMonths(months - 1)
+            val after = maxOf(0L, remaining - maxOf(0L, now))
+            eta = today.ym().plusMonths((after + g.monthly - 1) / g.monthly)
             if (g.deadline != null && eta.isAfter(g.deadline.ym())) late = true
         }
         return GoalPlan(remaining, false, needed, eta, late, pastDue)

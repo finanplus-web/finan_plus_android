@@ -106,6 +106,19 @@ object RemoteSave {
     fun keepHiddenFeatures(current: AppState, incoming: AppState, hasField: Boolean): AppState =
         if (hasField) incoming else incoming.copy(hiddenFeatures = current.hiddenFeatures)
 
+    /**
+     * Metas mês a mês e simulações salvas (METAS.md, SIMULADOR.md): o Finan+ web não conhece esses campos. O celular
+     * devolve a cada meta a conta, o "por fora" e os meses que ela já tinha, e mantém as simulações quando a gravação
+     * vem sem elas.
+     */
+    fun keepPlans(current: AppState, incoming: AppState, hasSims: Boolean): AppState {
+        val byId = current.goals.associateBy { it.id }
+        return incoming.copy(
+            goals = incoming.goals.map { g -> byId[g.id]?.let { g.copy(account = it.account, outside = it.outside, marks = it.marks, closed = it.closed) } ?: g },
+            sims = if (hasSims) incoming.sims else current.sims,
+        )
+    }
+
     private const val TITLE = "Reserva para meta"
     private const val TRANSFER_TITLE = "Transferência entre contas"
     private const val REFUND_TITLE = "Estorno no cartão"

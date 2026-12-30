@@ -167,45 +167,6 @@ internal fun CardDetailSheet(s: AppState, id: String, close: () -> Unit) {
     com.finanplus.ui.components.BlockButton(stringResource(R.string.card_detail_edit), Modifier.fillMaxWidth().padding(top = 16.dp), icon = Ico.EDIT, quiet = true) { nav.open(Sheet.CardEdit(card.id)) }
 }
 
-/** Meu dinheiro › Metas. */
-@Composable
-internal fun GoalsListContent(s: AppState) {
-    val nav = LocalNav.current
-    val p = Fin.c
-    val hide = LocalPrivacy.current
-    val today = LocalToday.current
-    fun money(v: Long) = if (hide) "R$ ••••" else Money.format(v)
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        s.goals.forEach { goal ->
-            val plan = Finance.goalPlan(goal, today)
-            Glass(padding = 18.dp, wash = p.washGoal, onClick = { nav.open(Sheet.GoalEdit(goal.id)) }) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    com.finanplus.ui.components.AppIcon(Ico.GOAL, p.goal, size = 22.dp, filled = true)
-                    Text(goal.name, Modifier.weight(1f).padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${MoneyView.pct(goal.saved, goal.target)}%", style = MaterialTheme.typography.bodyMedium, color = p.muted)
-                }
-                MoneyText(goal.saved, Modifier.padding(top = 4.dp), style = com.finanplus.ui.theme.MidMoney)
-                Bar(if (goal.target > 0) goal.saved.toFloat() / goal.target else 0f, p.goal, Modifier.padding(top = 10.dp, bottom = 8.dp).sensitive(hide))
-                Text(
-                    (listOf("de ${money(goal.target)}") + if (plan.done) listOf("meta atingida") else listOfNotNull(
-                        plan.eta?.let { "conclui em ${it.label()}" + if (plan.late) " (após o prazo)" else "" },
-                        plan.needed?.let { "precisa de ${money(it)} por mês" },
-                    ) + listOf(goal.deadline?.let { "prazo ${it.br()}" } ?: "sem prazo")).joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium, color = p.muted,
-                )
-            }
-        }
-        // o que falta guardar neste mês, meta por meta
-        val monthly = s.goals.filter { it.monthly > 0 && it.saved < it.target }
-        if (monthly.isNotEmpty()) Glass(padding = 18.dp) {
-            val style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp)
-            com.finanplus.ui.components.KeyValue("Guardar por mês", strong = true) { MoneyText(monthly.sumOf { it.monthly }, style = style.copy(fontWeight = FontWeight.Bold)) }
-            monthly.forEach { g -> com.finanplus.ui.components.KeyValue(g.name) { MoneyText(g.monthly, style = style, color = p.muted) } }
-        }
-        com.finanplus.ui.components.BlockButton(stringResource(R.string.goals_sheet_new), Modifier.fillMaxWidth(), icon = Ico.ADD, quiet = true) { nav.open(Sheet.GoalEdit()) }
-    }
-}
-
 /** Meu dinheiro › Limites mensais. */
 @Composable
 internal fun LimitsListContent(s: AppState) {

@@ -14,6 +14,8 @@ The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The 
 
 - **New look on every screen:** one block per subject, large numbers and a color for each thing. All 11 themes and the glass effect are still there. See [HOJE-EM-UM-RELANCE.md](docs/design/HOJE-EM-UM-RELANCE.md).
 - **Home:** the next bill due comes first, with **Já paguei** (paid) or **Pagar fatura** (pay the card bill) right there.
+- **Goals month by month:** *Metas* starts with what is left to save this month. Tap **Guardar** (save) and the amount leaves the account and goes to the goal; tap again to undo. Money kept elsewhere can be tracked without changing the balance. See [METAS.md](docs/recursos/METAS.md).
+- **Saved simulations:** a what-if can start from the free part of your balance, be saved for later and become a goal.
 - **What moved:** Home shortcuts are now in the **+**; amounts still to receive and to pay are in *Lançamentos*; installments, refunds and notes are in *Mais opções* (more options).
 
 ## What's new in 1.23.0

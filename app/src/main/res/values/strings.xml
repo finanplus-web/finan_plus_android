@@ -26,41 +26,19 @@
     <!-- Início -->
     <string name="home_forecast_label">Previsto em %1$s</string>
     <string name="home_forecast_info">Como o saldo previsto é calculado</string>
-    <string name="home_forecast_title">Saldo previsto em %1$s</string>
     <string name="home_forecast_body">Considera valores pendentes (inclusive atrasados), faturas, recorrências e os aportes planejados nas metas que ainda faltam neste mês. O que você já guardou numa meta já saiu do saldo e não é descontado de novo.</string>
-    <string name="home_forecast_math">Hoje %1$s + %2$s a receber − %3$s a pagar = %4$s</string>
-    <string name="home_forecast_math_goals">Hoje %1$s + %2$s a receber − %3$s a pagar − %4$s para metas = %5$s</string>
-    <string name="home_forecast_math_title">Como chegamos a esse valor</string>
-    <string name="home_vs_month">%1$s vs. %2$s</string>
-    <string name="home_to_receive">Falta receber</string>
-    <string name="home_to_pay">Falta pagar</string>
-    <string name="home_next_income">Próximo: %1$s em %2$s</string>
-    <string name="home_all_received">Tudo recebido este mês</string>
-    <string name="home_nothing_to_receive">Nada a receber este mês</string>
-    <string name="home_received_pct">%1$s%% recebido</string>
-    <string name="home_progress_hidden">Progresso oculto</string>
-    <plurals name="home_bills_until">
-        <item quantity="one">%1$d conta até %2$s</item>
-        <item quantity="other">%1$d contas até %2$s</item>
-    </plurals>
-    <string name="home_all_paid">Tudo pago neste mês</string>
-    <string name="home_open_receive">Abrir os valores a receber deste mês em Lançamentos</string>
-    <string name="home_open_pay">Abrir as contas a pagar deste mês em Lançamentos</string>
     <string name="home_assistant">Assistente</string>
     <string name="home_open_assistant">Abrir assistente</string>
     <string name="home_ask">Pergunte sobre seus gastos.</string>
     <string name="home_risk_same_day">No dia %1$s vencem %2$s e o %3$s de %4$s cai no mesmo dia. Se ele atrasar, seu saldo de %5$s não cobre: faltariam %6$s.</string>
     <string name="home_risk_before">No dia %1$s vencem %2$s e o %3$s de %4$s cai antes, no dia %7$s. Se ele atrasar, seu saldo de %5$s não cobre: faltariam %6$s.</string>
     <string name="home_risk_no_income">No dia %1$s vencem %2$s e seu saldo hoje é %3$s. Faltam %4$s para cobrir essas contas.</string>
-    <string name="home_risk_label">Atenção ao dia %1$s</string>
     <string name="home_upcoming">Próximos vencimentos</string>
     <string name="home_see_all">Ver todos</string>
     <string name="home_next_month_group">Próximo mês · %1$s</string>
     <string name="home_overdue_group">Em atraso · %1$s</string>
-    <string name="home_invoice_subtitle">Fatura do cartão</string>
     <string name="home_no_dues_title">Nenhum pagamento pendente</string>
     <string name="home_no_dues_hint">Quando houver uma conta ou fatura, ela aparecerá aqui.</string>
-    <string name="home_due_row">%1$s, %2$s, %3$s. Abrir o pagamento</string>
     <!-- Resumo -->
     <string name="summary_info_button">O que entra neste resumo</string>
     <string name="summary_info_title">O que entra neste resumo</string>
@@ -68,33 +46,15 @@
     <string name="summary_info_expenses">Despesas entram na data da compra, compras no cartão incluídas. A fatura só aparece como pagamento de conta, sem contar de novo.</string>
     <string name="summary_info_goals">Reservas para meta não são despesa: ficam à parte, em “Guardado em metas”.</string>
     <string name="summary_info_month">Os valores são do mês selecionado. Para mudar, use as setas no topo.</string>
-    <string name="summary_status_progress">Mês em andamento · dia %1$d de %2$d</string>
     <string name="summary_status_closed">Mês encerrado</string>
     <string name="summary_status_future">Mês futuro</string>
-    <string name="summary_result_now">Resultado até agora</string>
-    <string name="summary_result_month">Resultado do mês</string>
-    <string name="summary_result_period">Resultado do período</string>
-    <string name="summary_forecast">Saldo previsto em %1$s</string>
     <string name="summary_goals_saved">Guardado em metas</string>
     <string name="summary_goals_hint">Não entra nas despesas</string>
     <string name="summary_income">Entrou</string>
     <string name="summary_expenses">Gastou</string>
-    <string name="summary_delta_month">%1$s vs. mês anterior</string>
-    <string name="summary_delta_same_days">%1$s vs. mês anterior (mesmos dias)</string>
-    <string name="summary_delta_period">%1$s vs. período anterior</string>
     <string name="summary_delta_hidden">Variação oculta</string>
     <string name="summary_next_income">Próxima: %1$s em %2$s</string>
     <string name="summary_nothing_pending">Nada pendente</string>
-    <string name="summary_card_spend">Inclui %1$s no cartão · fatura em %2$s</string>
-    <string name="summary_card_spend_no_date">Inclui %1$s no cartão</string>
-    <string name="summary_flow_title">Fluxo do dinheiro</string>
-    <string name="summary_flow_in">Entrou</string>
-    <string name="summary_flow_out">Saiu ou foi para o cartão</string>
-    <string name="summary_flow_none_received">Nada recebido ainda. Próximo: %1$s em %2$s</string>
-    <string name="summary_flow_none_pending">Nada pendente neste mês</string>
-    <string name="summary_flow_none_pending_period">Nada pendente neste período</string>
-    <string name="summary_flow_no_expense">Nenhuma despesa realizada; todo o valor recebido permaneceu disponível.</string>
-    <string name="summary_flow_chart_desc">Fluxo do dinheiro. Entrou %1$s. Saiu ou foi para o cartão %2$s.</string>
     <string name="summary_categories_title">Para onde foi</string>
     <string name="summary_no_category">Sem categoria</string>
     <string name="summary_others">Outras</string>
@@ -109,9 +69,6 @@
     <string name="summary_limit_over">Acima do limite mensal de %1$s</string>
     <string name="summary_limit_ok">Dentro do limite mensal de %1$s</string>
     <string name="summary_all_categories">Todas as categorias</string>
-    <string name="summary_evolution_title">Evolução</string>
-    <string name="summary_evolution_sub">Últimos 6 meses</string>
-    <string name="summary_evolution_until_day">até dia %1$d</string>
     <string name="summary_evolution_chart_desc">Gráfico de receitas e despesas dos meses com lançamentos. Toque em um mês para ver o detalhe. %1$s</string>
     <string name="summary_evolution_month_desc">%1$s: receitas %2$s, despesas %3$s. Abrir o detalhe</string>
     <string name="summary_evolution_month_desc_hidden">%1$s. Abrir o detalhe</string>
@@ -119,7 +76,6 @@
     <string name="summary_month_result">Resultado</string>
     <string name="summary_month_until">Até o dia %1$d, o mês ainda está em andamento.</string>
     <!-- Nova tela de lançamento -->
-    <string name="tx_title_new">Novo lançamento</string>
     <string name="tx_title_edit">Editar lançamento</string>
     <string name="tx_close">Fechar</string>
     <string name="tx_kind_expense">Despesa</string>
@@ -129,7 +85,6 @@
     <string name="tx_amount_placeholder">0,00</string>
     <string name="tx_amount_error">Informe um valor maior que zero.</string>
     <string name="tx_category">Categoria</string>
-    <string name="tx_choose_category">Escolher categoria</string>
     <string name="tx_pay_with">Pagar com</string>
     <string name="tx_receive_in">Receber em</string>
     <string name="tx_date">Data</string>
@@ -140,7 +95,6 @@
     <string name="tx_note_placeholder">Ex.: troca combinada com a loja até 20/12</string>
     <string name="tx_note_count">%1$d de %2$d caracteres</string>
     <string name="tx_more">Mais opções</string>
-    <string name="tx_less">Menos opções</string>
     <string name="tx_save_expense">Salvar despesa</string>
     <string name="tx_save_income">Salvar receita</string>
     <string name="tx_saved_expense">Despesa salva</string>
@@ -154,8 +108,6 @@
     <string name="refund_new">Lançar estorno neste cartão</string>
     <string name="tx_drawer_search">Buscar categoria</string>
     <string name="tx_drawer_search_clear">Limpar a busca</string>
-    <string name="tx_drawer_recent">Usadas recentemente</string>
-    <string name="tx_drawer_all">Todas</string>
     <string name="tx_drawer_empty">Nenhuma categoria encontrada</string>
     <!-- criar categoria sem sair do lançamento -->
     <string name="tx_drawer_create">Criar categoria “%1$s”</string>
@@ -163,7 +115,6 @@
     <string name="tx_drawer_new_sub">Crie aqui, sem perder o que você já preencheu</string>
     <string name="tx_drawer_new_placeholder">Nome da nova categoria</string>
     <string name="tx_anticipate">Antecipar parcelas</string>
-    <string name="tx_category_hint">Não achou a categoria? Toque em Todas para buscar ou criar uma nova.</string>
     <string name="tx_pay_accounts">Contas</string>
     <string name="tx_pay_cards">Cartões</string>
     <string name="tx_date_ok">OK</string>
@@ -171,17 +122,12 @@
 
     <!-- Meu dinheiro (MEU-DINHEIRO.md) -->
     <string name="money_title">Meu dinheiro</string>
-    <string name="money_in_accounts">Na conta</string>
-    <string name="money_in_goals">Em metas</string>
-    <string name="money_open_invoices">Faturas abertas</string>
     <string name="money_accounts">Contas</string>
     <string name="money_add_account">Conta</string>
     <string name="money_add_account_cd">Adicionar conta</string>
     <string name="money_cards">Cartões</string>
     <string name="money_add_card">Cartão</string>
     <string name="money_add_card_cd">Adicionar cartão</string>
-    <string name="money_section_collapsed">%1$s, recolhido, toque para expandir</string>
-    <string name="money_section_expanded">%1$s, expandido, toque para recolher</string>
     <string name="money_account_reserved">+ %1$s guardados em metas</string>
     <string name="money_account_balance">Saldo atual</string>
     <string name="money_accounts_empty">Adicione uma conta para acompanhar seu saldo.</string>
@@ -190,26 +136,19 @@
     <string name="money_card_no_invoice">Sem fatura em aberto</string>
     <string name="money_card_limit_line">%1$d%% do limite · disponível %2$s</string>
     <string name="money_card_limit_hidden">Uso do limite oculto</string>
-    <string name="money_card_limit_of">de %1$s</string>
     <string name="money_card_cycle">Fecha dia %1$d · vence dia %2$d</string>
     <string name="money_card_pay">Pagar fatura</string>
-    <string name="money_card_alert_cd">Alerta: %1$s. Toque para ver o cartão.</string>
-    <string name="money_planning">Planejamento</string>
     <string name="money_goals">Metas</string>
     <string name="money_goals_empty">Organize objetivos como viagens e reservas</string>
     <string name="money_limits">Limites mensais</string>
-    <string name="money_limits_empty">Defina um limite por categoria</string>
-    <string name="card_detail_open">Fatura aberta</string>
     <string name="card_detail_purchases">Compras desta fatura</string>
     <string name="card_detail_no_purchases">Nenhuma compra nesta fatura.</string>
     <string name="card_detail_history">Histórico de faturas</string>
     <string name="card_detail_paid">Paga</string>
     <string name="card_detail_open_value">Em aberto: %1$s</string>
     <string name="card_detail_edit">Editar cartão</string>
-    <string name="goals_sheet_title">Metas</string>
     <string name="goals_sheet_subtitle">Toque numa meta para editar, guardar ou retirar.</string>
     <string name="goals_sheet_new">Criar meta</string>
-    <string name="limits_sheet_title">Limites mensais</string>
     <string name="limits_sheet_subtitle">Inclui lançamentos pendentes deste mês.</string>
     <string name="limits_sheet_new">Adicionar limite</string>
 
@@ -242,15 +181,11 @@
     <!-- Redesign: Meu dinheiro, Dívidas e Categorias (REDESIGN-COERENCIA.md) -->
     <string name="money_subtitle">Contas, metas e planos em um só lugar.</string>
     <string name="money_in_accounts_title">Saldo nas contas</string>
-    <string name="money_open_invoice">Fatura aberta</string>
-    <string name="money_saved_goals">Guardado em metas</string>
     <string name="money_accounts_cards">Contas e cartões</string>
     <string name="money_debts">Dívidas</string>
     <string name="money_debts_empty">Nenhuma dívida em aberto</string>
     <string name="money_limits_none">Nenhum limite ainda</string>
-    <string name="money_shared">Despesas compartilhadas</string>
     <string name="money_whatif">E se…?</string>
-    <string name="money_whatif_sub">Teste decisões sem mudar seus dados</string>
     <string name="money_goal_late">A meta %1$s vai passar do prazo</string>
     <string name="money_goal_past">O prazo da meta %1$s já passou</string>
     <string name="money_goal_needed">Para chegar em %1$s, guarde %2$s por mês.</string>
@@ -281,7 +216,6 @@
     <string name="tx_amount_title">Quanto foi?</string>
     <string name="tx_all_categories">Todas</string>
     <string name="tx_yesterday">Ontem</string>
-    <string name="tx_pick_date">Escolher</string>
     <string name="tx_description_placeholder">Ex.: mercado da semana</string>
     <string name="tx_more_card">no cartão</string>
     <string name="tx_paid">já paga</string>
@@ -307,7 +241,6 @@
     <!-- Transferência entre contas (TRANSFERENCIAS.md) -->
     <string name="transfer_title">Transferência</string>
     <string name="transfer_choice">Transferir entre contas</string>
-    <string name="transfer_choice_desc">Mova dinheiro de uma conta para outra</string>
     <string name="transfer_new">Nova transferência</string>
     <string name="transfer_edit">Editar transferência</string>
     <string name="transfer_subtitle">Sai de uma conta e entra na outra, sem contar como receita ou despesa.</string>

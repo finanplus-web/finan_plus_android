@@ -10,6 +10,12 @@ This is the native Android version, written in **Kotlin + Jetpack Compose**: dat
 
 The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The detailed feature documents are in Portuguese.
 
+## What's new in 1.24.0
+
+- **New look on every screen:** one block per subject, large numbers and a color for each thing. All 11 themes and the glass effect are still there. See [HOJE-EM-UM-RELANCE.md](docs/design/HOJE-EM-UM-RELANCE.md).
+- **Home:** the next bill due comes first, with **Já paguei** (paid) or **Pagar fatura** (pay the card bill) right there.
+- **What moved:** Home shortcuts are now in the **+**; amounts still to receive and to pay are in *Lançamentos*; installments, refunds and notes are in *Mais opções* (more options).
+
 ## What's new in 1.23.0
 
 - **Choose the bill a card purchase goes to:** when the bank closes the bill on another day, mid-morning, or posts a purchase late, you can now say which bill it belongs to. When adding a card purchase, **Mais opções › Fatura** (more options › bill) shows the previous one, the one by date and the next one. In *Meu dinheiro*, open the card: the arrows go from bill to bill, and tapping a purchase lets you move it to the previous or next bill, with later installments moving along. The purchase date doesn't change. See [FATURA-DA-COMPRA.md](docs/recursos/FATURA-DA-COMPRA.md).

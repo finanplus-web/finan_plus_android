@@ -1,5 +1,7 @@
 # Início: saldo, pendências, aviso do Assistente e próximos vencimentos
 
+> **Desde a 1.24.0 o visual é outro:** veja [Hoje em um relance](../design/HOJE-EM-UM-RELANCE.md). As regras e as contas abaixo continuam valendo; as partes sobre posição, cores e formato contam como era antes.
+
 Reorganização da tela **Início**. É uma mudança visual e de organização: nenhum cálculo mudou. Saldo atual, saldo previsto, "Falta receber" e "Falta pagar" continuam vindo das mesmas funções (`Finance.currentBalance`, `Finance.futureBalance` e `Period.monthPending`). Cores só do tema (Gruvbox, Gruvbox OLED e efeito vidro), ícones só do Material Symbols e textos novos em `res/values/strings.xml`.
 
 Ordem da tela: cabeçalho, cartão do saldo, "Falta receber" e "Falta pagar", Assistente e Próximos vencimentos.

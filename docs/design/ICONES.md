@@ -7,19 +7,18 @@ Todos os ícones do Finan+ Android passaram de **Material Symbols** para **Phosp
 | Peso | Onde | Como pedir no código |
 |---|---|---|
 | **Regular** | Padrão: listas, botões, setas, filtros, barra inferior (abas inativas) | `AppIcon(Ico.X, cor)` |
-| **Fill** | Aba ativa da barra inferior e o ícone do Assistente | `AppIcon(Ico.X, cor, filled = true)` |
-| **Duotone** | Ícones dentro de quadrados (`IconTile` e `CategoryTile`): categorias, Meu dinheiro, Ajustes, cabeçalhos de cartão | `AppIcon(Ico.X, cor, duotone = true)` (o `IconTile` já faz isso) |
+| **Fill** | Aba ativa da barra inferior, ícones dentro dos círculos (`IconTile` e `CategoryTile`) e títulos dos blocos | `AppIcon(Ico.X, cor, filled = true)` |
 
-No Duotone, a parte clara do desenho é a mesma cor do ícone com opacidade 0,2, então ela acompanha qualquer tema (Claro, OLED e os temas pastel) sem cor fixa.
+O peso Duotone foi usado até a 1.23.0 e saiu na 1.24.0, junto com os quadradinhos de ícone.
 
 ## Onde ficam
 
-- Desenhos: `app/src/main/res/drawable/ph_<nome>.xml` (Regular), `ph_<nome>_fill.xml` e `ph_<nome>_duotone.xml`, convertidos do pacote `@phosphor-icons/core` 2.1.1 (viewport 256×256, cor branca para receber a cor do tema).
+- Desenhos: `app/src/main/res/drawable/ph_<nome>.xml` (Regular), e `ph_<nome>_fill.xml`, convertidos do pacote `@phosphor-icons/core` 2.1.1 (viewport 256×256, cor branca para receber a cor do tema).
 - Mapa conceito → ícone: enum `Ico` em `ui/components/AppIcon.kt`. Uma tela nunca aponta para um arquivo de ícone direto: sempre usa `Ico`, então trocar um desenho é mudar uma linha.
 - Licença e créditos: `third_party/phosphor/`, `THIRD_PARTY_NOTICES.md` e *Ajustes › Sobre › Componentes de terceiros* (`assets/licenca/TERCEIROS.txt`).
 - Os ícones do Finan+ web servido pelo *Acesso pela rede* (`assets/lan/pwa`) continuam Material Symbols até o PWA ser atualizado.
 
-`Ico.INCOME` e `Ico.EXPENSE` (cartões "Falta receber" e "Falta pagar" do Início e a tela "Adicionar movimentação") usam as setas no círculo, que preenchem melhor o quadrado do que uma seta solta. `Ico.UP` e `Ico.DOWN` (Resumo, botões Receita/Despesa) continuam com as setas simples.
+Receita e Despesa usam as setas simples (`Ico.UP` e `Ico.DOWN`).
 
 ## Mapa completo
 

@@ -354,28 +354,6 @@ fun IconTile(icon: Ico, tint: Color, bg: Color, size: Dp = 38.dp, iconSize: Dp =
     }
 }
 
-/**
- * Atalho redondo com nome embaixo (REDESENHO.md, "o mais usado na mão"): círculo de vidro com o ícone na cor
- * do significado (vermelho despesa, verde receita, azul ação). Abre as mesmas telas do menu do +.
- */
-@Composable
-fun ShortcutButton(icon: Ico, label: String, tint: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val p = Fin.c
-    Column(
-        modifier.widthIn(min = 72.dp).clip(RoundedCornerShape(FinRadius.field)).clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            Modifier.size(60.dp).shadow(6.dp, CircleShape, clip = false, ambientColor = p.accent, spotColor = p.accent)
-                .clip(CircleShape).background(p.surface.compositeOver(p.bg)).glassBorder(p, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) { AppIcon(icon, tint, size = 24.dp) }
-        Spacer(Modifier.height(6.dp))
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p.text, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-    }
-}
-
 /** Botão em pílula. [icon] opcional (Phosphor) antes do texto. Área de toque de pelo menos 48dp. */
 @Composable
 fun Pill(text: String, modifier: Modifier = Modifier, selected: Boolean = false, danger: Boolean = false, icon: Ico? = null, onClick: () -> Unit) {

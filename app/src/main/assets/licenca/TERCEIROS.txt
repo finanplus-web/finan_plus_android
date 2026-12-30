@@ -451,7 +451,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Phosphor Icons
 
-Ícones da interface: Phosphor Icons 2.1.1, pesos Regular, Fill e Duotone (https://phosphoricons.com, https://github.com/phosphor-icons/core).
+Ícones da interface: Phosphor Icons 2.1.1, pesos Regular e Fill (https://phosphoricons.com, https://github.com/phosphor-icons/core).
 Licença: MIT.
 Alteração feita pelo Finan+: conversão de SVG para VectorDrawable (mesmo traçado, cor branca para receber a cor do tema).
 

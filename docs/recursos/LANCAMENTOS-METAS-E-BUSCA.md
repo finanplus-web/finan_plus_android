@@ -1,5 +1,7 @@
 # Lançamentos: reservas para meta como "guardado" e busca recolhível
 
+> **Desde a 1.24.0 o visual é outro:** veja [Hoje em um relance](../design/HOJE-EM-UM-RELANCE.md). As regras e as contas abaixo continuam valendo; as partes sobre posição, cores e formato contam como era antes.
+
 Duas mudanças na aba **Lançamentos**. São só de apresentação: nenhum cálculo de saldo, saldo previsto, "falta pagar", Receitas/Despesas ou Resumo mudou.
 
 ## 1. Reservas para meta aparecem como "guardado"

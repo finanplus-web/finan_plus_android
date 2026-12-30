@@ -74,13 +74,6 @@ import androidx.compose.runtime.getValue
 import java.time.LocalDate
 
 @Composable
-fun PageTitle(eyebrow: String, title: String, subtitle: String) {
-    Eyebrow(eyebrow)
-    Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted, modifier = Modifier.padding(bottom = 14.dp))
-}
-
-@Composable
 fun MovesScreen(s: AppState, listState: LazyListState = rememberLazyListState()) {
     val nav = LocalNav.current
     val f = nav.filters
@@ -381,10 +374,3 @@ fun MovesFiltersSheet(s: AppState, close: () -> Unit) {
     com.finanplus.ui.components.PrimaryButton("Pronto", onClick = close)
 }
 
-@Composable
-fun Column2(eyebrow: String, title: String, modifier: Modifier = Modifier) {
-    androidx.compose.foundation.layout.Column(modifier) {
-        Eyebrow(eyebrow)
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 10.dp).semantics { heading() })
-    }
-}

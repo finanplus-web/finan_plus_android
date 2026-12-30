@@ -65,7 +65,7 @@ internal fun CardDetailSheet(s: AppState, id: String, close: () -> Unit) {
     Glass(padding = 18.dp, brush = washBrush(Tone.CARD, Tone.PRIMARY)) {
         if (r.invoice != null) {
             Text(
-                stringResource(R.string.card_detail_open) + " · " + stringResource(R.string.money_card_due, MoneyView.dm(r.invoice.due)) + (MoneyView.dueSuffix(r.daysToDue)?.let { " $it" } ?: ""),
+                stringResource(R.string.money_card_due, MoneyView.dm(r.invoice.due)) + (MoneyView.dueSuffix(r.daysToDue)?.let { " $it" } ?: ""),
                 style = MaterialTheme.typography.bodyMedium, color = p.muted,
             )
             MoneyText(r.open, style = com.finanplus.ui.theme.BigMoney.copy(fontSize = 35.sp))

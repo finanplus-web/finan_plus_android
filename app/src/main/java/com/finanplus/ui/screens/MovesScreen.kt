@@ -133,9 +133,9 @@ fun MovesScreen(s: AppState, listState: LazyListState = rememberLazyListState())
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (calendarOn) MovesViewSwitch(nav, Modifier.weight(1f, fill = false))
+                if (calendarOn) MovesViewSwitch(nav)
                 else Text("Lançamentos", Modifier.weight(1f).padding(start = 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium, maxLines = 1)
-                if (calendarOn) Spacer(Modifier.weight(0.01f))
+                if (calendarOn) Spacer(Modifier.weight(1f))
                 // busca e filtros só na lista (o calendário mostra o mês inteiro)
                 if (!calendar) com.finanplus.ui.components.TopActions {
                     // destacado com a busca aberta ou com texto buscado (a lista está filtrada mesmo com o campo recolhido)
@@ -274,7 +274,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, onClose: () -
 @Composable
 private fun FilterChips(nav: com.finanplus.ui.Nav) {
     val f = nav.filters
-    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Pill("Todos", selected = f.kind == null && f.paid == null) { f.kind = null; f.paid = null }
         Pill("Receitas", selected = f.kind == Kind.INCOME) { f.kind = if (f.kind == Kind.INCOME) null else Kind.INCOME }
         Pill("Despesas", selected = f.kind == Kind.EXPENSE) { f.kind = if (f.kind == Kind.EXPENSE) null else Kind.EXPENSE }

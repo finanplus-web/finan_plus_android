@@ -10,6 +10,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.finanplus.MainActivity
@@ -73,6 +74,22 @@ class RelanceTest {
     @Test fun oculto() = abas("oculto", demo.copy(theme = ThemeId.LIGHT, privacy = true))
     @Test fun vazio() = abas("vazio", AppState(theme = ThemeId.LIGHT))
     @Test fun vidro() { DevicePrefs.get(ApplicationProvider.getApplicationContext<Application>()).update { it.copy(glass = true) }; abas("vidro", demo.copy(theme = ThemeId.LIGHT)) }
+
+    /** Telas de dentro: calendário, páginas de Meu dinheiro e de Ajustes, e "Mais opções". */
+    @Test fun paginas() = open(demo.copy(theme = ThemeId.LIGHT)) {
+        fun desc(d: String) { compose.onNode(hasContentDescription(d) and androidx.compose.ui.test.hasClickAction()).performClick(); compose.waitForIdle() }
+        fun texto(t: String) { compose.onNode(androidx.compose.ui.test.hasText(t) and androidx.compose.ui.test.hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
+        tab("Lançamentos"); desc("Visualização em calendário"); shot("claro-p-calendario"); desc("Visualização em lista")
+        tab("Meu dinheiro"); desc("Contas e cartões"); shot("claro-p-contas"); desc("Voltar para Meu dinheiro")
+        for (t in listOf("Metas", "Limites", "Dívidas", "Categorias")) { texto(t); shot("claro-p-" + t.lowercase()); desc("Voltar para Meu dinheiro") }
+        tab("Início"); desc("Ajustes"); shot("claro-p-ajustes")
+        for (t in listOf("Aparência", "Recursos do app", "Privacidade e segurança", "Dados e backup", "Apoiar o Finan+")) { texto(t); shot("claro-p-aj-" + t.take(6).trim()); desc("Voltar para Ajustes") }
+        com.finanplus.ui.screens.AppShortcuts.pending.value = Sheet.TxEdit(Kind.EXPENSE); compose.waitForIdle()
+        texto("Mais opções"); shot("claro-p-mais-opcoes")
+    }
+
+    /** Letra do sistema em 200%: nada pode ser cortado nem sumir. */
+    @Test fun letraGrande() { RuntimeEnvironment.setFontScale(2f); abas("letra200", demo.copy(theme = ThemeId.LIGHT)); RuntimeEnvironment.setFontScale(1f) }
 
     /** Cada folha e formulário, aberta direto. */
     private fun folhas(prefix: String, base: AppState) {

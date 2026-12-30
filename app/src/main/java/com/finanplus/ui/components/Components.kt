@@ -276,13 +276,14 @@ fun Tile(
     Glass(modifier, padding = 0.dp, onClick = onClick, wash = tone.wash()) {
         Column(Modifier.fillMaxWidth().heightIn(min = minHeight).padding(horizontal = 16.dp, vertical = 15.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(icon, tone.color(), size = 22.dp)
-                Text(title, Modifier.weight(1f).padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // as setas ficam em linha: preenchidas, viram um bloco
+                AppIcon(icon, tone.color(), size = 22.dp, filled = icon != Ico.UP && icon != Ico.DOWN && icon != Ico.MOVES)
+                Text(title, Modifier.weight(1f).padding(start = 8.dp, end = if (note != null) 6.dp else 0.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1)
             }
             Column(Modifier.padding(top = 10.dp)) {
                 value?.invoke()
-                if (support != null) Text(support, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (support != null) Text(support, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -379,11 +380,11 @@ fun Pill(text: String, modifier: Modifier = Modifier, selected: Boolean = false,
     // minimumInteractiveComponentSize reserva 48dp de altura para o toque sem mudar o desenho da pílula
     Row(
         modifier.minimumInteractiveComponentSize().clip(RoundedCornerShape(50)).background(bg).clickable(role = Role.Button, onClick = onClick)
-            .semantics { if (selected) stateDescription = "selecionado" }.heightIn(min = 42.dp).padding(horizontal = 15.dp, vertical = 9.dp),
+            .semantics { if (selected) stateDescription = "selecionado" }.heightIn(min = 42.dp).padding(horizontal = 14.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) { AppIcon(icon, fg, size = 18.dp); Spacer(Modifier.width(6.dp)) }
-        Text(text, color = fg, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, fontSize = 14.sp, maxLines = 1)
+        Text(text, color = fg, fontWeight = FontWeight.Medium, fontSize = 14.sp, letterSpacing = 0.sp, maxLines = 1)
     }
 }
 

@@ -49,7 +49,7 @@ fun MonthSummaryCard(t: Totals.Month, accumulate: Boolean, modifier: Modifier = 
         accumulate && past -> stringResource(R.string.ms_balance_end) to t.closing
         accumulate -> stringResource(R.string.ms_forecast_end) to t.closing
         past -> stringResource(R.string.ms_result) to t.result
-        else -> stringResource(R.string.ms_result_forecast) to t.resultForecast
+        else -> stringResource(if (t.resultForecast < 0) R.string.ms_result_forecast_neg else R.string.ms_result_forecast) to t.resultForecast
     }
     Glass(modifier, padding = 0.dp) {
         Column(Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp)) { top() }

@@ -217,7 +217,7 @@ private fun OverviewBlocks(s: AppState) {
         if (visible(com.finanplus.core.Feature.LIMITS)) add { m ->
             val over = s.limits.count { (c, l) -> (usage[c] ?: 0L) > l }
             val near = s.limits.count { (c, l) -> l > 0 && (usage[c] ?: 0L) in (l * 8 / 10)..l }
-            Tile(Ico.SPEED, if (over > 0) Tone.NEGATIVE else Tone.PRIMARY, stringResource(R.string.money_limits), m, note = s.limits.size.takeIf { it > 0 }?.toString(),
+            Tile(Ico.SPEED, if (over > 0) Tone.NEGATIVE else Tone.PRIMARY, "Limites", m, note = s.limits.size.takeIf { it > 0 }?.toString(),
                 support = when { s.limits.isEmpty() -> stringResource(R.string.money_limits_none); over > 0 -> "acima do limite"; near > 0 -> "perto do limite"; else -> "nenhum perto do teto" },
                 onClick = { nav.moneyPage = PAGE_LIMITS },
                 value = if (s.limits.isEmpty()) null else ({ Text(if (over > 0) Words.count(over, "categoria", "categorias") else if (near > 0) Words.count(near, "categoria", "categorias") else "Tudo dentro", style = MaterialTheme.typography.bodyLarge) }))

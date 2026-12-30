@@ -63,7 +63,7 @@ class MeuDinheiroVisualTest {
     private fun has(text: String) = compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun hasDesc(text: String) = compose.onAllNodes(hasContentDescription(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
     private fun tab() {
-        compose.onNode(hasText("Meu dinheiro") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
+        compose.onNode(hasContentDescription("Meu dinheiro") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
         compose.waitForIdle()
     }
     /** Itens da lista: 0 título, 1 visão geral, 2 cabeçalho Contas, 3 contas, 4 cabeçalho Cartões, 5.. cartões, depois Planejamento. */
@@ -100,7 +100,7 @@ class MeuDinheiroVisualTest {
         prefs.update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         prefs.categoriesMigrated = false
     }
-    private fun openCard(title: String) { compose.onNode(hasText(title) and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
+    private fun openCard(title: String) { compose.onNode((hasText(title) or hasContentDescription(title)) and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
     private fun back() { compose.onNode(hasContentDescription("Voltar para Meu dinheiro")).performClick(); compose.waitForIdle() }
 
     @After fun reset() = prefs.update { it.copy(glass = false) }
@@ -115,12 +115,12 @@ class MeuDinheiroVisualTest {
             ActivityScenario.launch(MainActivity::class.java).use {
                 tab()
                 val tag = "$name, vidro=$glass"
-                assertTrue("resumo do topo ($tag)", has("Saldo nas contas") && has("R$ 166,88") && has("Fatura aberta") && has("Guardado em metas"))
+                assertTrue("resumo do topo ($tag)", has("Saldo nas contas") && has("R$ 166,88") && has("vence") && has("guardados"))
                 assertTrue("alerta da meta ($tag)", has("A meta Notebook vai passar do prazo") && has("Ajustar contribuição"))
-                assertTrue("cards de navegação ($tag)", has("Contas e cartões") && has("1 conta · 3 cartões") && has("Dívidas") && has("E se…?") && has("Categorias"))
+                assertTrue("cards de navegação ($tag)", hasDesc("Contas e cartões") && has("Nubank") && has("Sofisa 6333") && has("Dívidas") && has("E se…?") && has("Categorias"))
                 assertTrue("dívida montada das parcelas ($tag)", has("1 dívida · parcela de R$ 121,40"))
-                assertTrue("limites ($tag)", has("2 limites · 1 perto do teto"))
-                assertTrue("metas ($tag)", has("1 meta · R$ 100,00 guardados"))
+                assertTrue("limites ($tag)", has("1 categoria") && has("perto do limite"))
+                assertTrue("metas ($tag)", has("Metas") && has("R$ 100,00"))
                 assertFalse("plural antigo ($tag)", has("conta(s)") || has("cartão(ões)"))
                 val suffix = name + if (glass) "-vidro" else ""
                 shot("meu-dinheiro-$suffix")
@@ -128,14 +128,14 @@ class MeuDinheiroVisualTest {
                 openCard("Contas e cartões")
                 assertTrue("linha da reserva ($tag)", has("+ R$ 100,00 guardados em metas"))
                 assertTrue("botões + ($tag)", hasDesc("Adicionar conta") && hasDesc("Adicionar cartão"))
-                assertTrue("fatura dentro do card ($tag)", has("Fatura vence em") && has("Pagar fatura"))
+                assertTrue("fatura dentro do card ($tag)", has("vence em") && has("Pagar fatura"))
                 assertTrue("uso do limite ($tag)", has("97% do limite · disponível R$ 11,49"))
                 assertTrue("cartão sem fatura ($tag)", has("Sem fatura em aberto"))
                 shot("meu-dinheiro-contas-$suffix")
                 back()
 
                 openCard("Dívidas")
-                assertTrue("dívida ($tag)", has("Mercado Pago") && has("0 de 3 parcelas pagas"))
+                assertTrue("dívida ($tag)", has("Mercado Pago") && has("0 de 3"))
                 shot("meu-dinheiro-dividas-$suffix")
                 back()
 

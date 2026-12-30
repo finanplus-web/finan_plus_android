@@ -95,7 +95,7 @@ private fun UpdateCard(
     secondary: String? = null, onSecondary: (() -> Unit)? = null, onDismiss: () -> Unit,
 ) {
     val p = Fin.c
-    Glass(padding = 18.dp, brush = washBrush(com.finanplus.ui.components.Tone.PRIMARY, com.finanplus.ui.components.Tone.CARD)) {
+    Glass(Modifier.padding(top = 10.dp), padding = 18.dp, brush = washBrush(com.finanplus.ui.components.Tone.PRIMARY, com.finanplus.ui.components.Tone.CARD)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AppIcon(icon, p.accent, size = 22.dp, filled = true)
             Spacer(Modifier.width(8.dp))

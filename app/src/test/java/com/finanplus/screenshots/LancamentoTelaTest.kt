@@ -113,9 +113,12 @@ class LancamentoTelaTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             abrirNovo("Despesa")
             assertTrue("sem o título", has("Nova despesa"))
-            assertTrue("sem o atalho Ler boleto", has("Ler boleto"))
+            assertTrue("sem o atalho Ler boleto", compose.onAllNodes(hasContentDescription("Ler boleto")).fetchSemanticsNodes().isNotEmpty())
             assertTrue("sem 'Salvar despesa'", has("Salvar despesa"))
-            assertTrue("sem os chips de data", has("Hoje") && has("Ontem") && has("Escolher"))
+            assertTrue("sem a data", has("Hoje"))
+            compose.onNode(hasText("Hoje")).performClick(); compose.waitForIdle()
+            assertTrue("sem as opções de data", has("Ontem") && has("Escolher no calendário"))
+            compose.onNode(hasText("Hoje") and androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Role, androidx.compose.ui.semantics.Role.RadioButton)).performClick(); compose.waitForIdle()
             assertTrue("sugestões de descrição", has("Mercado") && has("Uber"))
             // pré-seleção = última categoria usada (Transporte, ontem)
             assertTrue("sem a pré-seleção", hasTag(TxTags.chip("Transporte")))
@@ -146,6 +149,8 @@ class LancamentoTelaTest {
             assertTrue("sem o resumo de mais opções", has("à vista"))
             compose.onNode(hasText("Mais opções")).performClick(); compose.waitForIdle()
             assertTrue("sem 'Pagar com'", has("Pagar com"))
+            assertTrue("mais opções não abriu", has("Anotações (opcional)"))
+            compose.onNode(hasText("Pronto")).performClick(); compose.waitForIdle()
 
             // salvar: fecha e mostra o aviso com Desfazer
             click(TxTags.SAVE)
@@ -194,7 +199,6 @@ class LancamentoTelaTest {
             abrirNovo("Despesa")
             compose.onNode(hasTestTag(TxTags.AMOUNT)).performTextInput("55,00")
             compose.waitForIdle()
-            assertTrue("sem a dica de criar categoria", has("Toque em Todas para buscar ou criar uma nova"))
             click(TxTags.ALL_CATEGORIES)
             assertTrue("sem o botão Nova categoria", hasTag(TxTags.NEW_CATEGORY))
             click(TxTags.NEW_CATEGORY)

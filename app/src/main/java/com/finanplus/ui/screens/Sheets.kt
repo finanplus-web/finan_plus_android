@@ -438,7 +438,7 @@ private fun GoalEditor(s: AppState, sheet: Sheet.GoalEdit, close: () -> Unit) {
     MoneyField("Contribuição mensal planejada (opcional)", monthly, { monthly = it })
     if (g != null) Glass(Modifier.padding(top = 8.dp), padding = 16.dp, brush = washBrush(Tone.GOAL, Tone.NEGATIVE)) {
         Text("Guardar ou retirar agora", style = MaterialTheme.typography.titleMedium)
-        MoneyField("Guardar ou retirar agora (R$)", move, { move = it }, placeholder = "Ex.: 100 ou -50")
+        MoneyField("Valor (R$)", move, { move = it }, placeholder = "Ex.: 100 ou -50")
         val mv = Money.parse(move)
         if (mv != null && mv != 0L) Column(Modifier.padding(top = 6.dp)) {
             val withdraw = mv < 0

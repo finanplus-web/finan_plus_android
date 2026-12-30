@@ -165,7 +165,7 @@ internal fun CategoryTile(label: String, selected: Boolean, icon: Ico?, modifier
         IconTile(icon ?: Ico.OTHER, if (selected) p.onFab ?: p.onAccent else tone.color(), if (selected) p.fab ?: p.accent else tone.wash(), size = 54.dp, iconSize = 26.dp)
         Spacer(Modifier.height(7.dp))
         Text(
-            label, color = if (selected) p.accent else p.text, fontSize = 12.5.sp, lineHeight = 15.sp,
+            label, color = if (selected) p.accent else p.text, fontSize = 12.sp, lineHeight = 15.sp, letterSpacing = 0.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
@@ -227,10 +227,11 @@ internal fun AmountEntry(amount: String, onChange: (String) -> Unit, tone: Color
                     val f = AmountInput.format(v.text)
                     field = TextFieldValue(f, TextRange(f.length)); onChange(f)
                 },
-                modifier = Modifier.focusRequester(focus).widthIn(min = 48.dp, max = fieldMax).heightIn(min = 64.dp)
+                // só a largura do que foi digitado, para o R$ ficar encostado no número
+                modifier = Modifier.focusRequester(focus).widthIn(min = 48.dp, max = fieldMax).width(androidx.compose.foundation.layout.IntrinsicSize.Min).heightIn(min = 64.dp)
                     .testTag(TxTags.AMOUNT).semantics { contentDescription = label },
                 singleLine = true,
-                textStyle = TextStyle(color = tone, fontSize = size, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                textStyle = TextStyle(color = tone, fontSize = size, fontWeight = FontWeight.Bold, textAlign = TextAlign.Start),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 cursorBrush = SolidColor(tone),
                 decorationBox = { inner ->

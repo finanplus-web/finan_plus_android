@@ -148,7 +148,7 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
         val next = groups.firstOrNull()
         if (next != null) item { AttentionBlock(s, next, groups, totals.goalsPlanned, projectionEnd) }
         item {
-            Glass(padding = 18.dp, brush = if (firstDay) heroBrush() else null) {
+            Glass(padding = 0.dp, brush = if (firstDay) heroBrush() else null) { Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = if (firstDay || isolatedCount > 0) 18.dp else 6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AppIcon(Ico.WALLET, p.accent, size = 22.dp, filled = true)
                     Text("Saldo atual", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium)
@@ -169,6 +169,7 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
                 if (!firstDay) {
                     Box(Modifier.fillMaxWidth().padding(top = 12.dp).height(1.dp).background(p.border))
                     Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.home_forecast_label, projectionEnd.format(DM)), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp))
                         // botão "i": área de toque de 48dp, ícone pequeno
                         val info = stringResource(R.string.home_forecast_info)
@@ -177,7 +178,7 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
                                 .semantics { contentDescription = info },
                             contentAlignment = Alignment.Center,
                         ) { AppIcon(Ico.INFO, p.muted, size = 18.dp) }
-                        Spacer(Modifier.weight(0.01f))
+                        }
                         MoneyText(future, color = if (future < 0) p.red else p.text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
                     }
                 }
@@ -195,10 +196,10 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
                         AppIcon(Ico.NEXT, p.muted, size = 18.dp)
                     }
                 }
-            }
+            } }
+            // versão nova no GitHub, ou (uma vez) o lembrete de que dá para ligar a busca (ATUALIZACOES.md)
+            HomeUpdateCards()
         }
-        // versão nova no GitHub, ou (uma vez) o lembrete de que dá para ligar a busca (ATUALIZACOES.md)
-        item { HomeUpdateCards() }
         if (firstDay) item {
             Panel {
                 PanelRow("Lançar uma receita", subtitle = "Por exemplo, o salário", icon = Ico.UP, tone = Tone.POSITIVE, first = true, chevron = true, onClick = { nav.open(Sheet.TxEdit(Kind.INCOME)) })
@@ -207,7 +208,9 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
             }
         }
         // fatura e limites, lado a lado; se só um existir, ele ocupa a linha toda
-        item {
+        val hasInvoice = invoice?.invoice != null && visible(com.finanplus.core.Feature.CARDS)
+        val hasLimit = tightest != null && visible(com.finanplus.core.Feature.LIMITS)
+        if (hasInvoice || hasLimit) item {
             val tiles = buildList<@Composable (Modifier) -> Unit> {
                 val inv = invoice?.invoice
                 if (inv != null && visible(com.finanplus.core.Feature.CARDS)) add { m ->
@@ -295,7 +298,7 @@ private fun AttentionBlock(s: AppState, next: HomeAdvice.DueGroup, groups: List<
     val open = { if (due.invoice) nav.open(Sheet.PayInvoice(due.refId)) else if (tx != null) nav.open(Sheet.TxEdit(tx.kind, tx.id)) }
     Glass(padding = 18.dp, brush = heroBrush()) {
         val info: @Composable (Modifier) -> Unit = { m ->
-            Column(m.clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = open)) {
+            Column(m.clickable(role = Role.Button, onClick = open)) {
                 Text(
                     when { days < 0 -> "Venceu em $day"; days == 0L -> "Vence hoje"; days == 1L -> "Vence amanhã"; else -> "Vence em $day" },
                     style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = if (urgent) p.red else p.muted,

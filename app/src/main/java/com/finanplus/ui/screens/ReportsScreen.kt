@@ -244,7 +244,7 @@ fun ReportsScreen(s: AppState) {
                         ?: stringResource(R.string.summary_nothing_pending)
                 val incomeDelta = delta(flow.income, prev?.income); val expenseDelta = delta(flow.expense, prev?.expense)
                 TilePair(
-                    { m -> Tile(Ico.UP, Tone.POSITIVE, stringResource(R.string.summary_income), m, support = incomeDelta ?: incomeNote, minHeight = 132.dp, onClick = { openMoves(nav, null, f.from, f.to, Kind.INCOME, paid = true) }) { MoneyText(flow.income, style = TileMoney) } },
+                    { m -> Tile(Ico.UP, Tone.POSITIVE, stringResource(R.string.summary_income), m, support = incomeNote ?: incomeDelta, minHeight = 132.dp, onClick = { openMoves(nav, null, f.from, f.to, Kind.INCOME, paid = true) }) { MoneyText(flow.income, style = TileMoney) } },
                     { m -> Tile(Ico.DOWN, Tone.NEGATIVE, stringResource(R.string.summary_expenses), m, support = expenseDelta, minHeight = 132.dp, onClick = { openMoves(nav, null, f.from, f.to, Kind.EXPENSE, paid = true) }) { MoneyText(flow.expense, style = TileMoney) } },
                 )
             }
@@ -306,7 +306,7 @@ private fun categoryColors(names: List<String>): Map<String, Color> {
 
 /** Uma linha de "Para onde foi": nome, valor e barra na cor da categoria (a maior ocupa a largura toda). */
 @Composable
-private fun CategoryLine(row: SummaryView.CatRow, biggest: Long, color: Color, limit: Long?, subtitle: String? = null, onClick: (() -> Unit)?) {
+private fun CategoryLine(row: SummaryView.CatRow, biggest: Long, color: Color, limit: Long?, subtitle: String? = null, detailed: Boolean = false, onClick: (() -> Unit)?) {
     val p = Fin.c
     val hide = LocalPrivacy.current
     val over = limit != null && row.value > limit
@@ -321,8 +321,9 @@ private fun CategoryLine(row: SummaryView.CatRow, biggest: Long, color: Color, l
         }
         Bar(row.value.toFloat() / biggest, color, Modifier.padding(top = 6.dp).sensitive(hide), height = 8.dp)
         val sub = listOfNotNull(
-            subtitle ?: row.cards.takeIf { it.isNotEmpty() }?.let { pluralStringResource(R.plurals.summary_in_cards, it.size, it.joinToString(", ")) },
-            limit?.let { stringResource(if (over) R.string.summary_limit_over else R.string.summary_limit_ok, if (hide) "R$ ••••" else Money.format(it)) },
+            subtitle ?: row.cards.takeIf { detailed && it.isNotEmpty() }?.let { pluralStringResource(R.plurals.summary_in_cards, it.size, it.joinToString(", ")) },
+            // no Resumo, o limite só é citado quando passou; a lista completa mostra sempre
+            limit?.takeIf { over || detailed }?.let { stringResource(if (over) R.string.summary_limit_over else R.string.summary_limit_ok, if (hide) "R$ ••••" else Money.format(it)) },
         )
         if (sub.isNotEmpty()) Text(sub.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = if (over) p.red else p.muted, modifier = Modifier.padding(top = 4.dp))
     }
@@ -399,7 +400,7 @@ fun AllCategoriesSheet(s: AppState, from: LocalDate?, to: LocalDate?) {
     Header(stringResource(R.string.summary_all_categories), Period.label(from, to))
     if (rows.all.isEmpty()) return
     val colors = categoryColors(rows.all.map { it.name })
-    Glass(padding = 18.dp) { rows.all.forEach { r -> CategoryLine(r, rows.all.maxOf { it.value }.coerceAtLeast(1L), colors.getValue(r.name), s.limits[r.name], onClick = null) } }
+    Glass(padding = 18.dp) { rows.all.forEach { r -> CategoryLine(r, rows.all.maxOf { it.value }.coerceAtLeast(1L), colors.getValue(r.name), s.limits[r.name], detailed = true, onClick = null) } }
 }
 
 /** Evolução › toque em um mês: receitas, despesas, guardado em metas e o resultado. */

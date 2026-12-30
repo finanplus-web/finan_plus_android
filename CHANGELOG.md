@@ -13,6 +13,7 @@
 - **Metas mês a mês** ([METAS.md](docs/recursos/METAS.md)): a tela de Metas abre com o que falta guardar no mês. Toque em **Guardar** e o valor sai da conta e vai para a meta; toque de novo para desfazer. Se não couber no que sobra depois das contas, dá para guardar uma parte ou pular o mês. Quem guarda em cofrinho ou outro banco escolhe **Guardo por fora**, e o saldo não muda.
 - **Simulações salvas** ([SIMULADOR.md](docs/recursos/SIMULADOR.md)): o "E se…?" pode começar com o que está livre no saldo, ser salvo para rever e virar meta. Ao rever, ele diz se o plano ainda cabe no seu mês.
 - **Resumo:** começa dizendo se sobrou ou faltou, e cada categoria tem a sua cor. O "Fluxo do dinheiro" saiu.
+- **Relatório em PDF e despesas compartilhadas** ([EXPORTACOES.md](docs/design/EXPORTACOES.md)): os arquivos que saem do app seguem o visual novo. O relatório abre com o saldo do período gigante, cada categoria tem ícone e barra com a média e o limite, e os lançamentos ficam separados por mês. A imagem e o comprovante das compartilhadas destacam quanto falta receber, e um anel mostra quanto cada pessoa já devolveu.
 - **O que mudou de lugar:** os atalhos do Início estão no **+**, e "Falta receber" e "Falta pagar" estão em Lançamentos. Para uma conta paga voltar a ficar pendente, abra o lançamento e use Mais opções.
 - **Letra grande:** com a letra do celular bem aumentada, nomes e valores passam para a linha de baixo em vez de ficarem cortados.
 

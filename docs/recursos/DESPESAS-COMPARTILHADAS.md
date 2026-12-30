@@ -67,13 +67,13 @@ Filtros disponíveis:
 
 No detalhe, em **Compartilhar › Compartilhar como imagem**, o Finan+ gera uma imagem PNG (1080 px de largura) e abre o "Compartilhar" do Android, para mandar no WhatsApp, Telegram, e-mail etc. Junto vai um resumo em texto de quem falta pagar.
 
-A imagem segue a identidade do Finan+:
+A imagem segue o visual do app ([EXPORTACOES.md](../design/EXPORTACOES.md)):
 
-- no topo, o ícone e o nome do app, com "Despesa compartilhada";
-- o fundo é azul-claro com brilhos suaves, como no app;
-- um cartão branco traz o nome da despesa, a data, quem pagou e a divisão, o **total** em destaque, o recebido, o pendente e a situação, com uma barra do que já voltou;
-- em "Quem deve e quanto", cada pessoa aparece com a inicial, a parte, quanto devolveu, a situação e o que falta. Quem pagou aparece com quanto recebe dos outros;
-- no rodapé, "Feito com Finan+ · Finanças pessoais livres e privadas" e o endereço do site.
+- no topo, sobre o fundo verde, o ícone e o nome do app, o nome da despesa, a data, quem pagou e a divisão;
+- o número gigante é quanto **falta receber**, com uma barra do que já voltou. Com tudo devolvido, ele vira o **total da despesa**;
+- três blocos trazem o total, o recebido e a situação;
+- em "Quem deve e quanto", cada pessoa aparece com a inicial dentro de um anel que mostra quanto ela já devolveu, a parte, a situação e o que falta. Quem pagou aparece com quanto recebe dos outros;
+- no rodapé, "Feito com Finan+", "Finanças pessoais livres e privadas" e o endereço do site.
 
 A imagem usa sempre as cores claras do app, em qualquer tema. A altura cresce com o número de pessoas. Ela é desenhada no aparelho, sem internet (`export/SharedImage.kt`), e mostra os valores mesmo com "Ocultar valores" ligado.
 
@@ -84,11 +84,11 @@ No detalhe, em **Comprovante em PDF**:
 - **Baixar PDF**: salva onde você escolher, como o relatório em PDF.
 - **Enviar pelo WhatsApp**: abre o WhatsApp (ou o WhatsApp Business) com o PDF e um resumo em texto de quem falta pagar. Sem WhatsApp instalado, abre o "Compartilhar" do Android.
 
-O PDF (A4, nas cores do relatório) traz:
+O PDF (A4, com as mesmas peças do relatório) abre com quanto falta receber e traz:
 
 - os dados da despesa, o valor total, a data, quem pagou e a forma de divisão;
 - a tabela dos participantes, com a parte, quanto devolveu, quanto falta e a situação;
-- quem deve e quanto, com o total a receber, recebido e pendente;
+- quem deve e quanto, um bloco por pessoa;
 - os pagamentos registrados e a observação.
 
 Como o relatório, o PDF mostra os valores mesmo com "Ocultar valores" ligado e não é criptografado.
@@ -133,5 +133,6 @@ O Finan+ web não conhece as despesas compartilhadas. Quando ele grava pelo **Ac
 | `data/SharedReceipts.kt` | Comprovantes cifrados, cópias temporárias, limpeza |
 | `export/SharedPdf.kt` | Comprovante em PDF |
 | `export/SharedImage.kt` | Imagem para compartilhar, com a marca do Finan+ |
+| `export/Desenho.kt` | Peças comuns das exportações: cores, fundo, painéis e páginas |
 | `ui/screens/SharedExpenses.kt` | Histórico, formulário, detalhe e pagamento |
 | `SharedTest` | Divisão igual e personalizada, centavos, pagamentos parciais e quitação, edição com pagamentos, validações, histórico, backup ida e volta, gravação pela rede e nome do PDF |

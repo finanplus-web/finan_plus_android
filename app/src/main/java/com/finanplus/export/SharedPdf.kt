@@ -3,10 +3,7 @@
 
 package com.finanplus.export
 
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
-import android.graphics.pdf.PdfDocument
+import android.content.Context
 import com.finanplus.core.Cents
 import com.finanplus.core.Money
 import com.finanplus.core.PersonStatus
@@ -14,205 +11,150 @@ import com.finanplus.core.Shared
 import com.finanplus.core.SharedExpense
 import com.finanplus.core.SharedSummary
 import com.finanplus.core.SplitMode
+import com.finanplus.export.Ink.Align.RIGHT
+import com.finanplus.export.PdfPen.Companion.CW
+import com.finanplus.export.PdfPen.Companion.M
+import com.finanplus.export.PdfPen.Companion.W
+import com.finanplus.export.PdfPen.Row
 import java.io.OutputStream
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /**
- * Comprovante de uma despesa compartilhada em PDF (A4 retrato), com o PdfDocument do Android,
- * nas mesmas cores do relatório ([PdfReport]): dados da despesa, quem pagou, a parte de cada
- * participante, o que cada um já devolveu, a situação e os pagamentos registrados.
+ * Comprovante de uma despesa compartilhada em PDF (A4 retrato), com as mesmas peças do relatório
+ * (Desenho.kt): quanto falta receber, dados da despesa, a parte de cada participante, o que cada um
+ * já devolveu, quem deve a quem e os pagamentos registrados.
  */
 object SharedPdf {
-    private const val W = 595f
-    private const val H = 842f
-    private const val M = 40f
-    private const val CW = W - 2 * M
-    private const val BOTTOM = H - 48f
-
-    private const val INK = 0xFF182238.toInt()
-    private const val MUTED = 0xFF5B6579.toInt()
-    private const val ACCENT = 0xFF3A5FC8.toInt()
-    private const val GREEN = 0xFF1B7351.toInt()
-    private const val RED = 0xFFB03A4F.toInt()
-    private const val CARD = 0xFFF3F6FD.toInt()
-    private const val LINE = 0xFFDDE3EE.toInt()
-
     private val DMY = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     private val STAMP = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm")
     private fun LocalDate.br() = format(DMY)
     private fun m(c: Cents) = Money.format(c)
+    private const val TITLE = "Comprovante de despesa compartilhada"
 
-    fun write(out: OutputStream, e: SharedExpense, appVersion: String = "") {
-        val doc = PdfDocument()
-        try {
-            Pen(doc, appVersion).apply { layout(this, e); finish() }
-            doc.writeTo(out)
-        } finally {
-            doc.close()
-        }
+    private fun footer(version: String, now: LocalDateTime) = "Gerado pelo Finan+${if (version.isNotEmpty()) " $version" else ""} em ${now.format(STAMP)}"
+
+    fun write(ctx: Context, out: OutputStream, e: SharedExpense, appVersion: String = "") =
+        PdfPen.write(ctx, out, footer(appVersion, LocalDateTime.now()), e.name, e.date.br()) { layout(it, e) }
+
+    /** As mesmas folhas, em outro lugar que não um PDF (fotos dos testes). */
+    internal fun sheets(ctx: Context, to: Sheets, e: SharedExpense, now: LocalDateTime = LocalDateTime.now()) =
+        PdfPen.run(ctx, to, footer("", now), e.name, e.date.br()) { layout(it, e) }
+
+    /** Cor e fundo de cada situação, iguais no comprovante e na imagem. */
+    internal fun tone(s: PersonStatus.State): Pair<Int, Int> = when (s) {
+        PersonStatus.State.PAID -> Cor.GREEN_STRONG to Cor.WASH_GREEN
+        PersonStatus.State.PENDING -> Cor.RED_STRONG to Cor.WASH_RED
+        else -> Cor.ACCENT to Cor.WASH_BLUE
     }
 
-    private class Pen(val doc: PdfDocument, val version: String) {
-        var pageNo = 0
-        var y = 0f
-        var page: PdfDocument.Page? = null
-        val c get() = page!!.canvas
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        val bold: Typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    /** Cor e fundo do círculo de cada pessoa, pela ordem na despesa. */
+    internal val PEOPLE = listOf(
+        Cor.ACCENT to Cor.WASH_BLUE, 0xFF7446D0.toInt() to Cor.WASH_CARD, Cor.GREEN to Cor.WASH_GREEN, Cor.GOAL to Cor.WASH_GOAL, Cor.RED to Cor.WASH_RED,
+    )
 
-        fun newPage() {
-            finishPage()
-            pageNo++
-            page = doc.startPage(PdfDocument.PageInfo.Builder(W.toInt(), H.toInt(), pageNo).create())
-            y = M
-        }
-
-        fun finishPage() {
-            val pg = page ?: return
-            text("Gerado pelo Finan+${if (version.isNotEmpty()) " $version" else ""} em ${LocalDateTime.now().format(STAMP)} · página $pageNo", M, H - 24f, 8f, MUTED)
-            doc.finishPage(pg)
-            page = null
-        }
-
-        fun finish() = finishPage()
-
-        /** Garante [h] pontos livres na página (senão começa outra). */
-        fun need(h: Float) { if (page == null || y + h > BOTTOM) newPage() }
-
-        fun text(s: String, x: Float, baseline: Float, size: Float, color: Int, isBold: Boolean = false, right: Boolean = false) {
-            p.reset(); p.isAntiAlias = true; p.textSize = size; p.color = color
-            p.typeface = if (isBold) bold else Typeface.DEFAULT
-            val w = p.measureText(s)
-            c.drawText(s, if (right) x - w else x, baseline, p)
-        }
-
-        fun width(s: String, size: Float, isBold: Boolean = false): Float {
-            p.reset(); p.textSize = size; p.typeface = if (isBold) bold else Typeface.DEFAULT
-            return p.measureText(s)
-        }
-
-        /** Corta [s] com "…" para caber em [max] pontos. */
-        fun fit(s: String, max: Float, size: Float, isBold: Boolean = false): String {
-            if (width(s, size, isBold) <= max) return s
-            var t = s
-            while (t.isNotEmpty() && width("$t…", size, isBold) > max) t = t.dropLast(1)
-            return "$t…"
-        }
-
-        /** Quebra [s] em linhas de até [max] pontos. */
-        fun wrap(s: String, max: Float, size: Float): List<String> {
-            val lines = ArrayList<String>()
-            for (para in s.split('\n')) {
-                var cur = ""
-                for (word in para.split(' ')) {
-                    val next = if (cur.isEmpty()) word else "$cur $word"
-                    if (width(next, size) <= max || cur.isEmpty()) cur = next else { lines.add(cur); cur = word }
-                }
-                lines.add(cur)
-            }
-            return lines
-        }
-
-        fun box(top: Float, h: Float, color: Int) {
-            p.reset(); p.isAntiAlias = true; p.color = color
-            c.drawRoundRect(RectF(M, top, W - M, top + h), 10f, 10f, p)
-        }
-
-        fun rule(at: Float) {
-            p.reset(); p.color = LINE; p.strokeWidth = 0.8f
-            c.drawLine(M, at, W - M, at, p)
-        }
+    /** Frase embaixo da barra: quanto já voltou para quem pagou. */
+    internal fun progress(st: SharedSummary): String = when {
+        st.toReceive == 0L -> "Ninguém deve nada."
+        st.state == SharedSummary.State.SETTLED -> "Todo mundo já devolveu a sua parte."
+        st.received == 0L -> "Nada voltou ainda, de ${m(st.toReceive)}"
+        else -> "Já voltaram ${m(st.received)} de ${m(st.toReceive)}"
     }
 
-    private fun layout(pen: Pen, e: SharedExpense) = with(pen) {
+    internal fun fraction(st: SharedSummary) = if (st.toReceive <= 0) 1f else (st.received.toFloat() / st.toReceive).coerceIn(0f, 1f)
+
+    private fun layout(pen: PdfPen, e: SharedExpense) {
         val st = Shared.summary(e)
-        newPage()
+        val settled = st.state == SharedSummary.State.SETTLED
 
-        // ---- título
-        text("COMPROVANTE DE DESPESA COMPARTILHADA", M, y + 10f, 9f, ACCENT, isBold = true)
-        y += 34f
-        for (line in wrap(e.name, CW, 22f)) { text(line, M, y, 22f, INK, isBold = true); y += 26f }
-        text("Data da despesa: ${e.date.br()}", M, y, 11f, MUTED)
-        y += 22f
-
-        // ---- dados principais
-        val boxTop = y
-        box(boxTop, 92f, CARD)
-        val col = CW / 3f
-        fun stat(i: Int, label: String, value: String, color: Int) {
-            val x = M + 14f + i * col
-            text(label, x, boxTop + 24f, 9f, MUTED)
-            text(fit(value, col - 20f, 15f, true), x, boxTop + 44f, 15f, color, isBold = true)
-        }
-        stat(0, "Valor total", m(e.total), INK)
-        stat(1, "Pago por", e.payer?.name ?: "—", INK)
-        stat(2, "Divisão", if (e.split == SplitMode.EQUAL) "Igual (${e.people.size})" else "Personalizada", INK)
-        text("Recebido: ${m(st.received)}", M + 14f, boxTop + 72f, 11f, GREEN, isBold = true)
-        text("Pendente: ${m(st.pending)}", M + 14f + col, boxTop + 72f, 11f, if (st.pending > 0) RED else GREEN, isBold = true)
-        text("Situação: ${st.state.label}", M + 14f + 2 * col, boxTop + 72f, 11f, INK, isBold = true)
-        y = boxTop + 92f + 24f
+        // ---- topo
+        pen.ink.backdrop(W, 640f, Cor.SHARED, Cor.WHITE)
+        pen.brand(TITLE)
+        for (l in pen.ink.wrap(e.name, CW - 8, 31f, 700, maxLines = 3)) pen.y += pen.ink.text(l, M + 4, pen.y, 31f, 700)
+        pen.y += pen.ink.text("Data da despesa: ${e.date.br()}", M + 4, pen.y + 2, 15f, color = Cor.SOFT) + 20
+        pen.y += pen.ink.text(if (settled) "Total da despesa" else "Falta receber", M + 4, pen.y, 16f, 500)
+        pen.y += pen.ink.value(m(if (settled) e.total else st.pending), M + 1, pen.y, 76f, CW - 8) + 8
+        pen.ink.bar(M + 4, pen.y, CW - 8, 10f, fraction(st), Cor.GREEN, Cor.TRACK_ON)
+        pen.y += 18
+        pen.y += pen.ink.text("${progress(st).removeSuffix(".")} · ${st.state.label}", M + 4, pen.y, 15f, color = Cor.SOFT) + 14
+        val w3 = (CW - 20) / 3
+        listOf(
+            "Valor total" to m(e.total), "Pago por" to pen.ink.fit(e.payer?.name ?: "—", w3 - 32, 18f, 700),
+            "Divisão" to if (e.split == SplitMode.EQUAL) "Igual, ${e.people.size} pessoas" else "Valor de cada um",
+        ).forEachIndexed { i, (l, v) -> pen.inset(M + i * (w3 + 10), w3, 68f, l, v) }
+        pen.y += 80
 
         // ---- participantes
-        text("Participantes", M, y, 13f, INK, isBold = true); y += 16f
-        val cols = floatArrayOf(M, M + 200f, M + 290f, M + 380f, W - M)
-        fun header() {
-            text("Nome", cols[0], y, 9f, MUTED, isBold = true)
-            text("Parte", cols[2] - 8f, y, 9f, MUTED, isBold = true, right = true)
-            text("Devolveu", cols[3] - 8f, y, 9f, MUTED, isBold = true, right = true)
-            text("Falta", cols[4] - 92f, y, 9f, MUTED, isBold = true, right = true)
-            text("Situação", cols[4], y, 9f, MUTED, isBold = true, right = true)
-            y += 6f; rule(y); y += 14f
+        pen.section("Participantes", keep = 130f)
+        val ends = floatArrayOf(0.28f, 0.45f, 0.62f, 0.79f, 1f)
+        pen.panel(st.people.map { ps ->
+            Row(37f) { x0, x1, y ->
+                val ink = pen.ink
+                val w = x1 - x0
+                fun cell(i: Int, t: String, color: Int = Cor.TEXT, weight: Int = 400) = ink.value(t, x0 + w * ends[i], y + 8, 15f, w * 0.17f - 8, color, weight, RIGHT)
+                ink.text(ps.person.name, x0, y + 8, 15f, 700, max = w * ends[0] - 8)
+                cell(1, m(ps.person.share))
+                cell(2, if (ps.isPayer) "—" else m(ps.paid), if (ps.paid > 0) Cor.GREEN_STRONG else Cor.TEXT)
+                cell(3, if (ps.isPayer) "—" else m(ps.remaining), if (ps.remaining > 0) Cor.RED_STRONG else Cor.TEXT, if (ps.remaining > 0) 700 else 400)
+                val (fg, bg) = tone(ps.state)
+                ink.chip(label(ps), x1, y + 18.5f, 13f, fg, bg)
+            }
+        }) {
+            Row(28f) { x0, x1, y ->
+                listOf("Nome", "Parte", "Devolveu", "Falta", "Situação").forEachIndexed { i, n ->
+                    if (i == 0) pen.ink.text(n, x0, y + 6, 12f, 500, Cor.MUTED) else pen.ink.text(n, x0 + (x1 - x0) * ends[i], y + 6, 12f, 500, Cor.MUTED, RIGHT)
+                }
+            }
         }
-        header()
-        for (ps in st.people) {
-            if (y + 20f > BOTTOM) { newPage(); header() }
-            text(fit(ps.person.name + if (ps.isPayer) " (pagou)" else "", cols[1] - cols[0] - 8f, 10.5f, ps.isPayer), cols[0], y, 10.5f, INK, isBold = ps.isPayer)
-            text(m(ps.person.share), cols[2] - 8f, y, 10.5f, INK, right = true)
-            text(if (ps.isPayer) "—" else m(ps.paid), cols[3] - 8f, y, 10.5f, GREEN, right = true)
-            text(if (ps.isPayer) "—" else m(ps.remaining), cols[4] - 92f, y, 10.5f, if (ps.remaining > 0) RED else INK, right = true)
-            val stColor = when (ps.state) { PersonStatus.State.PAID -> GREEN; PersonStatus.State.PENDING -> RED; else -> MUTED }
-            text(ps.state.label, cols[4], y, 9.5f, stColor, isBold = true, right = true)
-            y += 6f; rule(y); y += 14f
-        }
-        y += 8f
 
         // ---- quem deve a quem
         val payer = e.payer?.name ?: "quem pagou"
-        val debtors = st.people.filter { it.remaining > 0 }
-        need(30f + 16f * maxOf(1, debtors.size))
-        text("Quem deve e quanto", M, y, 13f, INK, isBold = true); y += 18f
-        if (debtors.isEmpty()) { text("Ninguém deve nada: a despesa está quitada.", M, y, 10.5f, GREEN); y += 16f }
-        for (d in debtors) {
-            need(16f)
-            text("${d.person.name} deve ${m(d.remaining)} a $payer", M, y, 10.5f, INK); y += 16f
+        val debtors = st.people.withIndex().filter { it.value.remaining > 0 }
+        if (debtors.isNotEmpty()) {
+            pen.section("Quem deve e quanto", keep = 74f)
+            pen.pairs(debtors, 74f) { (i, d), x, y, w ->
+                val ink = pen.ink
+                ink.rect(x, y, w, 74f, 26f, Cor.WASH_RED)
+                ink.initial(d.person.name, x + 36, y + 37, 36f, PEOPLE[i % PEOPLE.size].first, Cor.WHITE)
+                ink.text("${d.person.name} deve a $payer", x + 66, y + 14, 14f, color = Cor.SOFT, max = w - 84)
+                ink.value(m(d.remaining), x + 66, y + 33, 20f, w - 84)
+            }
+            pen.y += 4
         }
-        y += 6f
-        need(20f)
-        text("Total a receber: ${m(st.toReceive)}   ·   Recebido: ${m(st.received)}   ·   Pendente: ${m(st.pending)}", M, y, 10.5f, INK, isBold = true)
-        y += 26f
 
         // ---- pagamentos registrados
         if (e.payments.isNotEmpty()) {
-            need(40f)
-            text("Pagamentos registrados", M, y, 13f, INK, isBold = true); y += 18f
-            for (pay in e.payments.sortedWith(compareBy({ it.date }, { it.id }))) {
-                need(16f)
-                text("${pay.date.br()}  ·  ${e.person(pay.personId)?.name ?: "Participante"}", M, y, 10.5f, INK)
-                text(m(pay.value), W - M, y, 10.5f, GREEN, isBold = true, right = true)
-                y += 16f
+            pen.section("Pagamentos registrados")
+            pen.panel(e.payments.sortedWith(compareBy({ it.date }, { it.id })).map { pay ->
+                Row(34f) { x0, x1, y ->
+                    val w = x1 - x0
+                    pen.ink.text(e.person(pay.personId)?.name ?: "Participante", x0, y + 7, 15f, 500, max = w * 0.4f - 8)
+                    pen.ink.text(pay.date.br(), x0 + w * 0.4f, y + 7, 15f, color = Cor.MUTED)
+                    pen.ink.value(m(pay.value), x1, y + 7, 15f, w * 0.3f, Cor.GREEN_STRONG, align = RIGHT)
+                }
+            }) {
+                Row(28f) { x0, x1, y ->
+                    pen.ink.text("Quem", x0, y + 6, 12f, 500, Cor.MUTED)
+                    pen.ink.text("Data", x0 + (x1 - x0) * 0.4f, y + 6, 12f, 500, Cor.MUTED)
+                    pen.ink.text("Valor", x1, y + 6, 12f, 500, Cor.MUTED, RIGHT)
+                }
             }
-            y += 10f
         }
 
-        // ---- observação
+        // ---- observação e anexo
         if (e.note.isNotBlank()) {
-            need(40f)
-            text("Observação", M, y, 13f, INK, isBold = true); y += 18f
-            for (line in wrap(e.note, CW, 10.5f)) { need(15f); text(line, M, y, 10.5f, INK); y += 15f }
-            y += 10f
+            pen.need(44f)
+            pen.y += pen.ink.text("Observação", M + 4, pen.y, 15f, 700)
+            for (l in pen.ink.wrap(e.note.trim(), CW - 8, 14f)) { pen.need(19f); pen.y += pen.ink.text(l, M + 4, pen.y, 14f, color = Cor.SOFT) }
+            pen.y += 10
         }
-        if (e.receipt.isNotEmpty()) { need(16f); text("Há uma nota fiscal ou comprovante anexado a esta despesa no Finan+.", M, y, 9.5f, MUTED); y += 16f }
+        if (e.receipt.isNotEmpty()) {
+            pen.need(20f)
+            pen.y += pen.ink.text("Há uma nota fiscal ou comprovante anexado a esta despesa no Finan+.", M + 4, pen.y, 13f, color = Cor.MUTED)
+        }
     }
+
+    /** Quem não pagou a conta e não tem parte nela não "pagou a despesa". */
+    internal fun label(ps: PersonStatus) = if (ps.state == PersonStatus.State.NONE && !ps.isPayer) "Não deve" else ps.state.label
 }

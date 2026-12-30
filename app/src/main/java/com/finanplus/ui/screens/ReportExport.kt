@@ -78,7 +78,7 @@ fun ReportExportSheet(s: AppState, initialFrom: LocalDate?, initialTo: LocalDate
                     val st = Repo.state.value
                     val report = Reports.build(st, a, b, LocalDate.now(), accumulate)
                     ctx.contentResolver.openOutputStream(uri, "wt")!!.use { out ->
-                        PdfReport.write(out, report, st, PdfReport.Options(includeTransactions = withTxs, appVersion = BuildConfig.VERSION_NAME))
+                        PdfReport.write(ctx, out, report, st, PdfReport.Options(includeTransactions = withTxs, appVersion = BuildConfig.VERSION_NAME))
                     }
                 }.isSuccess
             }

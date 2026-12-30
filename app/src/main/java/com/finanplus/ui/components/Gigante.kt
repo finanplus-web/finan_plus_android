@@ -119,7 +119,7 @@ fun Ring(fraction: Float, color: Color, modifier: Modifier = Modifier, size: Dp 
 @Composable
 fun Percent(fraction: Float, modifier: Modifier = Modifier, color: Color = Fin.c.text, size: Int = 15) =
     Text(
-        if (LocalPrivacy.current) "••" else "${Math.round(fraction * 100)}%", modifier, color = color, maxLines = 1,
+        if (LocalPrivacy.current) "••" else "${(fraction * 100 + 0.01f).toInt()}%", modifier, color = color, maxLines = 1,
         style = MaterialTheme.typography.bodyMedium.copy(fontSize = size.sp, lineHeight = (size * 1.33f).sp), fontWeight = FontWeight.Bold,
     )
 

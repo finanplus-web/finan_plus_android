@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 
 /** Textos sobre os fundos coloridos e os blocos pintados: contraste de pelo menos 4,5:1 em todos os temas, com e sem vidro. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = Application::class)
 class PaletteContrastTest {
     private fun ratio(a: Color, b: Color): Float {
         val x = a.luminance(); val y = b.luminance()

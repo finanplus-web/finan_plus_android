@@ -100,7 +100,7 @@ class MeuDinheiroVisualTest {
         prefs.update { it.copy(updateReminderDismissed = true) } // lembrete de atualizações (ATUALIZACOES.md) fora das capturas
         prefs.categoriesMigrated = false
     }
-    private fun openCard(title: String) { compose.onNode((hasText(title) or hasContentDescription(title)) and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
+    private fun openCard(title: String) { compose.onNode((hasText(title, substring = true) or hasContentDescription(title)) and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
     private fun back() { compose.onNode(hasContentDescription("Voltar para Meu dinheiro")).performClick(); compose.waitForIdle() }
 
     @After fun reset() = prefs.update { it.copy(glass = false) }
@@ -128,7 +128,7 @@ class MeuDinheiroVisualTest {
                 openCard("Contas e cartões")
                 assertTrue("linha da reserva ($tag)", has("+ R$ 100,00 guardados em metas"))
                 assertTrue("botões + ($tag)", hasDesc("Adicionar conta") && hasDesc("Adicionar cartão"))
-                assertTrue("fatura dentro do card ($tag)", has("vence em") && has("Pagar fatura"))
+                assertTrue("fatura dentro do card ($tag)", has("vence dia") && has("Pagar fatura"))
                 assertTrue("uso do limite ($tag)", has("97% do limite · disponível R$ 11,49"))
                 assertTrue("cartão sem fatura ($tag)", has("Sem fatura em aberto"))
                 shot("meu-dinheiro-contas-$suffix")

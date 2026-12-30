@@ -45,6 +45,9 @@ class RelanceTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val dir = File(System.getenv("FOTOS") ?: "build/fotos").apply { mkdirs() }
 
+    // o vidro fica guardado no aparelho: sem isto, ele passaria para as fotos dos outros temas
+    @org.junit.After fun semVidro() { DevicePrefs.get(ApplicationProvider.getApplicationContext<Application>()).update { it.copy(glass = false) } }
+
     private fun shot(name: String) { compose.waitForIdle(); captureScreenRoboImage(File(dir, "$name.png").path) }
     private fun tab(label: String) {
         compose.onNode(hasContentDescription(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick(); compose.waitForIdle()
@@ -83,9 +86,10 @@ class RelanceTest {
     @Test fun paginas() = open(demo.copy(theme = ThemeId.LIGHT)) {
         fun desc(d: String) { compose.onNode(hasContentDescription(d) and androidx.compose.ui.test.hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
         fun texto(t: String) { compose.onNode(androidx.compose.ui.test.hasText(t) and androidx.compose.ui.test.hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
+        fun bloco(t: String) { compose.onNode(androidx.compose.ui.test.hasText(t, substring = true) and androidx.compose.ui.test.hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
         tab("Lançamentos"); desc("Visualização em calendário"); shot("claro-p-calendario"); desc("Visualização em lista")
         tab("Meu dinheiro"); desc("Contas e cartões"); shot("claro-p-contas"); desc("Voltar para Meu dinheiro")
-        for (t in listOf("Metas", "Limites", "Dívidas", "Categorias")) { texto(t); shot("claro-p-" + t.lowercase()); desc("Voltar para Meu dinheiro") }
+        for (t in listOf("Metas", "Limites", "Dívidas", "Categorias")) { bloco(t); shot("claro-p-" + t.lowercase()); desc("Voltar para Meu dinheiro") }
         tab("Início"); desc("Ajustes"); shot("claro-p-ajustes")
         for (t in listOf("Aparência", "Recursos do app", "Privacidade e segurança", "Dados e backup", "Apoiar o Finan+")) { com.finanplus.ui.screens.SettingsOpen.page.value = t; compose.waitForIdle(); shot("claro-p-aj-" + t.take(6).trim()); desc("Voltar para Ajustes") }
         com.finanplus.ui.screens.AppShortcuts.pending.value = Sheet.TxEdit(Kind.EXPENSE); compose.waitForIdle()
@@ -99,7 +103,7 @@ class RelanceTest {
         fun texto(t: String) = tap(androidx.compose.ui.test.hasText(t))
         fun g1() = Repo.state.value.goals.first { it.id == "g1" }
         val before = Repo.state.value
-        tab("Meu dinheiro"); texto("Metas"); shot("$prefix-m-1-metas")
+        tab("Meu dinheiro"); tap(androidx.compose.ui.test.hasText("Metas", substring = true)); shot("$prefix-m-1-metas")
         desc("Guardar Viagem de férias"); shot("$prefix-m-2-guardado")
         kotlin.test.assertEquals(before.goals.first { it.id == "g1" }.saved + 60000, g1().saved)
         tap(androidx.compose.ui.test.hasText("Viagem de férias") and androidx.compose.ui.test.hasText("termina", substring = true)); shot("$prefix-m-3-meta")
@@ -115,7 +119,7 @@ class RelanceTest {
     /** Conta quase vazia: "Guardar" abre as três saídas, e "Pular" não mexe no dinheiro. */
     @Test fun saldoCurto() = open(demo.copy(theme = ThemeId.LIGHT, txs = demo.txs.filter { it.isGoal }, accounts = listOf(com.finanplus.core.Account("main", "Conta principal", 38000)), cards = emptyList(), recurring = emptyList())) {
         fun tap(m: SemanticsMatcher) { compose.onNode(m and androidx.compose.ui.test.hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
-        tab("Meu dinheiro"); tap(androidx.compose.ui.test.hasText("Metas")); tap(hasContentDescription("Guardar Viagem de férias")); shot("claro-m-7-saldocurto")
+        tab("Meu dinheiro"); tap(androidx.compose.ui.test.hasText("Metas", substring = true)); tap(hasContentDescription("Guardar Viagem de férias")); shot("claro-m-7-saldocurto")
         val before = Repo.state.value
         tap(androidx.compose.ui.test.hasText("Pular", substring = true) and androidx.compose.ui.test.hasText("Nada sai da conta."))
         tap(androidx.compose.ui.test.hasText("Pular", substring = true) and !androidx.compose.ui.test.hasText("Nada sai da conta."))

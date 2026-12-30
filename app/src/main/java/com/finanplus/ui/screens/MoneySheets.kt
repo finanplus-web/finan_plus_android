@@ -168,7 +168,7 @@ internal fun CardDetailSheet(s: AppState, id: String, close: () -> Unit) {
 private fun InvoiceState(s: AppState, card: com.finanplus.core.Card, inv: com.finanplus.core.Invoice, isCurrent: Boolean, onPay: () -> Unit) {
     val p = Fin.c
     val fmt = rememberMoneyFmt()
-    // a fatura que já abre a folha, sem nenhum pagamento, tem o valor e o botão lá em cima
+    // a fatura que já abre a folha tem o valor e o botão lá em cima: aqui só entra o que já foi pago dela
     if (inv.total <= 0 || (isCurrent && inv.paid == 0L)) return
     val on = Finance.paidOn(s, card, inv)?.br()
     val paid = if (on != null) stringResource(R.string.card_detail_paid_on, fmt(inv.paid), on) else fmt(inv.paid)
@@ -189,7 +189,7 @@ private fun InvoiceState(s: AppState, card: com.finanplus.core.Card, inv: com.fi
             }
         }
         val label = stringResource(if (inv.closed) R.string.card_detail_pay else R.string.card_detail_advance)
-        if (com.finanplus.ui.components.bigText()) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (isCurrent) info(Modifier) else if (com.finanplus.ui.components.bigText()) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             info(Modifier); com.finanplus.ui.components.BlockButton(label, Modifier.fillMaxWidth(), onClick = onPay)
         } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             info(Modifier.weight(1f)); com.finanplus.ui.components.BlockButton(label, onClick = onPay)

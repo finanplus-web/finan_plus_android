@@ -57,6 +57,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.graphics.compositeOver
@@ -135,53 +138,202 @@ fun Modifier.sensitive(hide: Boolean): Modifier = if (!hide) this
 /** Fundo com os brilhos radiais, adaptado à paleta ativa. */
 @Composable
 fun AppBackground(content: @Composable () -> Unit) {
-    val p = Fin.c
-    Box(
-        Modifier.fillMaxSize().background(p.bg).drawBehind {
-            if (p.glass) {
-                // efeito vidro: brilhos suaves nas cores do tema (já "desfocados": gradiente radial até transparente).
-                // Nos temas escuros ficam bem mais fracos; no preto puro (OLED), quase apagados.
-                val k = when { !p.dark -> 1f; p.bg.luminance() < 0.01f -> 0.35f; else -> 0.55f }
-                val violet = androidx.compose.ui.graphics.lerp(p.accent, p.red, 0.45f)
-                fun orb(c: Color, a: Float, fx: Float, fy: Float, fr: Float) {
-                    val center = Offset(size.width * fx, size.height * fy)
-                    val r = size.width * fr
-                    drawCircle(Brush.radialGradient(listOf(c.copy(alpha = a * k), Color.Transparent), center, r), r, center)
-                }
-                orb(p.accent, 0.32f, 0.95f, 0.04f, 0.75f)
-                orb(p.red, 0.13f, 0.0f, 0.24f, 0.65f)
-                orb(violet, 0.20f, 1.0f, 0.48f, 0.62f)
-                orb(p.green, 0.15f, 0.05f, 0.68f, 0.68f)
-                orb(p.accent, 0.24f, 0.9f, 0.95f, 0.7f)
-            } else {
-                if (p.glowA != p.bg) drawCircle(Brush.radialGradient(listOf(p.glowA, Color.Transparent), Offset(size.width * 0.9f, size.height * 0.05f), size.width * 0.7f), size.width * 0.7f, Offset(size.width * 0.9f, size.height * 0.05f))
-                if (p.glowB != p.bg) drawCircle(Brush.radialGradient(listOf(p.glowB, Color.Transparent), Offset(0f, size.height * 0.3f), size.width * 0.65f), size.width * 0.65f, Offset(0f, size.height * 0.3f))
-            }
-        },
-    ) { content() }
+    Box(Modifier.fillMaxSize().appBackground(Fin.c)) { content() }
 }
 
-/** Borda do cartão. Com o efeito vidro, mais clara em cima e mais fraca embaixo (reflexo da borda do vidro). */
-fun Modifier.glassBorder(p: com.finanplus.ui.theme.Palette, shape: androidx.compose.ui.graphics.Shape): Modifier =
-    if (p.glass) border(1.dp, Brush.verticalGradient(listOf(p.border, p.border.copy(alpha = p.border.alpha * 0.35f))), shape)
-    else border(1.dp, p.border, shape)
+/**
+ * O desenho do fundo. Também pinta a faixa da barra de status e a tela de Ajustes: como os brilhos partem
+ * do topo e dependem só da largura, os três se encaixam sem emenda.
+ */
+fun Modifier.appBackground(p: com.finanplus.ui.theme.Palette): Modifier = background(p.bg).drawBehind {
+    if (p.glass) {
+        // efeito vidro: brilhos suaves nas cores do tema (já "desfocados": gradiente radial até transparente).
+        // Nos temas escuros ficam bem mais fracos; no preto puro (OLED), quase apagados.
+        val k = when { !p.dark -> 1f; p.bg.luminance() < 0.01f -> 0.35f; else -> 0.55f }
+        val violet = androidx.compose.ui.graphics.lerp(p.accent, p.red, 0.45f)
+        fun orb(c: Color, a: Float, fx: Float, fy: Float, fr: Float) {
+            val center = Offset(size.width * fx, size.height * fy)
+            val r = size.width * fr
+            drawCircle(Brush.radialGradient(listOf(c.copy(alpha = a * k), Color.Transparent), center, r), r, center)
+        }
+        orb(p.accent, 0.32f, 0.95f, 0.04f, 0.75f)
+        orb(p.red, 0.13f, 0.0f, 0.24f, 0.65f)
+        orb(violet, 0.20f, 1.0f, 0.48f, 0.62f)
+        orb(p.green, 0.15f, 0.05f, 0.68f, 0.68f)
+        orb(p.accent, 0.24f, 0.9f, 0.95f, 0.7f)
+    } else {
+        // dois brilhos no topo: a cor do tema à esquerda e um segundo tom à direita
+        val r = size.width.coerceAtMost(620.dp.toPx())
+        if (p.glowB != p.bg) drawCircle(Brush.radialGradient(listOf(p.glowB, p.glowB.copy(alpha = 0f)), Offset(size.width, 0f), r), r, Offset(size.width, 0f))
+        if (p.glowA != p.bg) drawCircle(Brush.radialGradient(listOf(p.glowA, p.glowA.copy(alpha = 0f)), Offset(0f, 0f), r * 1.05f), r * 1.05f, Offset(0f, 0f))
+    }
+}
 
-/** Cartão translúcido ("Liquid Glass"). */
+/** Borda dos blocos: só aparece com o efeito vidro, mais clara em cima e mais fraca embaixo (reflexo da borda do vidro). */
+fun Modifier.glassBorder(p: com.finanplus.ui.theme.Palette, shape: androidx.compose.ui.graphics.Shape): Modifier =
+    if (p.glass) border(1.dp, Brush.verticalGradient(listOf(p.rim, p.rim.copy(alpha = p.rim.alpha * 0.35f))), shape) else this
+
+/** Dentro de um bloco, os controles (chips, campos, seletores) usam um fundo cinza-azulado; fora, o fundo do próprio bloco. */
+val LocalInBlock = staticCompositionLocalOf { false }
+
+/** Fundo dos controles conforme o lugar em que estão (veja [LocalInBlock]). */
 @Composable
-fun Glass(modifier: Modifier = Modifier, radius: Dp = FinRadius.card, padding: Dp = FinSpace.lg, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun controlColor(): Color = if (LocalInBlock.current) Fin.c.washGray else Fin.c.surface
+
+/** Dentro das folhas e dos diálogos os blocos são sólidos: não há brilho do fundo para deixar passar. */
+@Composable
+fun SheetSurface(content: @Composable () -> Unit) {
+    val p = Fin.c
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.finanplus.ui.theme.LocalPalette provides p.copy(surface = p.solid), LocalInBlock provides false, content = content,
+    )
+}
+
+/** Degradê do bloco principal: do vermelho suave ao azul (ou às cores do tema pastel). Um por tela. */
+@Composable
+fun heroBrush(): Brush = Fin.c.let { p -> Brush.linearGradient(listOf(p.washRed, p.heroEnd)) }
+
+/**
+ * Bloco: a unidade do visual "Hoje em um relance". Cantos grandes e sem contorno.
+ * [brush] pinta o bloco principal; [wash] acende um canto na cor do assunto (fatura, meta, limites…).
+ */
+@Composable
+fun Glass(
+    modifier: Modifier = Modifier, radius: Dp = FinRadius.card, padding: Dp = FinSpace.lg, onClick: (() -> Unit)? = null,
+    brush: Brush? = null, wash: Color? = null, content: @Composable ColumnScope.() -> Unit,
+) {
     val p = Fin.c
     val shape = RoundedCornerShape(radius)
+    androidx.compose.runtime.CompositionLocalProvider(LocalInBlock provides true) {
+        Column(
+            modifier.fillMaxWidth().clip(shape)
+                .then(if (brush != null) Modifier.background(brush, shape) else Modifier.background(p.surface, shape))
+                .then(if (wash == null) Modifier else Modifier.drawBehind {
+                    val r = size.width * 0.78f; val c = Offset(size.width * 1.06f, size.height * 0.45f)
+                    drawCircle(Brush.radialGradient(0.22f to wash, 1f to wash.copy(alpha = 0f), center = c, radius = r), r, c)
+                })
+                .glassBorder(p, shape)
+                .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+                .padding(padding),
+            content = content,
+        )
+    }
+}
+
+/** Painel de linhas: um bloco só para uma lista, com um fio entre as linhas (veja [PanelRow]). */
+@Composable
+fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Glass(modifier, padding = 0.dp) { Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), content = content) }
+
+/**
+ * Fatia de um painel comprido em uma LazyColumn: cada linha é um item, e só a primeira e a última arredondam.
+ * Assim a lista continua sendo montada aos poucos, mesmo com anos de lançamentos.
+ */
+@Composable
+fun PanelSlice(first: Boolean = false, last: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    val top = if (first) FinRadius.card else 0.dp; val bottom = if (last) FinRadius.card else 0.dp
     Column(
-        modifier.fillMaxWidth().clip(shape).background(p.surface, shape).glassBorder(p, shape)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(padding),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(Fin.c.surface)
+            .padding(top = if (first) 4.dp else 0.dp, bottom = if (last) 4.dp else 0.dp),
         content = content,
     )
 }
 
+/** Fio entre as linhas de um painel, alinhado ao texto quando a linha tem ícone. */
+@Composable
+fun RowRule(start: Dp = 18.dp) = Box(Modifier.fillMaxWidth().padding(start = start, end = 18.dp).height(1.dp).background(Fin.c.border))
+
+/** Letra do sistema bem grande: o que ficaria lado a lado passa para baixo, em vez de ser cortado. */
+@Composable
+fun bigText(): Boolean = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
+
+/** Linha de painel: ícone em círculo, título, apoio e, à direita, valor ou seta. */
+@Composable
+fun PanelRow(
+    title: String, modifier: Modifier = Modifier, subtitle: String? = null, icon: Ico? = null, tone: Tone = Tone.PRIMARY,
+    first: Boolean = false, chevron: Boolean = false, onClick: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null,
+) {
+    val p = Fin.c
+    if (!first) RowRule()
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 60.dp).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .padding(horizontal = 18.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (icon != null) IconTile(icon, tone.color(), tone.wash())
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = p.muted)
+            if (bigText()) trailing?.invoke()
+        }
+        if (!bigText()) trailing?.invoke()
+        if (chevron) AppIcon(Ico.NEXT, p.muted, size = 18.dp)
+    }
+}
+
+/** Bloco pequeno, dois por linha: ícone e assunto em cima, valor e apoio embaixo, com a cor do assunto no canto. */
+@Composable
+fun Tile(
+    icon: Ico, tone: Tone, title: String, modifier: Modifier = Modifier, note: String? = null, support: String? = null,
+    minHeight: Dp = 116.dp, onClick: (() -> Unit)? = null, value: (@Composable () -> Unit)? = null,
+) {
+    val p = Fin.c
+    Glass(modifier, padding = 0.dp, onClick = onClick, wash = tone.wash()) {
+        Column(Modifier.fillMaxWidth().heightIn(min = minHeight).padding(horizontal = 16.dp, vertical = 15.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // as setas ficam em linha: preenchidas, viram um bloco
+                AppIcon(icon, tone.color(), size = 22.dp, filled = icon != Ico.UP && icon != Ico.DOWN && icon != Ico.MOVES)
+                Text(title, Modifier.weight(1f).padding(start = 8.dp, end = if (note != null) 6.dp else 0.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1)
+            }
+            Column(Modifier.padding(top = 10.dp)) {
+                value?.invoke()
+                if (support != null) Text(support, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** Dois blocos lado a lado, com a mesma altura. Com letra muito grande, um embaixo do outro. */
+@Composable
+fun TilePair(a: @Composable (Modifier) -> Unit, b: @Composable (Modifier) -> Unit) {
+    if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.45f) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { a(Modifier.fillMaxWidth()); b(Modifier.fillMaxWidth()) }
+    else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { a(Modifier.weight(1f)); b(Modifier.weight(1f)) }
+}
+
+/** Linha "nome … valor" dentro de um bloco. */
+@Composable
+fun KeyValue(label: String, modifier: Modifier = Modifier, strong: Boolean = false, value: @Composable () -> Unit) {
+    Row(modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp), fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Normal)
+        value()
+    }
+}
+
+/** Botões do topo das telas, juntos em uma pílula. */
+@Composable
+fun TopActions(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    val p = Fin.c
+    Row(modifier.clip(RoundedCornerShape(50)).background(p.surface).glassBorder(p, RoundedCornerShape(50)).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, content = content)
+}
+
+/** Um botão da pílula do topo. */
+@Composable
+fun TopAction(icon: Ico, description: String, tint: Color = Fin.c.text, onClick: () -> Unit) {
+    Box(
+        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) { AppIcon(icon, tint, size = 22.dp) }
+}
+
+/** Título de um grupo entre os blocos. */
+@Composable
+fun GroupTitle(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier.padding(start = 6.dp, top = 14.dp, bottom = 6.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+
 @Composable
 fun Eyebrow(text: String, modifier: Modifier = Modifier) =
-    Text(text.uppercase(BR), modifier, style = MaterialTheme.typography.labelSmall, color = Fin.c.muted)
+    Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted)
 
 @Composable
 fun SectionHead(eyebrow: String?, title: String, action: String? = null, actionIcon: Ico? = null, onAction: (() -> Unit)? = null) {
@@ -194,33 +346,11 @@ fun SectionHead(eyebrow: String?, title: String, action: String? = null, actionI
     }
 }
 
-/** Quadradinho arredondado com ícone (cabeçalhos de cartão, atalhos). */
+/** Ícone preenchido dentro de um círculo suave na cor do assunto. */
 @Composable
-fun IconTile(icon: Ico, tint: Color, bg: Color, size: Dp = 40.dp, iconSize: Dp = 20.dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(size * FinRadius.tileRatio)).background(bg), contentAlignment = Alignment.Center) {
-        AppIcon(icon, tint, size = iconSize, duotone = true)
-    }
-}
-
-/**
- * Atalho redondo com nome embaixo (REDESENHO.md, "o mais usado na mão"): círculo de vidro com o ícone na cor
- * do significado (vermelho despesa, verde receita, azul ação). Abre as mesmas telas do menu do +.
- */
-@Composable
-fun ShortcutButton(icon: Ico, label: String, tint: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val p = Fin.c
-    Column(
-        modifier.widthIn(min = 72.dp).clip(RoundedCornerShape(FinRadius.field)).clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            Modifier.size(60.dp).shadow(6.dp, CircleShape, clip = false, ambientColor = p.accent, spotColor = p.accent)
-                .clip(CircleShape).background(p.surface.compositeOver(p.bg)).glassBorder(p, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) { AppIcon(icon, tint, size = 24.dp) }
-        Spacer(Modifier.height(6.dp))
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = p.text, maxLines = 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+fun IconTile(icon: Ico, tint: Color, bg: Color, size: Dp = 38.dp, iconSize: Dp = size * 0.55f) {
+    Box(Modifier.size(size).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
+        AppIcon(icon, tint, size = iconSize, filled = true)
     }
 }
 
@@ -228,30 +358,44 @@ fun ShortcutButton(icon: Ico, label: String, tint: Color, modifier: Modifier = M
 @Composable
 fun Pill(text: String, modifier: Modifier = Modifier, selected: Boolean = false, danger: Boolean = false, icon: Ico? = null, onClick: () -> Unit) {
     val p = Fin.c
-    val bg = when { danger -> p.red.copy(alpha = 0.14f); selected -> p.accent; else -> p.accent2 }
-    val fg = when { danger -> p.red; selected -> p.onAccent; else -> p.text }
+    val bg = when { danger -> p.washRed; selected -> p.washBlue; else -> controlColor() }
+    val fg = when { danger -> p.red; selected -> p.accent; else -> p.text }
     // minimumInteractiveComponentSize reserva 48dp de altura para o toque sem mudar o desenho da pílula
     Row(
         modifier.minimumInteractiveComponentSize().clip(RoundedCornerShape(50)).background(bg).clickable(role = Role.Button, onClick = onClick)
-            .semantics { if (selected) stateDescription = "selecionado" }.padding(horizontal = 15.dp, vertical = 10.dp),
+            .semantics { if (selected) stateDescription = "selecionado" }.heightIn(min = 42.dp).padding(horizontal = 14.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) { AppIcon(icon, fg, size = 18.dp); Spacer(Modifier.width(5.dp)) }
-        Text(text, color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+        if (icon != null) { AppIcon(icon, fg, size = 18.dp); Spacer(Modifier.width(6.dp)) }
+        Text(text, color = fg, fontWeight = FontWeight.Medium, fontSize = 14.sp, letterSpacing = 0.sp, maxLines = 1)
     }
 }
 
+/** Botão principal: um por tela, em pílula, na cor de ação. Excluir vem em vermelho suave. */
 @Composable
 fun PrimaryButton(text: String, modifier: Modifier = Modifier, danger: Boolean = false, onClick: () -> Unit) {
     val p = Fin.c
-    // REDESENHO.md: um botão principal por tela, alto (56dp) e em pílula, com sombra suave na cor de ação
     Button(
-        onClick, modifier.fillMaxWidth().height(56.dp)
-            .then(if (danger) Modifier else Modifier.shadow(10.dp, RoundedCornerShape(FinRadius.button), clip = false, ambientColor = p.accent, spotColor = p.accent)),
-        shape = RoundedCornerShape(FinRadius.button),
-        colors = if (danger) ButtonDefaults.buttonColors(containerColor = p.red.copy(alpha = 0.14f), contentColor = p.red)
-        else ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.onAccent),
-    ) { Text(text, fontWeight = FontWeight.ExtraBold) }
+        onClick, modifier.fillMaxWidth().heightIn(min = 54.dp),
+        shape = RoundedCornerShape(50),
+        colors = if (danger) ButtonDefaults.buttonColors(containerColor = p.washRed, contentColor = p.red)
+        else ButtonDefaults.buttonColors(containerColor = p.fab ?: p.accent, contentColor = p.onFab ?: p.onAccent),
+    ) { Text(text, fontWeight = FontWeight.SemiBold, fontSize = 16.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+}
+
+/** Botão de dentro de um bloco ("Já paguei", "Pagar fatura"): escuro, na cor do texto. [quiet] = o secundário, claro. */
+@Composable
+fun BlockButton(text: String, modifier: Modifier = Modifier, icon: Ico? = null, quiet: Boolean = false, onClick: () -> Unit) {
+    val p = Fin.c
+    val fg = if (quiet) p.text else p.onInk
+    Row(
+        modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(50)).background(if (quiet) controlColor() else p.ink)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) { AppIcon(icon, fg, size = 19.dp); Spacer(Modifier.width(8.dp)) }
+        Text(text, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
+    }
 }
 
 /** Barra de progresso simples (orçamento, metas, comparação). */
@@ -265,34 +409,49 @@ fun Bar(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp
 
 // ------------------------------------------------------------------ campos
 @Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = Fin.c.accent, unfocusedBorderColor = Fin.c.border.copy(alpha = 1f).let { if (Fin.c.dark) it else Color(0xFFD9DEEA) },
-)
+private fun fieldColors() = controlColor().let { bg ->
+    androidx.compose.material3.TextFieldDefaults.colors(
+        focusedContainerColor = bg, unfocusedContainerColor = bg, disabledContainerColor = bg,
+        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent,
+        focusedLabelColor = Fin.c.muted, unfocusedLabelColor = Fin.c.muted, unfocusedPlaceholderColor = Fin.c.muted, focusedPlaceholderColor = Fin.c.muted,
+    )
+}
+
+private val FieldShape = RoundedCornerShape(20.dp)
+
+/** Campo em uso: contorno na cor de ação (os campos não têm contorno em repouso). */
+@Composable
+private fun Modifier.focusRing(source: androidx.compose.foundation.interaction.MutableInteractionSource): Modifier {
+    val on by source.collectIsFocusedAsState()
+    return if (on) border(2.dp, Fin.c.accent, FieldShape) else this
+}
 
 @Composable
 fun Field(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, placeholder: String = "", keyboard: KeyboardType = KeyboardType.Text, password: Boolean = false, maxLength: Int = 200) {
-    OutlinedTextField(
-        value, { onChange(it.take(maxLength)) }, modifier.fillMaxWidth().padding(vertical = 5.dp),
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    androidx.compose.material3.TextField(
+        value, { onChange(it.take(maxLength)) }, modifier.fillMaxWidth().padding(vertical = 5.dp).focusRing(source),
         label = { Text(label) }, placeholder = { if (placeholder.isNotEmpty()) Text(placeholder) }, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
         visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-        shape = RoundedCornerShape(16.dp), colors = fieldColors(),
+        shape = FieldShape, colors = fieldColors(), interactionSource = source,
     )
 }
 
 @Composable
 fun MoneyField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, placeholder: String = "0,00") {
-    OutlinedTextField(
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    androidx.compose.material3.TextField(
         value,
         { v -> onChange(v.filter { it.isDigit() || it in ".,-" }.take(18)) },
-        modifier.fillMaxWidth().padding(vertical = 5.dp),
+        modifier.fillMaxWidth().padding(vertical = 5.dp).focusRing(source),
         label = { Text(label) },
         placeholder = { Text(placeholder) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        textStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-        shape = RoundedCornerShape(18.dp),
-        colors = fieldColors(),
+        textStyle = MaterialTheme.typography.titleLarge,
+        shape = FieldShape,
+        colors = fieldColors(), interactionSource = source,
     )
 }
 
@@ -300,9 +459,9 @@ fun MoneyField(label: String, value: String, onChange: (String) -> Unit, modifie
 @Composable
 private fun TapField(label: String, value: String, modifier: Modifier, onTap: () -> Unit) {
     Box(modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-        OutlinedTextField(value, {}, Modifier.fillMaxWidth(), label = { Text(label) }, readOnly = true, singleLine = true,
-            trailingIcon = { AppIcon(Ico.DROPDOWN, Fin.c.muted, size = 24.dp) }, shape = RoundedCornerShape(16.dp), colors = fieldColors())
-        Box(Modifier.matchParentSize().clip(RoundedCornerShape(16.dp)).clickable(role = Role.DropdownList, onClick = onTap).semantics { contentDescription = "$label: $value" })
+        androidx.compose.material3.TextField(value, {}, Modifier.fillMaxWidth(), label = { Text(label) }, readOnly = true, singleLine = true,
+            trailingIcon = { AppIcon(Ico.DROPDOWN, Fin.c.muted, size = 20.dp) }, shape = FieldShape, colors = fieldColors())
+        Box(Modifier.matchParentSize().clip(FieldShape).clickable(role = Role.DropdownList, onClick = onTap).semantics { contentDescription = "$label: $value" })
     }
 }
 
@@ -330,33 +489,36 @@ fun <T> OptionSheet(title: String, options: List<Pair<T, String>>, selected: T?,
     }
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onClose, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface, modifier = Modifier.statusBarsPadding(),
-    ) {
+        containerColor = p.sheet, shape = SheetShape, modifier = Modifier.statusBarsPadding(),
+    ) { SheetSurface {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp).semantics { heading() })
-            if (options.size > 7) OutlinedTextField(
+            Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp).semantics { heading() })
+            if (options.size > 7) androidx.compose.material3.TextField(
                 query, { query = it }, Modifier.fillMaxWidth().padding(bottom = 6.dp), placeholder = { Text("Buscar") }, singleLine = true,
-                leadingIcon = { AppIcon(Ico.SEARCH, p.muted, size = 20.dp) }, shape = RoundedCornerShape(16.dp), colors = fieldColors(),
+                leadingIcon = { AppIcon(Ico.SEARCH, p.muted, size = 20.dp) }, shape = FieldShape, colors = fieldColors(),
             )
             androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
                 items(shown.size) { i ->
                     val (v, l) = shown[i]
                     val on = v == selected
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp))
-                            .background(if (on) p.accent2 else Color.Transparent)
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(18.dp))
+                            .background(if (on) p.washBlue else Color.Transparent)
                             .clickable(role = Role.RadioButton) { onPick(v) }.semantics { this.selected = on }.padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        icon?.invoke(v)?.let { IconTile(it, p.accent, p.accent2, size = 36.dp, iconSize = 20.dp); Spacer(Modifier.width(12.dp)) }
+                        icon?.invoke(v)?.let { IconTile(it, p.accent, p.washBlue); Spacer(Modifier.width(12.dp)) }
                         Text(l, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
                         if (on) AppIcon(Ico.CHECK, p.accent, size = 20.dp)
                     }
                 }
             }
         }
-    }
+    } }
 }
+
+/** Cantos das folhas que sobem de baixo. */
+val SheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
 
 /** Número pequeno (parcelas, meses): − valor + (substitui o campo de texto). */
 @Composable
@@ -365,7 +527,7 @@ fun Stepper(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit,
     Column(modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = p.muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.accent2.copy(alpha = 0.6f)).padding(4.dp)
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(controlColor()).padding(4.dp)
                 .semantics(mergeDescendants = true) { stateDescription = format(value) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -389,14 +551,14 @@ private fun StepButton(icon: Ico, description: String, enabled: Boolean, onClick
 @Composable
 fun <T> SegmentedChoice(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
     val p = Fin.c
-    Row(modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(50)).background(p.accent2.copy(alpha = 0.7f)).padding(4.dp)) {
+    Row(modifier.fillMaxWidth().padding(vertical = 6.dp).clip(RoundedCornerShape(50)).background(controlColor()).padding(4.dp)) {
         options.forEach { (k, l) ->
             val on = k == selected
             Box(
-                Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(if (on) MaterialTheme.colorScheme.surface else Color.Transparent)
+                Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(if (on) p.ink else Color.Transparent)
                     .clickable(role = Role.RadioButton) { onSelect(k) }.semantics { this.selected = on },
                 contentAlignment = Alignment.Center,
-            ) { Text(l, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Normal, color = if (on) p.text else p.muted) }
+            ) { Text(l, fontSize = 14.5.sp, fontWeight = FontWeight.Medium, color = if (on) p.onInk else p.muted, maxLines = 1) }
         }
     }
 }
@@ -436,11 +598,17 @@ fun SwitchRow(title: String, subtitle: String? = null, checked: Boolean, onChang
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.SemiBold)
+            Text(title)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
         }
         Spacer(Modifier.padding(4.dp))
-        Switch(checked, null)
+        Switch(
+            checked, null,
+            colors = androidx.compose.material3.SwitchDefaults.colors(
+                checkedTrackColor = Fin.c.accent, checkedThumbColor = Fin.c.onAccent, uncheckedTrackColor = Fin.c.track,
+                uncheckedThumbColor = if (Fin.c.dark) Fin.c.muted else Color.White, uncheckedBorderColor = Fin.c.muted.copy(alpha = 0.6f),
+            ),
+        )
     }
 }
 
@@ -449,7 +617,7 @@ fun SwitchRow(title: String, subtitle: String? = null, checked: Boolean, onChang
 fun ManageItem(title: String, subtitle: String, actions: @Composable () -> Unit) {
     val p = Fin.c
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(p.accent2.copy(alpha = 0.55f)).padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(20.dp)).background(controlColor()).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(Modifier.weight(1f)) {
@@ -496,27 +664,47 @@ fun DialogHost(d: Dialogs) {
     val spec = d.current ?: return
     var text by remember(spec) { mutableStateOf(spec.input ?: "") }
     val p = Fin.c
-    AlertDialog(
-        onDismissRequest = { d.close(); spec.onCancel() },
-        title = { Text(spec.title, fontWeight = FontWeight.ExtraBold) },
-        text = {
-            Column {
-                if (spec.message.isNotEmpty()) Text(spec.message, color = p.muted)
+    val cancel = { d.close(); spec.onCancel() }
+    androidx.compose.ui.window.Dialog(onDismissRequest = cancel) {
+        SheetSurface {
+            // rola quando não cabe (letra grande, celular deitado)
+            Column(
+                Modifier.widthIn(max = 420.dp).fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(p.sheet)
+                    .verticalScroll(rememberScrollState()).padding(24.dp),
+            ) {
+                Text(spec.title, style = MaterialTheme.typography.titleLarge, color = p.text, modifier = Modifier.semantics { heading() })
+                if (spec.message.isNotEmpty()) Text(spec.message, Modifier.padding(top = 10.dp), color = p.muted, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp))
                 if (spec.input != null) Field(
-                    spec.inputLabel, text, { v -> text = if (spec.password) v.filter { it.isDigit() } else v }, Modifier.padding(top = 8.dp),
+                    spec.inputLabel, text, { v -> text = if (spec.password) v.filter { it.isDigit() } else v }, Modifier.padding(top = 10.dp),
                     keyboard = when { spec.password -> KeyboardType.NumberPassword; spec.secret -> KeyboardType.Password; else -> KeyboardType.Text },
                     password = spec.password || spec.secret, maxLength = when { spec.password -> 8; spec.secret -> 128; else -> 40 },
                 )
+                Spacer(Modifier.height(18.dp))
+                val ok: @Composable (Modifier) -> Unit = { m ->
+                    DialogButton(spec.ok, if (spec.danger) p.washRed else p.fab ?: p.accent, if (spec.danger) p.red else p.onFab ?: p.onAccent, m) { d.close(); spec.onOk(text) }
+                }
+                when {
+                    spec.cancel == null -> ok(Modifier.fillMaxWidth())
+                    // textos longos ou letra grande: um embaixo do outro, para nenhum ser cortado
+                    spec.ok.length + spec.cancel.length > 24 || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f -> {
+                        ok(Modifier.fillMaxWidth()); Spacer(Modifier.height(8.dp))
+                        DialogButton(spec.cancel, p.surface, p.text, Modifier.fillMaxWidth(), cancel)
+                    }
+                    else -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        DialogButton(spec.cancel, p.surface, p.text, Modifier.weight(1f), cancel); ok(Modifier.weight(1f))
+                    }
+                }
             }
-        },
-        confirmButton = {
-            TextButton({ d.close(); spec.onOk(text) }) { Text(spec.ok, color = if (spec.danger) p.red else p.accent, fontWeight = FontWeight.Bold) }
-        },
-        dismissButton = if (spec.cancel != null) {
-            { TextButton({ d.close(); spec.onCancel() }) { Text(spec.cancel) } }
-        } else null,
-        shape = RoundedCornerShape(28.dp),
-    )
+        }
+    }
+}
+
+@Composable
+private fun DialogButton(text: String, bg: Color, fg: Color, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.heightIn(min = 50.dp).clip(RoundedCornerShape(50)).background(bg).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 15.5.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
 }
 
 val ContentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 120.dp)

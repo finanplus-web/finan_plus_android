@@ -97,7 +97,12 @@ fun SimulatorSheet(s: AppState, sheet: Sheet.Simulator, close: () -> Unit) {
             BaseCard(base, auto, m, hide)
             BaseAdjust(auto, incTxt, { incTxt = it }, expTxt, { expTxt = it })
             Text("Escolha uma pergunta", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp).semantics { heading() })
-            Scen.entries.forEach { sc -> ScenarioRow(sc) { scen = sc.key } }
+            com.finanplus.ui.components.Panel {
+                Scen.entries.forEachIndexed { i, sc ->
+                    val tone = when (sc) { Scen.SAVE -> com.finanplus.ui.components.Tone.POSITIVE; Scen.BUY -> com.finanplus.ui.components.Tone.PRIMARY; Scen.INCOME -> com.finanplus.ui.components.Tone.GOAL; Scen.DEBT -> com.finanplus.ui.components.Tone.NEGATIVE }
+                    com.finanplus.ui.components.PanelRow(sc.title, subtitle = sc.sub, icon = sc.icon, tone = tone, first = i == 0, chevron = true, onClick = { scen = sc.key })
+                }
+            }
         }
         Scen.SAVE -> SaveScenario(base, m, close)
         Scen.BUY -> BuyScenario(base, m, today, close)
@@ -111,7 +116,7 @@ private fun SafeBadge() {
     val p = Fin.c
     Row(
         // selo em tom neutro (não é um "sucesso", só informa)
-        Modifier.padding(top = 8.dp).clip(RoundedCornerShape(99.dp)).background(p.accent2).padding(horizontal = 12.dp, vertical = 7.dp),
+        Modifier.padding(top = 8.dp).clip(RoundedCornerShape(99.dp)).background(p.surface).padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppIcon(Ico.SHIELD, p.muted, size = 15.dp)
@@ -120,11 +125,11 @@ private fun SafeBadge() {
     }
 }
 
+/** Bloco da simulação. A resposta ([answer]) vem colorida; o resto, neutro. */
 @Composable
-private fun Box2(content: @Composable () -> Unit) {
-    val p = Fin.c
-    Column(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(20.dp)).background(p.accent2.copy(alpha = 0.55f)).padding(14.dp)) { content() }
-}
+private fun Box2(answer: com.finanplus.ui.components.Tone? = null, content: @Composable () -> Unit) = com.finanplus.ui.components.Glass(
+    Modifier.padding(top = 12.dp), padding = 18.dp, brush = answer?.let { washBrush(it, com.finanplus.ui.components.Tone.PRIMARY) },
+) { content() }
 
 @Composable
 private fun BaseCard(base: Simulator.Base, auto: Simulator.Base, m: (Cents) -> String, hide: Boolean) {
@@ -137,7 +142,7 @@ private fun BaseCard(base: Simulator.Base, auto: Simulator.Base, m: (Cents) -> S
             listOf(Triple("Entra", base.income, p.green), Triple("Sai", base.expense, p.red), Triple("Sobra", base.left, if (base.left < 0) p.red else p.accent)).forEach { (l, v, c) ->
                 Column(Modifier.weight(1f)) {
                     Text(l, style = MaterialTheme.typography.bodySmall, color = p.muted)
-                    MoneyText(v, color = c, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
+                    MoneyText(v, color = c, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
                 }
             }
         }
@@ -161,36 +166,19 @@ private fun BaseAdjust(auto: Simulator.Base, inc: String, onInc: (String) -> Uni
     }
 }
 
-@Composable
-private fun ScenarioRow(sc: Scen, onClick: () -> Unit) {
-    val p = Fin.c
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(18.dp)).background(p.surface)
-            .clickable(role = Role.Button, onClick = onClick).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(p.accent2), contentAlignment = Alignment.Center) { AppIcon(sc.icon, p.accent, size = 22.dp) }
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(sc.title, fontWeight = FontWeight.Bold)
-            Text(sc.sub, style = MaterialTheme.typography.bodySmall, color = p.muted)
-        }
-        AppIcon(Ico.NEXT, p.muted, size = 20.dp)
-    }
-}
-
 /** número grande do resultado + frase */
 @Composable
 private fun Result(big: String, sentence: String, color: Color = Fin.c.accent) {
     Eyebrow("Resultado")
-    Text(big, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = color)
+    Text(big, style = com.finanplus.ui.theme.BigMoney, color = if (color == Fin.c.accent) Fin.c.text else color)
     if (sentence.isNotEmpty()) Text(sentence, style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable
 private fun Line(label: String, value: String, color: Color = Color.Unspecified) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
-        Text(value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = color)
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = color)
     }
 }
 
@@ -211,10 +199,10 @@ private fun SaveScenario(base: Simulator.Base, m: (Cents) -> String, close: () -
     val v = Money.parse(per)?.takeIf { it > 0 }
     val n = months
     val r = v?.let { Simulator.save(base, it, n) }
-    Box2 {
+    Box2(com.finanplus.ui.components.Tone.POSITIVE) {
         if (v == null || r == null) { Text("Informe quanto guardar por mês.", color = p.muted); return@Box2 }
         Eyebrow("Em ${plural(n, "mês", "meses")} você juntaria")
-        Text(m(r.total), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = p.goal)
+        Text(m(r.total), style = com.finanplus.ui.theme.BigMoney)
         listOf(6, 12, 24).filter { it != n }.forEach { k -> Line("Em $k meses", m(v * k)) }
         Line("Sobra por mês guardando", m(r.newLeft), if (r.newLeft < 0) p.red else Color.Unspecified)
         if (r.overLeft) Row(
@@ -265,7 +253,7 @@ private fun BuyScenario(base: Simulator.Base, m: (Cents) -> String, today: java.
     val hv = Money.parse(have)?.coerceAtLeast(0) ?: 0
     val pm = Money.parse(per) ?: 0
     if (pm > 0 && base.left > 0 && !hide) Text("${Math.round(pm * 100.0 / base.left)}% do que sobra por mês (${Money.format(base.left)})", style = MaterialTheme.typography.labelSmall, color = p.muted)
-    Box2 {
+    Box2(com.finanplus.ui.components.Tone.CARD) {
         if (pr == null) { Text("Informe o preço.", color = p.muted); return@Box2 }
         val r = Simulator.buy(pr, hv, pm, today)
         if (r == null) { Text("Informe quanto dá para guardar por mês.", color = p.muted); return@Box2 }
@@ -298,7 +286,7 @@ private fun IncomeScenario(s: AppState, base: Simulator.Base, m: (Cents) -> Stri
     var pct by rememberSaveable { mutableStateOf("-15") }
     Field("Mudança na renda (%)", pct, { pct = it.filter { c -> c.isDigit() || c in "-,." } }, Modifier.padding(top = 10.dp), placeholder = "Ex.: -15 ou 10", keyboard = KeyboardType.Number, maxLength = 6)
     val v = pct.replace(',', '.').toDoubleOrNull()?.takeIf { it > -100.0 && it <= 1000.0 }
-    Box2 {
+    Box2(com.finanplus.ui.components.Tone.NEGATIVE) {
         if (v == null) { Text("Informe a mudança em porcentagem (ex.: -15 para diminuir 15%).", color = p.muted); return@Box2 }
         if (base.income == 0L) { Text("Sem renda na base: ajuste a base em \"E se…?\".", color = p.muted); return@Box2 }
         val r = Simulator.income(base, v, Simulator.goalsMonthly(s))
@@ -331,7 +319,7 @@ private fun DebtScenario(s: AppState, m: (Cents) -> String, today: java.time.Loc
     debts.forEach { x ->
         val on = x.groupId == d.groupId
         Row(
-            Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(16.dp)).background(if (on) p.accent.copy(alpha = 0.15f) else p.surface)
+            Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(16.dp)).background(if (on) p.washBlue else p.surface)
                 .clickable(role = Role.RadioButton) { sel = x.groupId }.semantics { selected = on }.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -345,7 +333,7 @@ private fun DebtScenario(s: AppState, m: (Cents) -> String, today: java.time.Loc
     MoneyField("Valor para quitar hoje (R$)", payTxt, { payTxt = it }, Modifier.padding(top = 8.dp))
     Text("Use o valor que o credor ou o banco oferecer para quitar.", style = MaterialTheme.typography.labelSmall, color = p.muted)
     val pay = Money.parse(payTxt)?.takeIf { it > 0 }
-    Box2 {
+    Box2(com.finanplus.ui.components.Tone.POSITIVE) {
         if (pay == null) { Text("Informe o valor para quitar.", color = p.muted); return@Box2 }
         val r = Simulator.payoff(d, pay, Finance.currentBalance(s))
         Result(if (r.saved > 0) m(r.saved) else "Sem desconto", if (r.saved > 0) "a menos do que pagar as ${plural(r.months, "parcela", "parcelas")}." else "Pagar hoje o mesmo valor só adianta a saída do dinheiro.",

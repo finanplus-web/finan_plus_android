@@ -4,7 +4,7 @@
 
 <p><b>Features</b></p>
 <ul>
-<li>Quick entry for income and expenses: a large amount, category and date chips, and Undo after saving</li>
+<li>Quick entry for income and expenses: a large amount, your most used categories at hand, and Undo after saving</li>
 <li>Accounts and credit cards: each card shows its open bill, limit usage and due date, with alerts when the limit is almost used</li>
 <li>Installments, recurring transactions, bills to pay and to receive</li>
 <li>Current balance and end-of-month forecast, calculated the same way on every screen, plus a calendar with each day's balance</li>
@@ -17,7 +17,7 @@
 <li>Reports with charts and PDF report export</li>
 <li>On-device assistant: suggests categories from descriptions, summarizes the month, gives saving tips and answers quick questions, always explaining why</li>
 <li>Balance widget and daily due-date reminders</li>
-<li>7 themes, including Gruvbox, OLED, Tokyo Night and Nord, with an optional glass effect</li>
+<li>11 light and dark themes, including OLED and four pastel ones, with an optional glass effect</li>
 <li><b>Network access (optional):</b> use Finan+ in your computer's browser on the same Wi-Fi, with the data staying on the phone. HTTPS with the phone's own certificate, a code and confirmation on the phone</li>
 <li>JSON backup and restore (compatible with Finan+ web and Finan+ for Linux) and CSV export</li>
 <li><b>Automatic backup:</b> one copy a day, encrypted with a password, to a folder you choose (phone, SD card, Google Drive, Nextcloud…)</li>

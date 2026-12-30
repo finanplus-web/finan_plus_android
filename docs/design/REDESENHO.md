@@ -1,5 +1,7 @@
 # Redesenho do Finan+
 
+> **Desde a 1.24.0 o visual é outro:** veja [Hoje em um relance](HOJE-EM-UM-RELANCE.md). As regras e as contas abaixo continuam valendo; as partes sobre posição, cores e formato contam como era antes.
+
 Proposta visual (protótipo navegável): https://claude.ai/artifact/JwB3XzYrwSNUysFotuVWDy
 
 **Regra principal: só o visual muda.** Todas as funções, nomes, textos e caminhos que o app já tem continuam. O redesenho é feito na branch `redesenho`, em partes; cada parte é um PR para essa branch, e o `main` só recebe o resultado quando ele estiver pronto e aprovado.

@@ -7,15 +7,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
@@ -27,7 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,13 +32,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -62,17 +54,26 @@ import com.finanplus.core.ym
 import com.finanplus.ui.LocalNav
 import com.finanplus.ui.Sheet
 import com.finanplus.ui.components.AppIcon
+import com.finanplus.ui.components.BlockButton
+import com.finanplus.ui.components.KeyValue
+import com.finanplus.ui.components.Panel
+import com.finanplus.ui.components.PanelRow
+import com.finanplus.ui.components.Tile
+import com.finanplus.ui.components.TilePair
+import com.finanplus.ui.components.TopAction
+import com.finanplus.ui.components.TopActions
+import com.finanplus.ui.components.controlColor
+import com.finanplus.ui.components.heroBrush
+import com.finanplus.ui.theme.BigMoney
+import com.finanplus.ui.theme.TileMoney
 import com.finanplus.ui.components.BR
 import com.finanplus.ui.components.Bar
-import com.finanplus.ui.components.CategoryTile
 import com.finanplus.ui.components.Glass
 import com.finanplus.ui.components.Ico
-import com.finanplus.ui.components.IconTile
 import com.finanplus.ui.components.LocalPrivacy
 import com.finanplus.ui.components.LocalToday
 import com.finanplus.ui.components.MoneyText
 import com.finanplus.ui.components.Tone
-import com.finanplus.ui.components.color
 import com.finanplus.ui.components.sensitive
 import com.finanplus.ui.screenPadding
 import com.finanplus.ui.theme.Fin
@@ -110,315 +111,262 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
     // glossário único (core/Totals.kt): o mesmo previsto, a receber e a pagar de Lançamentos e do widget
     val totals = remember(sTotal, ym, today) { com.finanplus.core.Totals.month(sTotal, ym, today) }
     val future = totals.closing
-    val pending = com.finanplus.core.Pending(totals.toReceive, totals.toPay)
-    val bills = remember(s, ym, today) { HomeAdvice.monthBills(s, ym, today) }
-    val nextIncome = remember(s, today) { HomeAdvice.nextIncome(s, today) }
     val groups = remember(s, today) { HomeAdvice.upcoming(s, today) }
-    // saldo no fim do mês anterior = saldo atual sem o que foi realizado nas contas a partir deste mês
-    // (mesma regra de Finance.accountBalance); null quando ainda não há lançamentos antes deste mês
-    val prevEnd: Long? = remember(s, ym, balance) {
-        if (s.txs.none { it.date.isBefore(ym.atDay(1)) }) null
-        else {
-            val ids = sTotal.accounts.map { it.id }.toSet()
-            balance - s.txs.filter { it.accountId in ids && !it.isCard && it.paid && !it.date.isBefore(ym.atDay(1)) }
-                .fold(0L) { n, t -> if (t.kind == Kind.INCOME) n + t.value else n - t.value }
-        }
-    }
     val monthFrom = ym.atDay(1)
 
-    LazyColumn(state = listState, contentPadding = screenPadding(), modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
-        // topo (REDESENHO.md): um bloco na cor de ação com nome, data, "Ocultar valores", Ajustes, o saldo atual e o
-        // previsto. Nos temas escuros o bloco usa o tom suave do destaque, para o texto manter o contraste.
+    val money = rememberMoneyFmt()
+    fun visible(f: com.finanplus.core.Feature) = com.finanplus.core.Features.visible(s, f)
+    val firstDay = s.txs.isEmpty()
+    // só quem tem o recurso à vista e algo para mostrar ganha bloco: nada fica vazio nem deixa buraco
+    val invoice = remember(s, today) { com.finanplus.core.MoneyView.cards(s, today).firstOrNull { it.invoice != null } }
+    val usage = remember(s, today) { Finance.budgetUsage(s, ym) }
+    val tightest = s.limits.filter { it.value > 0 }.maxByOrNull { (c, l) -> (usage[c] ?: 0L).toDouble() / l }
+
+    LazyColumn(state = listState, contentPadding = screenPadding(), modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // topo: o dia de hoje e os três botões (calendário, ocultar valores, Ajustes)
         item {
-            // temas pastel: topo em cor sólida suave, texto escuro tingido (ou claro, no OLED), como no mockup
-            val pastel = p.hero
-            val heroBg = when {
-                pastel != null -> androidx.compose.ui.graphics.SolidColor(pastel)
-                p.dark -> Brush.linearGradient(listOf(p.accent2, p.surface.compositeOver(p.bg)))
-                else -> Brush.linearGradient(listOf(androidx.compose.ui.graphics.lerp(p.accent, Color.Black, 0.10f), p.accent)) // texto branco ≥ 4,5:1
-            }
-            val heroText = p.heroText ?: if (p.dark) p.text else Color.White
-            val heroMuted = p.heroMuted ?: if (p.dark) p.muted else Color.White.copy(alpha = 0.92f)
-            val heroInner = p.heroInner ?: if (p.dark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.16f)
-            val heroNegative = if (p.dark || pastel != null) p.red else Color(0xFFFFD9DF)
-            val heroChipBg = if (pastel != null) p.surface.compositeOver(p.bg) else if (p.dark) Color.White.copy(alpha = 0.08f) else Color.White
-            // vidro azul (REDESENHO.md): o azul um pouco translúcido, um brilho suave em cima e a mesma borda clara
-            // dos outros cartões (mais forte em cima, como o reflexo na borda de um vidro)
-            val heroShape = RoundedCornerShape(32.dp)
-            val sheen = Brush.verticalGradient(listOf(Color.White.copy(alpha = if (p.dark) 0.06f else 0.14f), Color.Transparent))
-            val rim = Brush.verticalGradient(listOf(Color.White.copy(alpha = if (p.dark) 0.22f else 0.75f), Color.White.copy(alpha = if (p.dark) 0.06f else 0.22f)))
-            Column(
-                Modifier.fillMaxWidth()
-                    .shadow(14.dp, heroShape, clip = false, ambientColor = p.accent, spotColor = p.accent)
-                    .clip(heroShape).background(heroBg, alpha = if (p.dark || pastel != null) 1f else 0.94f)
-                    .then(if (pastel != null) Modifier else Modifier.background(sheen))
-                    .border(1.dp, rim, heroShape)
-                    .padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 16.dp),
-            ) {
-                Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Finan+", style = MaterialTheme.typography.headlineSmall, color = heroText, modifier = Modifier.semantics { heading() })
-                        // data dinâmica (ex.: "Quinta, 8 de outubro"); muda sozinha com o dia
-                        Text(MonthCalendar.dayTitle(today, today), style = MaterialTheme.typography.labelSmall, color = heroMuted)
-                    }
-                    Row(
-                        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(99.dp))
-                            .background(heroInner)
-                            .clickable(role = Role.Button) { com.finanplus.data.Repo.update { it.copy(privacy = !it.privacy) } }
-                            .semantics { contentDescription = if (hide) "Mostrar valores financeiros" else "Ocultar valores financeiros" }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        AppIcon(Ico.SHIELD, heroText, size = 16.dp)
-                        Spacer(Modifier.width(5.dp))
-                        Text(if (hide) "Mostrar valores" else "Ocultar valores", color = heroText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                    // Ajustes saiu da barra inferior (NAVEGACAO.md): fica aqui, no topo do Início
-                    Box(
-                        Modifier.padding(start = 8.dp).size(44.dp)
-                            .onGloballyPositioned { SettingsOpen.origin.value = it.boundsInRoot().center }
-                            .clip(androidx.compose.foundation.shape.CircleShape).background(heroInner)
-                            .clickable(role = Role.Button) { nav.tab = com.finanplus.ui.Tab.PREFS }
-                            .semantics { contentDescription = "Ajustes" },
-                        contentAlignment = Alignment.Center,
-                    ) { AppIcon(Ico.SETTINGS, heroText, size = 20.dp) }
+            // data dinâmica (ex.: "Quinta, 8 de outubro"); muda sozinha com o dia
+            val title = MonthCalendar.dayTitle(today, today)
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+                    Text(title.substringBefore(", "), style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(title.substringAfter(", "), style = MaterialTheme.typography.bodyMedium, color = p.muted)
                 }
-                Text("Saldo atual", style = MaterialTheme.typography.bodyMedium, color = heroMuted, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(4.dp))
-                MoneyText(
-                    balance, color = if (balance < 0) heroNegative else heroText,
-                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 34.sp, fontWeight = FontWeight.ExtraBold),
-                )
-                Spacer(Modifier.height(12.dp))
-                // previsto num bloco translúcido dentro do topo (REDESENHO.md: um número grande, o resto menor)
-                // (a comparação com o mês anterior fica embaixo do valor, para o rótulo "Previsto em 31/12" não ser cortado)
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(heroInner).padding(start = 14.dp, end = 10.dp, top = 4.dp, bottom = 12.dp)) {
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                stringResource(R.string.home_forecast_label, projectionEnd.format(DM)),
-                                style = MaterialTheme.typography.bodySmall, color = heroMuted, fontWeight = FontWeight.SemiBold,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
-                            )
-                            // botão "info": área de toque de 48dp, ícone pequeno
-                            val info = stringResource(R.string.home_forecast_info)
-                            Box(
-                                Modifier.size(48.dp).clip(RoundedCornerShape(24.dp))
-                                    .clickable(role = Role.Button) { nav.open(Sheet.ForecastInfo) }
-                                    .semantics { contentDescription = info },
-                                contentAlignment = Alignment.Center,
-                            ) { AppIcon(Ico.INFO, heroMuted, size = 18.dp) }
-                        }
-                        MoneyText(
-                            future, color = if (future < 0) heroNegative else heroText,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                        )
+                TopActions {
+                    if (visible(com.finanplus.core.Feature.CALENDAR)) TopAction(Ico.CALENDAR, "Calendário") { nav.movesView = com.finanplus.ui.MovesView.CALENDAR; nav.tab = com.finanplus.ui.Tab.MOVES }
+                    TopAction(if (hide) Ico.EYE_OFF else Ico.EYE, if (hide) "Mostrar valores financeiros" else "Ocultar valores financeiros") {
+                        com.finanplus.data.Repo.update { it.copy(privacy = !it.privacy) }
                     }
-                    // comparação com o fim do mês anterior; no primeiro mês não há com o que comparar
-                    if (!hide && prevEnd != null) {
-                        val d = future - prevEnd
-                        val chipColor = if (d >= 0) p.green else p.red
-                        val chipText = stringResource(
-                            R.string.home_vs_month,
-                            (if (d >= 0) "+" else "−") + Money.format(kotlin.math.abs(d)),
-                            MonthCalendar.monthName(ym.minusMonths(1)),
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Box(Modifier.clip(RoundedCornerShape(99.dp)).background(heroChipBg).padding(horizontal = 10.dp, vertical = 6.dp)) {
-                            Text(chipText, color = chipColor, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // Ajustes não fica na barra inferior (NAVEGACAO.md); a tela abre crescendo a partir daqui
+                    Box(Modifier.onGloballyPositioned { SettingsOpen.origin.value = it.boundsInRoot().center }) {
+                        TopAction(Ico.SETTINGS, "Ajustes") { nav.tab = com.finanplus.ui.Tab.PREFS }
+                    }
+                }
+            }
+        }
+        // o que pede atenção primeiro, já com o botão que resolve
+        val next = groups.firstOrNull()
+        if (next != null) item { AttentionBlock(s, next, groups, totals.goalsPlanned, projectionEnd) }
+        item {
+            Glass(padding = 0.dp, brush = if (firstDay) heroBrush() else null) { Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = if (firstDay || isolatedCount > 0) 18.dp else 6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppIcon(Ico.WALLET, p.accent, size = 22.dp, filled = true)
+                    Text("Saldo atual", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium)
+                }
+                MoneyText(balance, Modifier.padding(top = 2.dp), color = if (balance < 0) p.red else p.text, style = BigMoney)
+                // uso das receitas: só quando já entrou alguma receita no mês
+                if (flow.income > 0) {
+                    val used = flow.expense * 100.0 / flow.income
+                    val cd = if (hide) "Valores ocultos" else "Despesas equivalem a ${"%.1f".format(BR, used)}% das receitas recebidas."
+                    Column(Modifier.padding(top = 12.dp).semantics(mergeDescendants = true) { contentDescription = cd }) {
+                        Bar(flow.expense.toFloat() / flow.income, if (flow.expense > flow.income) p.red else p.accent, Modifier.sensitive(hide), height = 9.dp)
+                        if (com.finanplus.ui.components.bigText()) Column(Modifier.padding(top = 9.dp)) {
+                            Text("${money(flow.expense)} gastos", style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                            Text("${money(flow.income)} recebidos", style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                        } else Row(Modifier.fillMaxWidth().padding(top = 9.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("${money(flow.expense)} ${if (flow.expense > 0) "gastos" else "gasto"}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                            Text("${money(flow.income)} recebidos", style = MaterialTheme.typography.bodyMedium, color = p.muted, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                         }
+                    }
+                } else if (firstDay) Text("Lance o que entrou ou saiu e o Finan+ faz as contas.", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                if (!firstDay) {
+                    Box(Modifier.fillMaxWidth().padding(top = 12.dp).height(1.dp).background(p.border))
+                    Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.home_forecast_label, projectionEnd.format(DM)), Modifier.weight(1f, fill = false), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp))
+                        // botão "i": área de toque de 48dp, ícone pequeno
+                        val info = stringResource(R.string.home_forecast_info)
+                        Box(
+                            Modifier.size(48.dp).clip(RoundedCornerShape(24.dp)).clickable(role = Role.Button) { nav.open(Sheet.ForecastInfo) }
+                                .semantics { contentDescription = info },
+                            contentAlignment = Alignment.Center,
+                        ) { AppIcon(Ico.INFO, p.muted, size = 18.dp) }
+                        }
+                        MoneyText(future, color = if (future < 0) p.red else p.text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
                     }
                 }
                 // contas isoladas (SALDO-ISOLADO.md): o dinheiro não some da vista; tocar leva a Meu dinheiro
                 if (isolatedCount > 0) {
-                    Spacer(Modifier.height(10.dp))
                     val label = pluralStringResource(R.plurals.home_isolated, isolatedCount, if (hide) "R$ ••••" else Money.format(isolated), isolatedCount)
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(heroInner)
+                        Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(18.dp)).background(controlColor())
                             .clickable(role = Role.Button) { nav.tab = com.finanplus.ui.Tab.ACCOUNTS }
-                            .heightIn(min = 44.dp).padding(horizontal = 12.dp, vertical = 8.dp)
-                            .testTag("home_isolated"),
+                            .heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp).testTag("home_isolated"),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        AppIcon(Ico.SHIELD, heroMuted, size = 18.dp)
-                        Text(label, style = MaterialTheme.typography.bodySmall, color = heroText, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
-                        AppIcon(Ico.NEXT, heroMuted, size = 18.dp)
+                        AppIcon(Ico.INVEST, p.muted, size = 20.dp, filled = true)
+                        Text(label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
+                        AppIcon(Ico.NEXT, p.muted, size = 18.dp)
                     }
                 }
-                // uso das receitas: só quando já entrou alguma receita no mês
-                if (flow.income > 0) {
-                    Spacer(Modifier.height(12.dp))
-                    Bar(flow.expense.toFloat() / flow.income, heroText, Modifier.sensitive(hide))
-                    Spacer(Modifier.height(8.dp))
-                    val used = flow.expense * 100.0 / flow.income
-                    Text(
-                        if (hide) "Valores ocultos." else "Despesas equivalem a ${"%.1f".format(BR, used)}% das receitas recebidas.",
-                        style = MaterialTheme.typography.bodySmall, color = heroMuted, fontWeight = FontWeight.SemiBold,
+            } }
+            // versão nova no GitHub, ou (uma vez) o lembrete de que dá para ligar a busca (ATUALIZACOES.md)
+            HomeUpdateCards()
+        }
+        if (firstDay) item {
+            Panel {
+                PanelRow("Lançar uma receita", subtitle = "Por exemplo, o salário", icon = Ico.UP, tone = Tone.POSITIVE, first = true, chevron = true, onClick = { nav.open(Sheet.TxEdit(Kind.INCOME)) })
+                PanelRow("Lançar uma despesa", subtitle = "Por exemplo, o mercado", icon = Ico.DOWN, tone = Tone.NEGATIVE, chevron = true, onClick = { nav.open(Sheet.TxEdit(Kind.EXPENSE)) })
+                if (s.cards.isEmpty() && visible(com.finanplus.core.Feature.CARDS)) PanelRow("Cadastrar um cartão", subtitle = "Para acompanhar a fatura", icon = Ico.CARD, tone = Tone.CARD, chevron = true, onClick = { nav.open(Sheet.CardEdit()) })
+            }
+        }
+        // fatura e limites, lado a lado; se só um existir, ele ocupa a linha toda
+        val hasInvoice = invoice?.invoice != null && visible(com.finanplus.core.Feature.CARDS)
+        val hasLimit = tightest != null && visible(com.finanplus.core.Feature.LIMITS)
+        if (hasInvoice || hasLimit) item {
+            val tiles = buildList<@Composable (Modifier) -> Unit> {
+                val inv = invoice?.invoice
+                if (inv != null && visible(com.finanplus.core.Feature.CARDS)) add { m ->
+                    Tile(
+                        Ico.CARD, Tone.CARD, "Fatura", m, note = daysNote(invoice.daysToDue), support = "${invoice.card.name} · ${inv.due.format(DM)}",
+                        onClick = { nav.open(Sheet.CardDetail(invoice.card.id)) },
+                    ) { MoneyText(invoice.open, style = TileMoney) }
+                }
+                if (tightest != null && visible(com.finanplus.core.Feature.LIMITS)) add { m ->
+                    val (category, limit) = tightest
+                    val left = limit - (usage[category] ?: 0L)
+                    Tile(
+                        Ico.SPEED, if (left < 0) Tone.NEGATIVE else Tone.PRIMARY, "Limites", m, note = "${s.limits.size}",
+                        support = if (left < 0) "passou ${money(-left)}" else "${money(left)} livres",
+                        onClick = { nav.moneyPage = PAGE_LIMITS; nav.tab = com.finanplus.ui.Tab.ACCOUNTS },
+                    ) { Text(category, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+            }
+            if (tiles.size == 2) TilePair(tiles[0], tiles[1]) else tiles.forEach { it(Modifier) }
+        }
+        if (visible(com.finanplus.core.Feature.GOALS) && s.goals.isNotEmpty()) item { GoalTile(s.goals.first(), money) { nav.open(Sheet.GoalEdit(it)) } }
+        // assistente: um aviso principal que cruza as informações (pode ser desligado em Ajustes)
+        item { HomeAssistantCard(s) }
+        item {
+            if (groups.isEmpty()) Glass(padding = 18.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppIcon(Ico.CHECK_CIRCLE, p.green, size = 22.dp, filled = true)
+                    Text(stringResource(R.string.home_no_dues_title), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium)
+                }
+                Text(stringResource(R.string.home_no_dues_hint), Modifier.padding(top = 5.dp), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+            } else UpcomingCard(s, groups) { openMoves(nav, null, monthFrom, projectionEnd) }
+        }
+        if (visible(com.finanplus.core.Feature.GOALS) && s.goals.size > 1) item {
+            Panel {
+                s.goals.drop(1).forEachIndexed { i, g ->
+                    val left = (g.target - g.saved).coerceAtLeast(0)
+                    PanelRow(
+                        g.name, subtitle = "${com.finanplus.core.MoneyView.pct(g.saved, g.target)}% guardado", icon = Ico.GOAL, tone = Tone.GOAL, first = i == 0,
+                        onClick = { nav.open(Sheet.GoalEdit(g.id)) },
+                        trailing = { Text(if (left == 0L) "completa" else "faltam ${money(left)}", style = MaterialTheme.typography.bodyMedium, color = p.muted) },
                     )
                 }
             }
         }
-        // atalhos redondos (REDESENHO.md): as ações mais usadas do menu do +, abrindo as mesmas telas
-        item {
-            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                com.finanplus.ui.components.ShortcutButton(Ico.EXPENSE, "Despesa", p.red) { nav.open(Sheet.TxEdit(Kind.EXPENSE)) }
-                com.finanplus.ui.components.ShortcutButton(Ico.INCOME, "Receita", p.green) { nav.open(Sheet.TxEdit(Kind.INCOME)) }
-                com.finanplus.ui.components.ShortcutButton(Ico.TRANSFER, "Transferir", p.accent) { nav.open(Sheet.TransferEdit()) }
-                com.finanplus.ui.components.ShortcutButton(Ico.RECEIPT, "Ler boleto", p.accent) { nav.open(Sheet.BillImport()) }
-            }
-        }
-        // o que falta entrar e sair no mês; tocar abre Lançamentos já filtrado
-        item {
-            val money = rememberMoneyFmt()
-            val received = flow.income
-            val incomeTotal = pending.toReceive + received
-            val receiveNote = when {
-                nextIncome != null -> stringResource(R.string.home_next_income, money(nextIncome.amount), nextIncome.date.format(DM))
-                received > 0 -> stringResource(R.string.home_all_received)
-                else -> stringResource(R.string.home_nothing_to_receive)
-            }
-            val payNote =
-                if (bills.isEmpty()) stringResource(R.string.home_all_paid)
-                else pluralStringResource(R.plurals.home_bills_until, bills.size, bills.size, projectionEnd.format(DM))
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PendingCard(
-                    stringResource(R.string.home_to_receive), pending.toReceive, receiveNote, p.green, Ico.INCOME, Modifier.weight(1f),
-                    progress = if (received > 0 && incomeTotal > 0) received.toFloat() / incomeTotal else null,
-                    action = stringResource(R.string.home_open_receive),
-                ) { openMoves(nav, null, monthFrom, projectionEnd, Kind.INCOME, paid = false) }
-                PendingCard(
-                    stringResource(R.string.home_to_pay), pending.toPay, payNote, p.red, Ico.EXPENSE, Modifier.weight(1f),
-                    action = stringResource(R.string.home_open_pay),
-                ) { openMoves(nav, null, monthFrom, projectionEnd, Kind.EXPENSE, paid = false) }
-            }
-        }
-        // assistente logo abaixo: um aviso principal que cruza as informações (pode ser desligado em Ajustes)
-        item { HomeAssistantCard(s) }
-        // versão nova no GitHub, ou (uma vez) o lembrete de que dá para ligar a busca (ATUALIZACOES.md)
-        item { HomeUpdateCards() }
-        item {
-            Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.home_upcoming), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).semantics { heading() })
-                Row(
-                    Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-                        .clickable(role = Role.Button) { openMoves(nav, null, monthFrom, projectionEnd) }
-                        .padding(horizontal = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.home_see_all), color = p.accent, fontWeight = FontWeight.Bold)
-                    AppIcon(Ico.NEXT, p.accent, size = 18.dp)
-                }
-            }
-            UpcomingCard(s, groups)
-        }
     }
 }
 
-/** Cartão do que ainda falta entrar/sair no mês. [progress] só aparece quando já entrou algo (> 0%). */
+/** Dias até vencer, no canto do bloco da fatura. */
+private fun daysNote(days: Long?): String? = when {
+    days == null -> null
+    days < 0 -> "vencida"
+    days == 0L -> "hoje"
+    days == 1L -> "amanhã"
+    else -> "$days dias"
+}
+
+/** Uma meta em um bloco inteiro: quanto falta e quanto já foi. */
 @Composable
-private fun PendingCard(
-    label: String,
-    pending: Long,
-    note: String,
-    color: Color,
-    icon: Ico,
-    modifier: Modifier,
-    progress: Float? = null,
-    action: String,
-    onClick: () -> Unit,
-) {
-    val p = Fin.c
-    val hide = LocalPrivacy.current
-    val shape = RoundedCornerShape(22.dp)
-    Column(
-        modifier.fillMaxHeight().clip(shape)
-            // temas pastel: verde e rosa suaves próprios do tema; nos outros, a superfície com um toque da cor
-            .then(
-                when (val solid = when (color) { p.green -> p.incomeBg; p.red -> p.expenseBg; else -> null }) {
-                    null -> Modifier.background(p.surface, shape).background(color.copy(alpha = if (p.dark) 0.10f else 0.07f), shape)
-                    else -> Modifier.background(solid, shape)
-                },
-            )
-            .border(1.dp, p.border, shape)
-            .clickable(role = Role.Button, onClickLabel = action, onClick = onClick)
-            .padding(13.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(icon, color, color.copy(alpha = 0.14f), size = 34.dp, iconSize = 18.dp)
-            Spacer(Modifier.width(8.dp))
-            Text(label, style = MaterialTheme.typography.bodySmall, color = p.muted, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Spacer(Modifier.height(7.dp))
-        MoneyText(pending, color = color, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
-        if (progress != null) {
-            Spacer(Modifier.height(7.dp))
-            val pct = if (hide) stringResource(R.string.home_progress_hidden) else stringResource(R.string.home_received_pct, "%.0f".format(BR, progress * 100))
-            Bar(progress, color, Modifier.sensitive(hide).semantics { contentDescription = pct }, height = 6.dp)
-        }
-        Text(note, style = MaterialTheme.typography.labelSmall, color = p.muted, modifier = Modifier.padding(top = 5.dp))
-    }
+private fun GoalTile(g: com.finanplus.core.Goal, money: com.finanplus.core.assist.MoneyFmt, onOpen: (String) -> Unit) {
+    val left = (g.target - g.saved).coerceAtLeast(0)
+    Tile(
+        Ico.GOAL, Tone.GOAL, g.name, note = "${com.finanplus.core.MoneyView.pct(g.saved, g.target)}%", minHeight = 104.dp,
+        support = if (left == 0L) "${money(g.target)} guardados" else "para completar ${money(g.target)}", onClick = { onOpen(g.id) },
+    ) { Text(if (left == 0L) "Meta completa" else "Faltam ${money(left)}", style = TileMoney, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 
 /**
- * Próximos vencimentos num cartão só: grupos por data (rótulo pequeno em caixa alta) e linhas separadas
- * por divisórias finas. Contas de meses seguintes ficam em cor neutra (não entram no "Falta pagar").
+ * O bloco que abre o Início: a conta mais urgente, com o botão que resolve ("Já paguei" ou "Pagar fatura"),
+ * e até dois compromissos seguintes embaixo.
  */
 @Composable
-private fun UpcomingCard(s: AppState, groups: List<HomeAdvice.DueGroup>) {
+private fun AttentionBlock(s: AppState, next: HomeAdvice.DueGroup, groups: List<HomeAdvice.DueGroup>, goalsPlanned: Long, monthEnd: LocalDate) {
     val p = Fin.c
     val nav = LocalNav.current
     val today = LocalToday.current
-    if (groups.isEmpty()) {
-        Glass(radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconTile(Ico.CHECK, p.green, p.green.copy(alpha = 0.12f))
-                Column(Modifier.padding(start = 12.dp)) {
-                    Text(stringResource(R.string.home_no_dues_title), fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.home_no_dues_hint), style = MaterialTheme.typography.bodySmall, color = p.muted)
+    val money = rememberMoneyFmt()
+    val dialogs = com.finanplus.ui.components.LocalDialogs.current
+    val scope = com.finanplus.ui.LocalUiScope.current ?: androidx.compose.runtime.rememberCoroutineScope()
+    val snackbar = com.finanplus.ui.LocalTxSnackbar.current
+    val due = next.items.first()
+    val tx = if (due.invoice) null else s.txs.firstOrNull { it.id == due.refId }
+    val day = "${next.date.dayOfMonth} de ${MonthCalendar.monthName(YearMonth.from(next.date))}"
+    val days = java.time.temporal.ChronoUnit.DAYS.between(today, next.date)
+    val urgent = days <= 0
+    val open = { if (due.invoice) nav.open(Sheet.PayInvoice(due.refId)) else if (tx != null) nav.open(Sheet.TxEdit(tx.kind, tx.id)) }
+    Glass(padding = 18.dp, brush = heroBrush()) {
+        val info: @Composable (Modifier) -> Unit = { m ->
+            Column(m.clickable(role = Role.Button, onClick = open)) {
+                Text(
+                    when { days < 0 -> "Venceu em $day"; days == 0L -> "Vence hoje"; days == 1L -> "Vence amanhã"; else -> "Vence em $day" },
+                    style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = if (urgent) p.red else p.muted,
+                )
+                Text(due.title, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                MoneyText(due.amount, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp))
+            }
+        }
+        val pay: @Composable () -> Unit = {
+            BlockButton(if (due.invoice) stringResource(R.string.money_card_pay) else "Já paguei") {
+                if (tx == null) open()
+                else com.finanplus.ui.confirmPaid(tx, dialogs, scope, snackbar) { com.finanplus.data.Repo.update { com.finanplus.core.Ops.togglePaid(it, tx.id) } }
+            }
+        }
+        if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) { info(Modifier.fillMaxWidth()); Spacer(Modifier.height(10.dp)); pay() }
+        else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { info(Modifier.weight(1f)); pay() }
+        val after = buildList {
+            val rest = groups.flatMap { g -> g.items.map { it to g } }.drop(1)
+            rest.filter { !it.second.nextMonth }.forEach { (d, g) -> add("${d.title} · ${g.date.format(DM)}" to d.amount) }
+            if (goalsPlanned > 0) add("Guardar nas metas · ${monthEnd.format(DM)}" to goalsPlanned)
+            rest.filter { it.second.nextMonth }.forEach { (d, g) -> add("${d.title} · ${g.date.format(DM)}" to d.amount) }
+        }.take(2)
+        if (after.isNotEmpty()) Column(Modifier.padding(top = 12.dp)) {
+            after.forEach { (label, value) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp), color = p.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(money(value), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp), color = p.muted)
                 }
             }
         }
-        return
     }
-    Glass(radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) {
-        groups.forEachIndexed { gi, g ->
-            if (gi > 0) HorizontalDivider(thickness = 1.dp, color = p.border)
-            val dayText = "${g.date.dayOfMonth} de ${MonthCalendar.monthName(YearMonth.from(g.date))}"
+}
+
+/** Próximos vencimentos em um painel só, do mais urgente ao mais distante. Contas de meses seguintes ficam em cor neutra. */
+@Composable
+private fun UpcomingCard(s: AppState, groups: List<HomeAdvice.DueGroup>, onAll: () -> Unit) {
+    val p = Fin.c
+    val nav = LocalNav.current
+    Panel {
+        Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.home_upcoming), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).semantics { heading() })
+            Box(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).clickable(role = Role.Button, onClick = onAll).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.home_see_all), color = p.accent, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            }
+        }
+        var n = 0
+        groups.forEach { g ->
+            val day = "${g.date.dayOfMonth} de ${MonthCalendar.monthName(YearMonth.from(g.date))}"
             val label = when {
-                g.nextMonth -> stringResource(R.string.home_next_month_group, dayText)
-                g.overdue -> stringResource(R.string.home_overdue_group, MonthCalendar.dayTitle(g.date, today))
-                else -> MonthCalendar.dayTitle(g.date, today)
+                g.nextMonth -> stringResource(R.string.home_next_month_group, day)
+                g.overdue -> stringResource(R.string.home_overdue_group, day)
+                else -> MonthCalendar.dayTitle(g.date, LocalToday.current)
             }
-            Text(
-                label.uppercase(BR), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
-                color = if (g.overdue) p.red else p.muted,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 2.dp).semantics { heading() },
-            )
-            g.items.forEachIndexed { i, due ->
-                if (i > 0) HorizontalDivider(Modifier.padding(start = 70.dp), thickness = 1.dp, color = p.border.copy(alpha = 0.6f))
-                val tone = if (g.nextMonth) Tone.NEUTRAL else Tone.NEGATIVE
-                val sub = if (due.invoice) stringResource(R.string.home_invoice_subtitle) else due.category
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 64.dp)
-                        .clickable(role = Role.Button) {
-                            if (due.invoice) nav.open(Sheet.PayInvoice(due.refId))
-                            else s.txs.firstOrNull { it.id == due.refId }?.let { nav.open(Sheet.TxEdit(it.kind, it.id)) }
-                        }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CategoryTile(due.category, if (due.invoice && !g.nextMonth) Tone.CARD else tone, size = 40.dp, icon = if (due.invoice) Ico.CARD else null)
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(due.title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(sub, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    MoneyText(due.amount, color = tone.color(), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold))
-                    Spacer(Modifier.width(4.dp))
-                    AppIcon(Ico.NEXT, p.muted, size = 18.dp)
-                }
+            g.items.forEach { due ->
+                PanelRow(
+                    due.title, subtitle = label, first = n++ == 0,
+                    icon = if (due.invoice) Ico.CARD else com.finanplus.ui.components.categoryIcon(due.category) ?: Ico.OTHER,
+                    tone = when { due.invoice -> Tone.CARD; g.overdue -> Tone.NEGATIVE; else -> com.finanplus.ui.components.categoryTone(due.category) },
+                    onClick = {
+                        if (due.invoice) nav.open(Sheet.PayInvoice(due.refId))
+                        else s.txs.firstOrNull { it.id == due.refId }?.let { nav.open(Sheet.TxEdit(it.kind, it.id)) }
+                    },
+                    trailing = { MoneyText(due.amount, color = if (g.overdue) p.red else p.text, style = MaterialTheme.typography.bodyLarge) },
+                )
             }
-            if (gi == groups.lastIndex) Spacer(Modifier.height(4.dp))
         }
     }
 }
@@ -436,62 +384,41 @@ fun ForecastInfoSheet(s: AppState) {
     val future = totals.closing
     val pending = com.finanplus.core.Pending(totals.toReceive, totals.toPay)
     val money = rememberMoneyFmt()
-    Text(stringResource(R.string.home_forecast_title, end.format(DM)), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-    MoneyText(future, color = if (future < 0) p.red else p.accent, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), modifier = Modifier.padding(top = 4.dp))
-    Text(stringResource(R.string.home_forecast_body), style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(top = 10.dp))
+    Header(stringResource(R.string.home_forecast_label, end.format(DM)), "A conta, passo a passo.")
     // a conta fecha sempre: atrasados entram em "a pagar"/"a receber" e os aportes planejados em "metas"
-    if (balance + pending.toReceive - pending.toPay - totals.goalsPlanned == future) Column(Modifier.fillMaxWidth().padding(top = 16.dp).clip(RoundedCornerShape(18.dp)).background(innerBg()).padding(14.dp)) {
-        Text(stringResource(R.string.home_forecast_math_title), style = MaterialTheme.typography.labelSmall, color = p.muted, fontWeight = FontWeight.Bold)
-        Text(
-            if (totals.goalsPlanned > 0) styled(
-                R.string.home_forecast_math_goals,
-                money(balance) to p.text, money(pending.toReceive) to p.green, money(pending.toPay) to p.red, money(totals.goalsPlanned) to Fin.c.goal, money(future) to p.accent,
-            ) else styled(
-                R.string.home_forecast_math,
-                money(balance) to p.text, money(pending.toReceive) to p.green, money(pending.toPay) to p.red, money(future) to p.accent,
-            ),
-            style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp),
-        )
+    val closes = balance + pending.toReceive - pending.toPay - totals.goalsPlanned == future
+    Glass(padding = 18.dp) {
+        val style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp)
+        if (closes) {
+            KeyValue("Saldo de hoje") { MoneyText(balance, style = style) }
+            KeyValue("A receber") { MoneyText(pending.toReceive, prefix = "+ ", color = p.green, style = style) }
+            KeyValue("A pagar") { MoneyText(pending.toPay, prefix = "− ", color = p.red, style = style) }
+            if (totals.goalsPlanned > 0) KeyValue("Para as metas") { MoneyText(totals.goalsPlanned, prefix = "− ", color = p.goal, style = style) }
+            Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(1.dp).background(p.border))
+        }
+        KeyValue("Previsto", strong = true) { MoneyText(future, color = if (future < 0) p.red else p.text, style = style.copy(fontWeight = FontWeight.Bold)) }
+        val prevEnd = remember(s, ym, balance) { previousMonthEnd(s, sTotal, ym, balance) }
+        // comparação com o fim do mês anterior; no primeiro mês não há com o que comparar
+        if (prevEnd != null) KeyValue("Comparado ao fim de ${MonthCalendar.monthName(ym.minusMonths(1))}") {
+            val d = future - prevEnd
+            MoneyText(kotlin.math.abs(d), prefix = if (d >= 0) "+ " else "− ", color = if (d >= 0) p.green else p.red, style = style)
+        }
     }
+    Text(stringResource(R.string.home_forecast_body), style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp))
 }
 
 /**
- * Ondas ao lado do saldo. São só decoração (não representam dados), por isso ficam suaves
- * e não têm ponto, eixo nem valor. Mesmas curvas do conceito (viewBox 230×120).
+ * Saldo no fim do mês anterior = saldo atual sem o que foi realizado nas contas a partir deste mês
+ * (mesma regra de Finance.accountBalance); null quando ainda não há lançamentos antes deste mês.
  */
-@Composable
-private fun BalanceWaves(modifier: Modifier) {
-    val accent = Fin.c.accent
-    val dark = Fin.c.dark
-    androidx.compose.foundation.Canvas(modifier.clearAndSetSemantics { }) {
-        val sx = size.width / 230f
-        val sy = size.height / 120f
-        fun main() = androidx.compose.ui.graphics.Path().apply {
-            moveTo(0f, 78f * sy)
-            cubicTo(30f * sx, 70f * sy, 45f * sx, 40f * sy, 75f * sx, 46f * sy)
-            cubicTo(105f * sx, 52f * sy, 112f * sx, 92f * sy, 142f * sx, 88f * sy)
-            cubicTo(170f * sx, 84f * sy, 178f * sx, 50f * sy, 200f * sx, 44f * sy)
-            cubicTo(214f * sx, 40f * sy, 222f * sx, 48f * sy, 230f * sx, 54f * sy)
-        }
-        // preenchimento em degradê embaixo da curva principal
-        val fill = main().apply { lineTo(size.width, size.height); lineTo(0f, size.height); close() }
-        drawPath(fill, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(accent.copy(alpha = if (dark) 0.16f else 0.20f), accent.copy(alpha = 0f))))
-        // onda de fundo, mais fina
-        val back = androidx.compose.ui.graphics.Path().apply {
-            moveTo(0f, 92f * sy)
-            cubicTo(35f * sx, 86f * sy, 55f * sx, 66f * sy, 85f * sx, 70f * sy)
-            cubicTo(115f * sx, 74f * sy, 125f * sx, 100f * sy, 155f * sx, 98f * sy)
-            cubicTo(185f * sx, 96f * sy, 195f * sx, 74f * sy, 230f * sx, 72f * sy)
-        }
-        drawPath(back, accent.copy(alpha = 0.22f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
-        drawPath(
-            main(), accent.copy(alpha = 0.55f),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round),
-        )
-    }
+private fun previousMonthEnd(s: AppState, sTotal: AppState, ym: YearMonth, balance: Long): Long? {
+    if (s.txs.none { it.date.isBefore(ym.atDay(1)) }) return null
+    val ids = sTotal.accounts.map { it.id }.toSet()
+    return balance - s.txs.filter { it.accountId in ids && !it.isCard && it.paid && !it.date.isBefore(ym.atDay(1)) }
+        .fold(0L) { n, t -> if (t.kind == Kind.INCOME) n + t.value else n - t.value }
 }
 
 /** Fundo das faixas internas dos cartões de vidro. */
 @Composable
-internal fun innerBg(): Color = if (Fin.c.dark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.55f)
+internal fun innerBg(): Color = Fin.c.washGray
 

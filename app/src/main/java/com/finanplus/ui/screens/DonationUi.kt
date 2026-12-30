@@ -3,6 +3,7 @@
 
 package com.finanplus.ui.screens
 
+import com.finanplus.ui.components.Glass
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -33,14 +34,16 @@ fun DonationSection() {
     val ctx = LocalContext.current
     val p = Fin.c
     Column {
-        Text(
-            "O Finan+ é gratuito, sem anúncios e sem coleta de dados. Se ele ajuda você, dá para apoiar o desenvolvimento com um Pix de qualquer valor. É opcional e nada muda no app.",
-            style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(bottom = 10.dp),
-        )
-        Pill("Copiar Pix copia e cola", Modifier.fillMaxWidth(), selected = true, icon = Ico.DONATE) {
+        Glass(Modifier.padding(bottom = 10.dp), padding = 22.dp, brush = com.finanplus.ui.components.heroBrush()) {
+            com.finanplus.ui.components.AppIcon(Ico.HEALTH, p.red, size = 46.dp, filled = true)
+            Text("Gratuito, sem anúncios e sem coleta de dados.", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp))
+            Text("Se ele ajuda você, dá para apoiar o desenvolvimento com um Pix de qualquer valor. É opcional e nada muda no app.",
+                style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(top = 6.dp))
+        }
+        com.finanplus.ui.components.BlockButton("Copiar Pix copia e cola", Modifier.fillMaxWidth(), icon = Ico.PIX) {
             copy(ctx, "Pix Finan+", Donation.pixCode, "Pix copiado. Cole no app do seu banco e escolha o valor.")
         }
-        Pill("Copiar chave Pix", Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        com.finanplus.ui.components.BlockButton("Copiar chave Pix", Modifier.fillMaxWidth().padding(top = 10.dp), quiet = true) {
             copy(ctx, "Chave Pix Finan+", Donation.PIX_KEY, "Chave Pix (aleatória) copiada.")
         }
     }

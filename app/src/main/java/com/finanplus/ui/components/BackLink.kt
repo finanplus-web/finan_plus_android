@@ -3,6 +3,10 @@
 
 package com.finanplus.ui.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
@@ -21,16 +25,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.finanplus.ui.theme.Fin
 
-/** Voltar no padrão único do app: seta + nome da tela anterior, sem fundo (REDESIGN-COERENCIA.md). */
+/** Voltar no padrão único do app: só a seta, acima do título; o leitor de tela diz para onde volta. */
 @Composable
 fun BackLink(previous: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val p = Fin.c
-    Row(
-        modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = "Voltar para $previous" }.padding(end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AppIcon(Ico.PREV, p.accent, size = 22.dp)
-        Text(previous, color = p.accent, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-    }
+    Box(
+        modifier.offset(x = (-8).dp).size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "Voltar para $previous" },
+        contentAlignment = Alignment.Center,
+    ) { AppIcon(Ico.PREV, Fin.c.text, size = 22.dp) }
 }

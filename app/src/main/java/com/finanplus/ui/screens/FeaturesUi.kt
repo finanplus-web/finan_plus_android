@@ -75,8 +75,8 @@ fun FeaturesSettings(s: AppState) {
         style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(bottom = 6.dp),
     )
     Feature.groups.forEach { g ->
-        Text(g.uppercase(), style = MaterialTheme.typography.labelMedium, color = p.muted, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(top = 10.dp, bottom = 2.dp).semantics { heading() })
+        Text(g, style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(top = 16.dp, bottom = 2.dp).semantics { heading() })
         Feature.entries.filter { it.group == g }.forEach { f ->
             SwitchRow(f.title, f.desc, Features.visible(s, f)) { on ->
                 if (on) Repo.update { Features.set(it, f, true) }
@@ -123,7 +123,7 @@ fun FeatureCardMenu(f: Feature) {
     var open by remember { mutableStateOf(false) }
     Box {
         Box(
-            Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button) { open = true }
+            Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { open = true }
                 .semantics { contentDescription = "Opções do card ${f.title}" },
             contentAlignment = Alignment.Center,
         ) { AppIcon(Ico.TUNE, p.muted, size = 20.dp) }

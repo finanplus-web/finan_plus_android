@@ -55,10 +55,10 @@ class ResumoVisualTest {
     private fun shot(name: String) { compose.waitForIdle(); captureScreenRoboImage(File(dir, "$name.png").path) }
     private fun has(text: String) = compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
     private fun tab(label: String) {
-        compose.onNode(hasText(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
+        compose.onNode(hasContentDescription(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
         compose.waitForIdle()
     }
-    /** Itens da lista do Resumo (sem saldo acumulado): 0 título, 1 período, 2 selo, 3 resultado, 4 receitas/despesas, 5 fluxo, 6 categorias, 7 evolução. */
+    /** Itens da lista do Resumo (sem saldo acumulado): 0 topo, 1 resultado, 2 entrou/gastou, 3 categorias, 4 metas e cartão, 5 evolução. */
     private fun scrollToItem(index: Int) {
         compose.onNode(hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performScrollToIndex(index)
         compose.waitForIdle()
@@ -111,22 +111,19 @@ class ResumoVisualTest {
             ActivityScenario.launch(MainActivity::class.java).use {
                 tab("Resumo")
                 val tag = "$name, vidro=$glass"
-                assertTrue("sem o selo do mês ($tag)", has("Mês em andamento · dia"))
+                assertTrue("sem o selo do mês ($tag)", has("Dia "))
                 assertTrue("frase fixa continua ($tag)", !has("Só valores realizados"))
-                assertTrue("sem o resultado ($tag)", has("Resultado até agora") && has("Saldo previsto em"))
-                assertTrue("sem a linha do cartão ($tag)", has("Inclui R$ 126,00 no cartão · fatura em"))
+                assertTrue("sem o resultado ($tag)", has("Faltou até agora"))
                 assertTrue("sem a próxima entrada ($tag)", has("Próxima: R$ 1.213,62 em"))
                 assertTrue("texto antigo continua ($tag)", !has("Sem base para comparar"))
                 val suffix = name + if (glass) "-vidro" else ""
                 shot("resumo-$suffix")
-                scrollToItem(5)
-                assertTrue("sem 'Nada recebido ainda' ($tag)", has("Nada recebido ainda. Próximo: R$ 1.213,62 em"))
-                assertTrue("sem 'Saiu ou foi para o cartão' ($tag)", has("Saiu ou foi para o cartão"))
-                assertTrue("percentuais 56% e 44% ($tag)", has("56%") && has("44%"))
-                assertTrue("rótulos Despesas e Guardado em metas ($tag)", has("Despesas") && has("Guardado em metas"))
+                scrollToItem(4)
+                assertTrue("sem o que foi no cartão ($tag)", has("No cartão") && has("R$ 126,00"))
+                assertTrue("sem o guardado em metas ($tag)", has("Guardado em metas") && has("R$ 100,00"))
                 shot("resumo-fluxo-$suffix")
-                scrollToItem(7)
-                assertTrue("sem 'até dia' na evolução ($tag)", has("até dia"))
+                scrollToItem(5)
+                assertTrue("sem a evolução ($tag)", has("Últimos 2 meses"))
                 shot("resumo-evolucao-$suffix")
             }
         }
@@ -142,9 +139,8 @@ class ResumoVisualTest {
         Repo.showForScreenshots(comRecebimento().copy(theme = ThemeId.LAVANDA))
         ActivityScenario.launch(MainActivity::class.java).use {
             tab("Resumo")
-            scrollToItem(5)
-            assertTrue("a linha neutra apareceu com recebimento", !has("Nada recebido ainda"))
-            scrollToItem(6)
+            assertTrue("sem o resultado positivo", has("Sobrou até agora"))
+            scrollToItem(3)
             assertTrue("sem 'Outras'", has("Outras"))
             shot("resumo-categorias")
             compose.onNode(hasText("Outras") and androidx.compose.ui.test.hasClickAction()).performClick()
@@ -165,7 +161,7 @@ class ResumoVisualTest {
             tab("Resumo")
             assertTrue("valor vazou no topo", !has("126,00") && !has("1.213,62") && !has("100,00"))
             shot("resumo-oculto")
-            scrollToItem(5)
+            scrollToItem(4)
             assertTrue("valor vazou no fluxo", !has("126,00") && !has("1.213,62") && !has("100,00"))
             shot("resumo-fluxo-oculto")
         }

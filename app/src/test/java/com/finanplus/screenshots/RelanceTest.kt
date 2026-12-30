@@ -1,0 +1,115 @@
+// Finan+ — Copyright (C) 2026 Juscelino Be
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package com.finanplus.screenshots
+
+import android.app.Application
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import com.finanplus.MainActivity
+import com.finanplus.core.AppState
+import com.finanplus.core.ThemeId
+import com.finanplus.data.DevicePrefs
+import com.finanplus.data.Repo
+import com.finanplus.ui.Sheet
+import com.finanplus.core.Kind
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Fotos do visual "Hoje em um relance" em todas as telas e nos temas, para conferir uma mudança de desenho de uma vez.
+ * Só roda com `-PfinanScreenshots=true`. `FOTOS` = pasta de saída; `FOTOS_LETRA` = tamanho da letra do sistema (ex.: 2.0).
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = Application::class, qualifiers = "w390dp-h844dp-port-xhdpi")
+@OptIn(ExperimentalRoborazziApi::class)
+class RelanceTest {
+    @get:Rule val compose = createEmptyComposeRule()
+    private val dir = File(System.getenv("FOTOS") ?: "build/fotos").apply { mkdirs() }
+
+    private fun shot(name: String) { compose.waitForIdle(); captureScreenRoboImage(File(dir, "$name.png").path) }
+    private fun tab(label: String) {
+        compose.onNode(hasContentDescription(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick(); compose.waitForIdle()
+    }
+
+    private fun open(s: AppState, block: (ActivityScenario<MainActivity>) -> Unit) {
+        System.getenv("FOTOS_LETRA")?.toFloatOrNull()?.let { RuntimeEnvironment.setFontScale(it) }
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        DevicePrefs.get(app).askedNotifications = true
+        DevicePrefs.get(app).welcomeSeen = true
+        DevicePrefs.get(app).update { it.copy(updateReminderDismissed = true) }
+        Repo.showForScreenshots(s)
+        ActivityScenario.launch(MainActivity::class.java).use(block)
+    }
+
+    private fun abas(prefix: String, s: AppState) = open(s) {
+        shot("$prefix-1-inicio")
+        tab("Lançamentos"); shot("$prefix-2-lancamentos")
+        tab("Meu dinheiro"); shot("$prefix-3-dinheiro")
+        tab("Resumo"); shot("$prefix-4-resumo")
+    }
+
+    private val demo get() = DemoData.state()
+
+    @Test fun claro() = abas("claro", demo.copy(theme = ThemeId.LIGHT))
+    @Test fun oled() = abas("oled", demo.copy(theme = ThemeId.OLED))
+    @Test fun lavanda() = abas("lavanda", demo.copy(theme = ThemeId.LAVANDA))
+    @Test fun ceuOled() = abas("ceuoled", demo.copy(theme = ThemeId.CEU_OLED))
+    @Test fun oculto() = abas("oculto", demo.copy(theme = ThemeId.LIGHT, privacy = true))
+    @Test fun vazio() = abas("vazio", AppState(theme = ThemeId.LIGHT))
+    @Test fun vidro() { DevicePrefs.get(ApplicationProvider.getApplicationContext<Application>()).update { it.copy(glass = true) }; abas("vidro", demo.copy(theme = ThemeId.LIGHT)) }
+
+    /** Telas de dentro: calendário, páginas de Meu dinheiro e de Ajustes, e "Mais opções". */
+    @Test fun paginas() = open(demo.copy(theme = ThemeId.LIGHT)) {
+        fun desc(d: String) { compose.onNode(hasContentDescription(d) and androidx.compose.ui.test.hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
+        fun texto(t: String) { compose.onNode(androidx.compose.ui.test.hasText(t) and androidx.compose.ui.test.hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
+        tab("Lançamentos"); desc("Visualização em calendário"); shot("claro-p-calendario"); desc("Visualização em lista")
+        tab("Meu dinheiro"); desc("Contas e cartões"); shot("claro-p-contas"); desc("Voltar para Meu dinheiro")
+        for (t in listOf("Metas", "Limites", "Dívidas", "Categorias")) { texto(t); shot("claro-p-" + t.lowercase()); desc("Voltar para Meu dinheiro") }
+        tab("Início"); desc("Ajustes"); shot("claro-p-ajustes")
+        for (t in listOf("Aparência", "Recursos do app", "Privacidade e segurança", "Dados e backup", "Apoiar o Finan+")) { com.finanplus.ui.screens.SettingsOpen.page.value = t; compose.waitForIdle(); shot("claro-p-aj-" + t.take(6).trim()); desc("Voltar para Ajustes") }
+        com.finanplus.ui.screens.AppShortcuts.pending.value = Sheet.TxEdit(Kind.EXPENSE); compose.waitForIdle()
+        texto("Mais opções"); shot("claro-p-mais-opcoes")
+    }
+
+    /** Letra do sistema em 200%: nada pode ser cortado nem sumir. */
+    @Test fun letraGrande() { RuntimeEnvironment.setFontScale(2f); abas("letra200", demo.copy(theme = ThemeId.LIGHT)); RuntimeEnvironment.setFontScale(1f) }
+
+    /** Cada folha e formulário, aberta direto. */
+    private fun folhas(prefix: String, base: AppState) {
+        val s = base
+        val sheets = listOf(
+            "mais" to Sheet.AddChoice, "previsto" to Sheet.ForecastInfo, "despesa" to Sheet.TxEdit(Kind.EXPENSE), "receita" to Sheet.TxEdit(Kind.INCOME),
+            "editar" to Sheet.TxEdit(Kind.EXPENSE, s.txs.last { it.paid && !it.isCard && !it.isGoal }.id), "transferir" to Sheet.TransferEdit(), "boleto" to Sheet.BillImport(),
+            "cartao" to Sheet.CardDetail("nu"), "pagar" to Sheet.PayInvoice("nu"), "meta" to Sheet.GoalEdit("g1"), "conta" to Sheet.AccountEdit("main"),
+            "editacartao" to Sheet.CardEdit("nu"), "recorrencia" to Sheet.RecurringEdit("r1"), "limite" to Sheet.LimitEdit("Lazer"), "assistente" to Sheet.Assistant,
+            "infoResumo" to Sheet.SummaryInfo, "categorias" to Sheet.AllCategories(null, null), "pdf" to Sheet.ReportPdf(), "filtros" to Sheet.MovesFilters,
+            "simulador" to Sheet.Simulator(), "economizar" to Sheet.Simulator("save"), "comprar" to Sheet.Simulator("buy"), "renda" to Sheet.Simulator("income"), "divida" to Sheet.Simulator("debt"),
+            "compartilhadas" to Sheet.SharedList, "dividir" to Sheet.SharedEdit(),
+        )
+        open(s) {
+            sheets.forEach { (n, sh) ->
+                com.finanplus.ui.screens.AppShortcuts.pending.value = sh
+                compose.waitForIdle(); shot("$prefix-f-$n")
+            }
+        }
+    }
+    @Test fun folhasClaro() = folhas("claro", demo.copy(theme = ThemeId.LIGHT))
+    @Test fun folhasOled() = folhas("oled", demo.copy(theme = ThemeId.OLED))
+}

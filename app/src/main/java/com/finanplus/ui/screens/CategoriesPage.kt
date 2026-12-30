@@ -3,6 +3,8 @@
 
 package com.finanplus.ui.screens
 
+import com.finanplus.ui.components.color
+import com.finanplus.ui.components.wash
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -85,7 +87,7 @@ internal fun CategoriesPage(s: AppState) {
         key(kind, list) { ReorderableList(kind, list) }
     }
     Row(
-        Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(18.dp)).background(p.accent2.copy(alpha = 0.7f)).padding(14.dp),
+        Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(18.dp)).background(p.surface).padding(14.dp),
         verticalAlignment = Alignment.Top,
     ) {
         AppIcon(Ico.INFO, p.accent, size = 20.dp)
@@ -132,7 +134,7 @@ private fun ReorderableList(kind: Kind, list: List<String>) {
     }
     order.forEachIndexed { i, name ->
         key(name) {
-            if (i > 0) HorizontalDivider(Modifier.padding(start = 56.dp), thickness = 1.dp, color = p.border)
+            if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 18.dp), thickness = 1.dp, color = p.border)
             val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { v -> if (v == SwipeToDismissBoxValue.EndToStart) archive(name); false })
             val up = stringResource(R.string.cats_move_up); val down = stringResource(R.string.cats_move_down); val arch = stringResource(R.string.cats_archive)
             SwipeToDismissBox(
@@ -149,7 +151,7 @@ private fun ReorderableList(kind: Kind, list: List<String>) {
                 },
             ) {
                 Row(
-                    Modifier.fillMaxWidth().background(if (dragging == i || swipe.dismissDirection != SwipeToDismissBoxValue.Settled) MaterialTheme.colorScheme.surface else androidx.compose.ui.graphics.Color.Transparent).heightIn(min = 56.dp)
+                    Modifier.fillMaxWidth().background(if (dragging == i || swipe.dismissDirection != SwipeToDismissBoxValue.Settled) p.solid else androidx.compose.ui.graphics.Color.Transparent).heightIn(min = 60.dp)
                         .onSizeChanged { rowPx = maxOf(1, it.height) }
                         .semantics {
                             customActions = listOfNotNull(
@@ -176,14 +178,14 @@ private fun ReorderableList(kind: Kind, list: List<String>) {
                         contentAlignment = Alignment.Center,
                     ) { AppIcon(Ico.DRAG, p.muted, size = 20.dp) }
                     Row(
-                        Modifier.weight(1f).heightIn(min = 56.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) {
+                        Modifier.weight(1f).heightIn(min = 60.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) {
                             dialogs.input("Renomear categoria", "Lançamentos, recorrências e limites de “$name” passam a usar o novo nome.", "Nome", name) { nn ->
                                 Repo.commit(Ops.renameCategory(Repo.state.value, kind, name, nn))?.let { dialogs.notice(it.title, it.message) }
                             }
                         }.padding(end = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IconTile(TxIcons.forCategory(name), p.accent, p.accent2, size = 36.dp, iconSize = 20.dp)
+                        com.finanplus.ui.components.categoryTone(name).let { IconTile(TxIcons.forCategory(name), it.color(), it.wash()) }
                         Text(Words.ordinal(name), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
                     }
                 }

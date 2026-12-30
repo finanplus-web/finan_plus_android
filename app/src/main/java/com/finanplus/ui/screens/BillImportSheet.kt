@@ -192,7 +192,7 @@ fun BillImportSheet(s: AppState, sheet: Sheet.BillImport, close: () -> Unit) {
     // PDF compartilhado de outro app: abre direto
     LaunchedEffect(Unit) { if (sheet.sharedUri != null && step == BillStep.CHOOSE) openPdf(null, false) }
 
-    Text("Ler fatura ou boleto", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+    Header("Ler fatura ou boleto", if (step == BillStep.CHOOSE) "O valor e o vencimento saem do PDF ou do código. Você confere antes de salvar." else if (step == BillStep.RESULT) "Confira antes de salvar." else "")
 
     if (busy) {
         Row(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -205,21 +205,23 @@ fun BillImportSheet(s: AppState, sheet: Sheet.BillImport, close: () -> Unit) {
 
     when (step) {
         BillStep.CHOOSE -> {
-            Text("O valor e o vencimento saem do PDF ou do código. Você confere antes de salvar.", style = MaterialTheme.typography.bodyMedium, color = p.muted)
-            Spacer(Modifier.height(12.dp))
             if (s.cards.isNotEmpty()) SelectField(
                 "É a fatura de um cartão?", listOf("" to "Não (boleto ou conta)") + s.cards.map { it.id to it.name }, cardId, { cardId = it; fromVaultFailed = false },
             )
             Spacer(Modifier.height(6.dp))
             PrimaryButton("Escolher PDF") { AppLock.allowExternalOnce(); pick.launch(arrayOf("application/pdf")) }
             Spacer(Modifier.height(16.dp))
-            OutlinedTextField(
+            androidx.compose.material3.TextField(
                 code, { code = it.take(600) }, Modifier.fillMaxWidth(),
                 label = { Text("Ou cole o código do boleto ou o Pix copia e cola") }, minLines = 2, maxLines = 4,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text), shape = RoundedCornerShape(16.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text), shape = RoundedCornerShape(20.dp),
+                colors = androidx.compose.material3.TextFieldDefaults.colors(
+                    focusedContainerColor = p.surface, unfocusedContainerColor = p.surface,
+                    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent, unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                ),
             )
             Spacer(Modifier.height(6.dp))
-            Pill("Ler código", Modifier.fillMaxWidth(), icon = Ico.RECEIPT) {
+            com.finanplus.ui.components.BlockButton("Ler código", Modifier.fillMaxWidth(), icon = Ico.BARCODE, quiet = true) {
                 val info = BillReader.fromCode(code, today)
                 if (info == null) dialogs.notice("Código não reconhecido", "Confira se copiou a linha digitável inteira (47 ou 48 números) ou o Pix copia e cola completo. Um número errado não passa na conferência.")
                 else show(info)
@@ -242,7 +244,7 @@ fun BillImportSheet(s: AppState, sheet: Sheet.BillImport, close: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             PrimaryButton("Abrir") { if (pw.isEmpty()) pwError = "Digite a senha." else openPdf(pw, false) }
             Spacer(Modifier.height(6.dp))
-            Pill("Voltar", Modifier.fillMaxWidth()) { pw = ""; pwError = null; step = BillStep.CHOOSE }
+            com.finanplus.ui.components.BlockButton("Voltar", Modifier.fillMaxWidth(), quiet = true) { pw = ""; pwError = null; step = BillStep.CHOOSE }
         }
 
         BillStep.RESULT -> {
@@ -260,7 +262,7 @@ fun BillImportSheet(s: AppState, sheet: Sheet.BillImport, close: () -> Unit) {
                 val bank = Money.parse(value)
                 val diff = if (bank != null) bank - app else null
                 val mes = ym.label()
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.accent.copy(alpha = 0.10f)).padding(12.dp)) {
+                com.finanplus.ui.components.Glass(padding = 18.dp, brush = washBrush(com.finanplus.ui.components.Tone.CARD, com.finanplus.ui.components.Tone.PRIMARY)) {
                     Text("Fatura de $mes · ${card.name}", fontWeight = FontWeight.Bold)
                     Text("No Finan+: ${Money.format(app)}", color = p.muted)
                     if (bank != null) Text("No PDF: ${Money.format(bank)}", color = p.muted)
@@ -298,7 +300,7 @@ fun BillImportSheet(s: AppState, sheet: Sheet.BillImport, close: () -> Unit) {
                 if (!paid && due != null) Text("Fica pendente até ${due!!.br()} e entra nos avisos de vencimento.", style = MaterialTheme.typography.bodySmall, color = p.muted)
             }
             Spacer(Modifier.height(6.dp))
-            Pill("Ler outra", Modifier.fillMaxWidth()) { step = BillStep.CHOOSE; code = ""; uri = null }
+            com.finanplus.ui.components.BlockButton("Ler outra", Modifier.fillMaxWidth(), quiet = true) { step = BillStep.CHOOSE; code = ""; uri = null }
         }
     }
 }
@@ -325,7 +327,7 @@ private fun PrivacyNote() {
 private fun Note(text: String, warn: Boolean) {
     val p = Fin.c
     Row(
-        Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background((if (warn) p.red else p.accent).copy(alpha = 0.10f)).padding(10.dp),
+        Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background(if (warn) p.washRed else p.washBlue).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppIcon(if (warn) Ico.WARNING else Ico.CHECK, if (warn) p.red else p.accent, size = 18.dp)
@@ -339,9 +341,4 @@ private fun Note(text: String, warn: Boolean) {
 private fun SourceNote(text: String) = Text(text, style = MaterialTheme.typography.labelSmall, color = Fin.c.muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
 
 @Composable
-private fun CheckLine(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange).padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) { Checkbox(checked, null); Spacer(Modifier.padding(4.dp)); Text(text, fontWeight = FontWeight.SemiBold) }
-}
+private fun CheckLine(text: String, checked: Boolean, onChange: (Boolean) -> Unit) = com.finanplus.ui.components.SwitchRow(text, null, checked, onChange)

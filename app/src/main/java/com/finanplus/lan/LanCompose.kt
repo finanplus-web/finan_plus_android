@@ -107,9 +107,9 @@ fun LanSettings(lan: LanUi) {
             // depois, abre o Finan+ direto no endereço seguro (https).
             Text("No computador ou tablet, na mesma rede Wi-Fi, abra no navegador:", color = p.muted)
             Text(lan.setupUrl, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 6.dp))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.accent2).padding(17.dp)) {
+            com.finanplus.ui.components.Glass(padding = 18.dp, brush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(p.washGreen, p.washBlue))) {
                 Eyebrow("Código de pareamento")
-                Text(lan.code.chunked(3).joinToString(" "), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                Text(lan.code.chunked(3).joinToString(" "), style = com.finanplus.ui.theme.BigMoney.copy(fontSize = 40.sp, letterSpacing = 2.sp))
                 Text("Depois do código, o celular pergunta se você permite o aparelho.", style = MaterialTheme.typography.bodySmall, color = p.muted)
             }
             Text(
@@ -138,7 +138,7 @@ fun LanSettings(lan: LanUi) {
                 "Liga um servidor seguro (HTTPS) neste celular, só na sua rede Wi-Fi. Os dados continuam aqui; o outro aparelho vê e lança enquanto o servidor estiver ligado. Desliga sozinho após ${Lan.config.idleMillis / 60_000} min sem uso.",
                 color = p.muted, modifier = Modifier.padding(bottom = 10.dp),
             )
-            Pill("Iniciar servidor", Modifier.fillMaxWidth()) {
+            com.finanplus.ui.components.BlockButton("Iniciar servidor", Modifier.fillMaxWidth(), icon = com.finanplus.ui.components.Ico.WIFI) {
                 dialogs.confirm(
                     "Ligar acesso pela rede?",
                     "Use em redes de confiança (sua casa). A conexão é criptografada (HTTPS) e cada aparelho precisa do código e da sua permissão aqui no celular.",
@@ -159,7 +159,7 @@ fun LanSettings(lan: LanUi) {
         Text("Impressão digital (SHA-256) — confira no navegador:", style = MaterialTheme.typography.bodySmall, color = p.muted)
         Text(
             fingerprintLines(caFp), fontFamily = FontFamily.Monospace, fontSize = 12.sp,
-            modifier = Modifier.padding(top = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.accent2.copy(alpha = 0.6f)).padding(10.dp),
+            modifier = Modifier.padding(top = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.washGray).padding(10.dp),
         )
     } else {
         Text("Ainda não criado: será criado ao iniciar o servidor ou ao salvar o arquivo.", style = MaterialTheme.typography.bodySmall, color = p.muted)

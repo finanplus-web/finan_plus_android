@@ -3,12 +3,16 @@
 
 package com.finanplus.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +41,7 @@ import com.finanplus.ui.theme.Fin
  * [accumulate] = opção "Cálculo do saldo › Saldo acumulado entre os meses": desligada, o destaque é o resultado do mês.
  */
 @Composable
-fun MonthSummaryCard(t: Totals.Month, accumulate: Boolean, modifier: Modifier = Modifier) {
+fun MonthSummaryCard(t: Totals.Month, accumulate: Boolean, modifier: Modifier = Modifier, top: @Composable () -> Unit = {}) {
     val p = Fin.c
     val hide = LocalPrivacy.current
     val past = t.whenIs == Totals.When.PAST
@@ -45,49 +49,62 @@ fun MonthSummaryCard(t: Totals.Month, accumulate: Boolean, modifier: Modifier = 
         accumulate && past -> stringResource(R.string.ms_balance_end) to t.closing
         accumulate -> stringResource(R.string.ms_forecast_end) to t.closing
         past -> stringResource(R.string.ms_result) to t.result
-        else -> stringResource(R.string.ms_result_forecast) to t.resultForecast
+        else -> stringResource(if (t.resultForecast < 0) R.string.ms_result_forecast_neg else R.string.ms_result_forecast) to t.resultForecast
     }
-    Glass(modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 16.dp) {
-        Text(title, style = MaterialTheme.typography.bodyMedium, color = p.muted, fontWeight = FontWeight.SemiBold)
-        MoneyText(main, color = if (main < 0) p.red else p.text, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold), modifier = Modifier.padding(top = 2.dp, bottom = 8.dp))
-        if (accumulate) Line(
-            stringResource(when (t.whenIs) { Totals.When.CURRENT -> R.string.ms_balance_now; Totals.When.FUTURE -> R.string.ms_forecast_start; Totals.When.PAST -> R.string.ms_balance_start }),
-            t.opening, null, if (t.opening < 0) p.red else p.text,
-        )
-        if (past || !accumulate) {
-            Line(stringResource(R.string.ms_in), t.realizedIn, '+', p.green)
-            Line(stringResource(R.string.ms_out), t.realizedOut, '−', p.red)
-            if (t.goalsSaved != 0L) Line(stringResource(R.string.ms_goals_saved), t.goalsSaved, '−', p.goal)
+    Glass(modifier, padding = 0.dp) {
+        Column(Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp)) { top() }
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 16.dp, top = 2.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, color = p.muted)
+            MoneyText(main, color = if (main < 0) p.red else p.text, style = com.finanplus.ui.theme.BigMoney.copy(fontSize = 35.sp))
+            // as partes que somam até o número de cima, duas por linha; o que é zero não ocupa lugar
+            val cells = buildList<@Composable (Modifier) -> Unit> {
+                fun cell(label: Int, value: Long, sign: Char?, color: Color) = add { m -> Part(stringResource(label), value, sign, color, m) }
+                if (accumulate) cell(
+                    when (t.whenIs) { Totals.When.CURRENT -> R.string.ms_balance_now; Totals.When.FUTURE -> R.string.ms_forecast_start; Totals.When.PAST -> R.string.ms_balance_start },
+                    t.opening, null, if (t.opening < 0) p.red else p.text,
+                )
+                if (past || !accumulate) {
+                    cell(R.string.ms_in, t.realizedIn, null, p.green)
+                    cell(R.string.ms_out, t.realizedOut, null, p.red)
+                    if (t.goalsSaved != 0L) cell(R.string.ms_goals_saved, t.goalsSaved, null, p.goal)
+                }
+                if (!past) {
+                    if (t.toReceive > 0) cell(R.string.ms_to_receive, t.toReceive, null, p.green)
+                    if (t.toPay > 0) cell(R.string.ms_to_pay, t.toPay, null, p.red)
+                    if (t.goalsPlanned > 0) cell(R.string.ms_goals_planned, t.goalsPlanned, null, p.goal)
+                } else {
+                    if (t.toReceive > 0) cell(R.string.ms_left_to_receive, t.toReceive, null, p.muted)
+                    if (t.toPay > 0) cell(R.string.ms_left_to_pay, t.toPay, null, p.muted)
+                }
+            }
+            Box(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 10.dp).height(1.dp).background(p.border))
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                cells.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { row.forEach { it(Modifier.weight(1f)) }; if (row.size == 1) Spacer(Modifier.weight(1f)) }
+                }
+            }
+            // com saldo acumulado, o que já foi realizado não aparece nas partes: fica dito aqui
+            if (accumulate && !hide && !past && (t.realizedOut > 0 || t.goalsSaved > 0)) Text(
+                when {
+                    t.realizedOut > 0 && t.goalsSaved > 0 -> stringResource(R.string.ms_note_out_goals, Money.format(t.realizedOut), Money.format(t.goalsSaved))
+                    t.realizedOut > 0 -> stringResource(R.string.ms_note_out, Money.format(t.realizedOut))
+                    else -> stringResource(R.string.ms_note_goals, Money.format(t.goalsSaved))
+                } + " " + stringResource(R.string.ms_note_card),
+                style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 10.dp),
+            )
+            if (accumulate && !past && t.goalsPlanned == 0L && t.goalsSaved > 0) Text(
+                stringResource(R.string.ms_note_goal_once), style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 2.dp),
+            )
         }
-        if (!past) {
-            Line(stringResource(R.string.ms_to_receive), t.toReceive, '+', p.green)
-            Line(stringResource(R.string.ms_to_pay), t.toPay, '−', p.red)
-            if (t.goalsPlanned > 0) Line(stringResource(R.string.ms_goals_planned), t.goalsPlanned, '−', p.goal)
-        } else if (t.toReceive > 0 || t.toPay > 0) {
-            if (t.toReceive > 0) Line(stringResource(R.string.ms_left_to_receive), t.toReceive, null, p.muted)
-            if (t.toPay > 0) Line(stringResource(R.string.ms_left_to_pay), t.toPay, null, p.muted)
-        }
-        // frase informativa, sem julgamento
-        if (!hide && !past && (t.realizedOut > 0 || t.goalsSaved > 0)) Text(
-            when {
-                t.realizedOut > 0 && t.goalsSaved > 0 -> stringResource(R.string.ms_note_out_goals, Money.format(t.realizedOut), Money.format(t.goalsSaved))
-                t.realizedOut > 0 -> stringResource(R.string.ms_note_out, Money.format(t.realizedOut))
-                else -> stringResource(R.string.ms_note_goals, Money.format(t.goalsSaved))
-            } + " " + stringResource(R.string.ms_note_card),
-            style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 8.dp),
-        )
-        if (accumulate && !past && t.goalsPlanned == 0L && t.goalsSaved > 0) Text(
-            stringResource(R.string.ms_note_goal_once), style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 2.dp),
-        )
     }
 }
 
-/** Linha rotulada: rótulo à esquerda, valor com sinal à direita (algarismos de mesma largura). */
+/** Uma parte do resumo: rótulo pequeno em cima e o valor na cor do assunto. */
 @Composable
-private fun Line(label: String, value: Long, sign: Char?, color: Color) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 28.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Fin.c.text)
-        MoneyText(value, color = color, prefix = sign?.let { "$it " } ?: "", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.End))
+private fun Part(label: String, value: Long, sign: Char?, color: Color, modifier: Modifier) {
+    Column(modifier.semantics(mergeDescendants = true) {}) {
+        Text(label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.5.sp), color = Fin.c.muted)
+        MoneyText(value, color = color, prefix = sign?.let { "$it " } ?: "", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
     }
 }
 
@@ -119,6 +136,6 @@ fun MonthTotalsRow(t: Totals.Month, modifier: Modifier = Modifier) {
 private fun androidx.compose.foundation.layout.RowScope.Cell(label: String, value: Long, color: Color) {
     Column(Modifier.weight(1f).padding(horizontal = 12.dp).semantics(mergeDescendants = true) {}) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = Fin.c.muted, maxLines = 2)
-        MoneyText(value, color = color, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold), modifier = Modifier.padding(top = 2.dp))
+        MoneyText(value, color = color, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(top = 2.dp))
     }
 }

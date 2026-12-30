@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.24.0 — Hoje em um relance (30/12/2026)
+
+- **Visual novo em todas as telas** ([HOJE-EM-UM-RELANCE.md](docs/design/HOJE-EM-UM-RELANCE.md)): blocos por assunto, números grandes e uma cor para cada coisa (azul nas contas, lilás no cartão, âmbar nas metas). Os 11 temas e o efeito vidro continuam.
+- **Início:** a conta que vence primeiro aparece no topo, com **Já paguei** ou **Pagar fatura** ali mesmo. Depois vêm o saldo com o previsto, a fatura, os limites e as metas.
+- **Menu do +:** reúne tudo o que dá para lançar, agora com **Pagar fatura**. O + fica ao lado da barra, e segurar nele continua abrindo uma despesa direto.
+- **Lançamentos:** os dias ficam em um painel só, e o resumo do mês mostra o que falta receber e pagar.
+- **Despesa e receita:** o valor fica em destaque, e parcelas, fatura, estorno, repetição e anotações foram para **Mais opções**.
+- **Meu dinheiro:** cada bloco já mostra o número que importa, sem precisar abrir.
+- **Resumo:** começa dizendo se sobrou ou faltou, e cada categoria tem a sua cor. O "Fluxo do dinheiro" saiu.
+- **O que mudou de lugar:** os atalhos do Início estão no **+**, e "Falta receber" e "Falta pagar" estão em Lançamentos. Para uma conta paga voltar a ficar pendente, abra o lançamento e use Mais opções.
+- **Letra grande:** com a letra do celular bem aumentada, nomes e valores passam para a linha de baixo em vez de ficarem cortados.
+
 ## 1.23.0 — Escolher a fatura da compra no cartão (26/12/2026)
 
 - **Escolher a fatura da compra no cartão** ([FATURA-DA-COMPRA.md](docs/recursos/FATURA-DA-COMPRA.md)): quando o banco fecha a fatura em outro dia, no meio da manhã ou lança a compra com atraso, agora dá para dizer em qual fatura a compra entra. Ao lançar no cartão, **Mais opções › Fatura** mostra a anterior, a da data e a seguinte. Em Meu dinheiro, no cartão, as setas passam de fatura em fatura e tocar numa compra deixa mover para a anterior ou a seguinte, com as parcelas seguintes junto. A data da compra não muda.

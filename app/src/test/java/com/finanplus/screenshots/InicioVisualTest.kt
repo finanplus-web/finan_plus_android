@@ -60,7 +60,7 @@ class InicioVisualTest {
 
     private fun has(text: String) = compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
 
-    /** Rola a lista do Início até o item [index] (0 topo, 1 saldo, 2 pendências, 3 assistente, 4 vencimentos). */
+    /** Rola a lista do Início até o item [index] (0 topo, 1 o que vence primeiro, 2 saldo, 3 fatura e limites, 4 assistente, 5 vencimentos). */
     private fun scrollToItem(index: Int) {
         compose.onNode(hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performScrollToIndex(index)
         compose.waitForIdle()
@@ -105,12 +105,12 @@ class InicioVisualTest {
                 val tag = "$name, vidro=$glass"
                 assertTrue("slogan continua no Início ($tag)", !has("Seu dinheiro, sem complicação."))
                 assertTrue("sem o aviso de risco ($tag)", has("faltariam R$ 254,52"))
-                assertTrue("sem o próximo recebimento ($tag)", has("Próximo: R$ 1.213,62 em"))
+                assertTrue("sem o bloco do que vence primeiro ($tag)", has("Empréstimo Caixa") && has("Já paguei"))
                 assertTrue("linha fixa do previsto continua ($tag)", !has("a receber − "))
                 val suffix = name + if (glass) "-vidro" else ""
                 shot("inicio-$suffix")
-                scrollToItem(3)
-                assertTrue("sem o grupo do mês seguinte ($tag)", has("PRÓXIMO MÊS · 1 DE"))
+                scrollToItem(5)
+                assertTrue("sem o grupo do mês seguinte ($tag)", has("Próximo mês · 1 de"))
                 assertTrue("link antigo continua ($tag)", !has("Ver pagamento"))
                 shot("inicio-vencimentos-$suffix")
             }
@@ -145,7 +145,7 @@ class InicioVisualTest {
             compose.onNode(hasContentDescription("Como o saldo previsto é calculado")).performClick()
             compose.waitForIdle()
             assertTrue("folha sem a explicação", has("Considera valores pendentes (inclusive atrasados)"))
-            assertTrue("folha sem a conta", has("Hoje R$ 166,88 + R$ 1.213,62 a receber"))
+            assertTrue("folha sem a conta", has("Saldo de hoje") && has("R$ 166,88") && has("+ R$ 1.213,62"))
             shot("inicio-previsto-info")
         }
     }

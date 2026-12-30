@@ -3,6 +3,8 @@
 
 package com.finanplus.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -114,7 +116,7 @@ fun WelcomeScreen(onDone: (restore: Boolean) -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 600.dp).fillMaxSize().padding(top = top + 8.dp, bottom = bottom + 16.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Finan+", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                Text("Finan+", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 if (!last) TextButton({ onDone(false) }) { Text("Pular", color = p.accent, fontWeight = FontWeight.Bold) }
             }
             HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { i -> PageView(PAGES[i]) }
@@ -145,25 +147,29 @@ fun WelcomeScreen(onDone: (restore: Boolean) -> Unit) {
 @Composable
 private fun PageView(pg: Page) {
     val p = Fin.c
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 8.dp)) {
-        Spacer(Modifier.height(12.dp))
-        IconTile(pg.icon, p.accent, p.accent2, size = 72.dp, iconSize = 36.dp)
-        Spacer(Modifier.height(18.dp))
-        Text(pg.eyebrow.uppercase(com.finanplus.ui.components.BR), style = MaterialTheme.typography.labelMedium, color = p.accent, fontWeight = FontWeight.Bold)
-        Text(pg.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })
-        Text(pg.lead, style = MaterialTheme.typography.bodyLarge, color = p.muted, modifier = Modifier.padding(top = 6.dp))
-        Glass(Modifier.padding(top = 18.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
-            pg.points.forEach { pt ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(p.accent2), contentAlignment = Alignment.Center) {
-                        AppIcon(pt.icon, p.accent, size = 19.dp)
-                    }
-                    Text(pt.text, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+    // cada página com as cores do seu assunto
+    val (a, b) = when (PAGES.indexOf(pg)) { 0 -> p.washRed to p.heroEnd; 1 -> p.washCard to p.washBlue; 2 -> p.washGoal to p.washRed; else -> p.washGreen to p.washBlue }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Glass(padding = 0.dp, brush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(a, b))) {
+            Column(Modifier.fillMaxWidth().heightIn(min = 250.dp).padding(horizontal = 20.dp, vertical = 26.dp), verticalArrangement = Arrangement.Bottom) {
+                AppIcon(pg.icon, p.accent, size = 64.dp, filled = true)
+                Spacer(Modifier.height(26.dp))
+                Text(pg.eyebrow, style = MaterialTheme.typography.bodyMedium, color = p.muted, fontWeight = FontWeight.Medium)
+                Text(pg.title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp, lineHeight = 37.sp), modifier = Modifier.padding(top = 4.dp).semantics { heading() })
+            }
+        }
+        Text(pg.lead, style = MaterialTheme.typography.bodyLarge, color = p.muted, modifier = Modifier.padding(horizontal = 6.dp, vertical = 14.dp))
+        com.finanplus.ui.components.Panel {
+            pg.points.forEachIndexed { i, pt ->
+                if (i > 0) com.finanplus.ui.components.RowRule()
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 18.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AppIcon(Ico.CHECK_CIRCLE, p.green, size = 22.dp, filled = true)
+                    Text(pt.text, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp))
                 }
             }
         }
         if (pg === PAGES.last()) Text(
-            "Desenvolvido de forma independente por Juscelino Be.",
+            "Desenvolvido de forma independente por bezkyn.",
             style = MaterialTheme.typography.labelSmall, color = p.muted, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         )

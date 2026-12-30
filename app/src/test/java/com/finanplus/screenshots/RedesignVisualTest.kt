@@ -62,7 +62,7 @@ class RedesignVisualTest {
     private fun tab(label: String) {
         // Ajustes saiu da barra (NAVEGACAO.md): abre pela engrenagem no topo do Início
         if (label == "Ajustes") { tab("Início"); compose.onNode(hasContentDescription("Ajustes")).performClick(); compose.waitForIdle(); return }
-        compose.onNode(hasText(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
+        compose.onNode(hasContentDescription(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
         compose.waitForIdle()
     }
     private fun tapText(t: String) { compose.onAllNodes(hasText(t, substring = true) and hasClickAction()).onFirst().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
@@ -100,7 +100,7 @@ class RedesignVisualTest {
             ActivityScenario.launch(MainActivity::class.java).use {
                 tab("Lançamentos")
                 assertTrue("sem o previsto ($name)", has("Previsto no fim do mês") && has("R$ 2.970,59"))
-                assertTrue("linhas rotuladas ($name)", has("Saldo atual") && has("A receber") && has("A pagar"))
+                assertTrue("linhas rotuladas ($name)", has("Saldo atual") && has("Falta receber") && has("Falta pagar"))
                 assertTrue("13º com ordinal ($name)", has("13º salário") && !has("13° salário"))
                 assertFalse("conta única aparece na linha ($name)", has("Salário · Conta principal"))
                 shot("redesign-lancamentos-$name")
@@ -117,7 +117,7 @@ class RedesignVisualTest {
                 compose.onNode(hasContentDescription("Voltar para Ajustes")).performClick(); compose.waitForIdle()
 
                 tab("Meu dinheiro")
-                tapText("Despesas compartilhadas")
+                tapText("Compartilhadas")
                 tapText("Lanche")
                 assertTrue("você pagou ($name)", has("você pagou") && has("Sua parte") && !has("pago por Eu"))
                 assertTrue("falta receber ($name)", has("Falta receber") && has("Deve R$ 62,50") && has("Quitar"))

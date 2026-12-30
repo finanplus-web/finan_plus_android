@@ -3,6 +3,10 @@
 
 package com.finanplus.ui.screens
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import com.finanplus.ui.components.Ico
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -70,13 +74,6 @@ import androidx.compose.runtime.getValue
 import java.time.LocalDate
 
 @Composable
-fun PageTitle(eyebrow: String, title: String, subtitle: String) {
-    Eyebrow(eyebrow)
-    Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted, modifier = Modifier.padding(bottom = 14.dp))
-}
-
-@Composable
 fun MovesScreen(s: AppState, listState: LazyListState = rememberLazyListState()) {
     val nav = LocalNav.current
     val f = nav.filters
@@ -125,26 +122,24 @@ fun MovesScreen(s: AppState, listState: LazyListState = rememberLazyListState())
     LazyColumn(state = listState, contentPadding = screenPadding(), modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
         item(key = "moves-heading") {
             Row(
-                Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                Modifier.fillMaxWidth().padding(bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // numa linha só: com a lupa e o seletor ao lado, em telas estreitas o "s" final quebrava
-                // para baixo; a fonte diminui um pouco em vez de quebrar a palavra
-                val titleStyle = MaterialTheme.typography.headlineMedium
-                androidx.compose.foundation.text.BasicText(
-                    "Lançamentos",
-                    style = titleStyle.copy(color = titleStyle.color.takeOrElse { androidx.compose.material3.LocalContentColor.current }),
-                    maxLines = 1,
-                    softWrap = false,
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
-                        minFontSize = 20.sp, maxFontSize = titleStyle.fontSize, stepSize = 1.sp,
-                    ),
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
-                // busca só na lista (o calendário mostra o mês inteiro)
-                if (!calendar) SearchToggle(searchOpen, active = f.query.isNotEmpty()) { searchOpen = !searchOpen }
                 if (calendarOn) MovesViewSwitch(nav)
+                else Text("Lançamentos", Modifier.weight(1f).padding(start = 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium, maxLines = 1)
+                if (calendarOn) Spacer(Modifier.weight(1f))
+                // busca e filtros só na lista (o calendário mostra o mês inteiro)
+                if (!calendar) com.finanplus.ui.components.TopActions {
+                    // destacado com a busca aberta ou com texto buscado (a lista está filtrada mesmo com o campo recolhido)
+                    val label = androidx.compose.ui.res.stringResource(com.finanplus.R.string.moves_search_open)
+                    com.finanplus.ui.components.TopAction(Ico.SEARCH, label, if (searchOpen || f.query.isNotEmpty()) p.accent else p.text) { searchOpen = !searchOpen }
+                    // destacado quando há período livre ou "Realizados" (o que os botões rápidos não mostram)
+                    val custom = com.finanplus.core.Period.fullMonth(f.from, f.to) == null || f.paid == true
+                    Box(Modifier.semantics { if (custom) stateDescription = "filtro ativo" }) {
+                        com.finanplus.ui.components.TopAction(Ico.TUNE, "Período e filtros", if (custom) p.accent else p.text) { nav.open(Sheet.MovesFilters) }
+                    }
+                }
             }
         }
         if (!calendar) item(key = "moves-search") {
@@ -160,113 +155,81 @@ fun MovesScreen(s: AppState, listState: LazyListState = rememberLazyListState())
             calendarItems(s, nav, days, today, hide)
             return@LazyColumn
         }
-        // período: ‹ mês › e, ao lado, período livre e situação
-        item { PeriodBar(nav, today) }
-        item { FilterChips(nav) }
         // mês inteiro sem filtro: os números do glossário único (os mesmos do Início e do calendário)
         val monthOnly = com.finanplus.core.Period.fullMonth(f.from, f.to)
         if (monthOnly != null && !filtered) item {
             val totals = androidx.compose.runtime.remember(s, monthOnly, today0) { com.finanplus.core.Totals.month(s, monthOnly, today0) }
-            MonthSummaryCard(totals, accumulate)
-        } else item { PeriodSummary(flow, pending, hide, accumulated, accumulate && filtered) }
-        if (list.isEmpty() && q.isNotEmpty()) item {
-            Glass(Modifier.fillMaxWidth().padding(top = 14.dp), radius = com.finanplus.ui.theme.FinRadius.card) {
-                Text(androidx.compose.ui.res.stringResource(com.finanplus.R.string.moves_search_empty), fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally))
-                Text(androidx.compose.ui.res.stringResource(com.finanplus.R.string.moves_search_empty_hint), color = p.muted, style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            MonthSummaryCard(totals, accumulate) { MonthArrows(nav, today) }
+        } else item { PeriodSummary(flow, pending, hide, accumulated, accumulate && filtered) { MonthArrows(nav, today) } }
+        item { FilterChips(nav) }
+        if (list.isEmpty()) item { EmptyMoves(searching = q.isNotEmpty(), onlyPending = f.paid == false, nav = nav) }
+        // um painel só para o período: cada dia tem o seu título, e as linhas são separadas por um fio
+        val lastDay = groups.keys.lastOrNull()
+        groups.entries.forEachIndexed { gi, (date, txs) ->
+            item(key = "dia-$date") {
+                com.finanplus.ui.components.PanelSlice(first = gi == 0) { DayGroupHeader(date, com.finanplus.core.Period.dayTotal(txs), today, hide, first = gi == 0) }
             }
-        } else if (list.isEmpty()) item {
-            Glass(Modifier.fillMaxWidth().padding(top = 14.dp), radius = com.finanplus.ui.theme.FinRadius.card) {
-                Text("Nenhum lançamento neste período", fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally))
-                Text("Troque o mês ou ajuste os filtros. Você também pode começar por aqui:", color = p.muted, style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp))
-                Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("Despesa", Modifier.weight(1f), icon = com.finanplus.ui.components.Ico.DOWN) {
-                        nav.open(Sheet.TxEdit(Kind.EXPENSE))
-                    }
-                    Pill("Receita", Modifier.weight(1f), icon = com.finanplus.ui.components.Ico.UP) {
-                        nav.open(Sheet.TxEdit(Kind.INCOME))
-                    }
+            items(txs.size, key = { txs[it].id }) { i ->
+                val t = txs[i]
+                com.finanplus.ui.components.PanelSlice(last = date == lastDay && i == txs.lastIndex) {
+                    TxRow(t, s, first = i == 0, onToggle = { Repo.update { Ops.togglePaid(it, t.id) } }, onOpen = { nav.open(Sheet.TxEdit(t.kind, t.id)) })
                 }
             }
         }
-        groups.forEach { (date, txs) ->
-            item(key = "dia-$date") { DayGroupHeader(date, com.finanplus.core.Period.dayTotal(txs), today, hide) }
-            items(txs, key = { it.id }) { t ->
-                TxRow(t, s, onToggle = { Repo.update { Ops.togglePaid(it, t.id) } }, onOpen = { nav.open(Sheet.TxEdit(t.kind, t.id)) })
-            }
+    }
+}
+
+/** Lista vazia: diz por que está vazia e oferece o próximo passo. */
+@Composable
+private fun EmptyMoves(searching: Boolean, onlyPending: Boolean, nav: com.finanplus.ui.Nav) {
+    val p = Fin.c
+    Glass(padding = 20.dp) {
+        val (title, hint) = when {
+            searching -> androidx.compose.ui.res.stringResource(com.finanplus.R.string.moves_search_empty) to androidx.compose.ui.res.stringResource(com.finanplus.R.string.moves_search_empty_hint)
+            onlyPending -> "Nada pendente neste período" to "Tudo o que está lançado já foi pago ou recebido."
+            else -> "Nenhum lançamento neste período" to "Troque o mês ou ajuste os filtros. Você também pode começar por aqui:"
+        }
+        Box(Modifier.align(Alignment.CenterHorizontally)) {
+            if (onlyPending && !searching) com.finanplus.ui.components.IconTile(Ico.CHECK_CIRCLE, p.green, p.washGreen, size = 60.dp)
+            else com.finanplus.ui.components.IconTile(if (searching) Ico.SEARCH else Ico.MOVES, p.accent, p.washBlue, size = 60.dp)
+        }
+        Text(title, style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp), textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
+        Text(hint, color = p.muted, style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+        if (!searching && !onlyPending) Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            com.finanplus.ui.components.BlockButton("Receita", Modifier.weight(1f), icon = Ico.UP) { nav.open(Sheet.TxEdit(Kind.INCOME)) }
+            com.finanplus.ui.components.BlockButton("Despesa", Modifier.weight(1f), icon = Ico.DOWN) { nav.open(Sheet.TxEdit(Kind.EXPENSE)) }
         }
     }
 }
 
-/**
- * ‹ Outubro de 2026 › numa pílula larga, com as setas dentro, e ao lado a pílula "Filtros" (período livre e situação).
- * As setas andam um mês inteiro. Usado em Lançamentos e Relatórios.
- */
+/** ‹ Outubro de 2026 › no topo do bloco do resumo. As setas andam um mês inteiro. */
 @Composable
-internal fun PeriodBar(nav: com.finanplus.ui.Nav, today: LocalDate) {
+private fun MonthArrows(nav: com.finanplus.ui.Nav, today: LocalDate) {
     val f = nav.filters
-    val p = Fin.c
-    val shift: (Long) -> Unit = { d -> val (a, b) = com.finanplus.core.Period.shift(f.from, f.to, d, today); f.from = a; f.to = b }
-    Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(50)).background(p.accent2).padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ArrowButton(com.finanplus.ui.components.Ico.PREV, "Mês anterior") { shift(-1) }
-            Text(
-                com.finanplus.core.Period.label(f.from, f.to), Modifier.weight(1f).semantics { heading(); liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
-                fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
-            ArrowButton(com.finanplus.ui.components.Ico.NEXT, "Próximo mês") { shift(1) }
-        }
-        // destacado quando há período livre ou filtro de situação "Realizados" (o que os botões rápidos não mostram)
-        val custom = com.finanplus.core.Period.fullMonth(f.from, f.to) == null || f.paid == true
-        val fg = if (custom) p.onSelected else p.text
-        Row(
-            Modifier.height(48.dp).clip(RoundedCornerShape(50)).background(if (custom) p.selected else p.accent2)
-                .clickable(role = Role.Button, onClickLabel = "Período e filtros") { nav.open(Sheet.MovesFilters) }
-                .semantics { if (custom) stateDescription = "filtro ativo" }
-                .padding(start = 14.dp, end = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.TUNE, fg, size = 18.dp)
-            Spacer(Modifier.width(7.dp))
-            Text("Filtros", color = fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        ArrowButton(Ico.PREV, "Mês anterior") { shiftPeriod(nav, -1, today) }
+        Text(
+            com.finanplus.core.Period.label(f.from, f.to), Modifier.weight(1f).semantics { heading(); liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+            style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+        ArrowButton(Ico.NEXT, "Próximo mês") { shiftPeriod(nav, 1, today) }
     }
 }
 
-/** Seta dentro da pílula do mês: círculo de 40dp na cor dos cartões, área de toque de 44dp. */
-@Composable
-private fun ArrowButton(icon: com.finanplus.ui.components.Ico, description: String, onClick: () -> Unit) {
-    val p = Fin.c
-    androidx.compose.foundation.layout.Box(
-        Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) {
-        androidx.compose.foundation.layout.Box(
-            Modifier.size(40.dp).clip(CircleShape).background(p.surface.compositeOver(p.bg)),
-            contentAlignment = Alignment.Center,
-        ) { com.finanplus.ui.components.AppIcon(icon, p.text, size = 19.dp) }
-    }
+/** Anda um mês inteiro (Lançamentos e Resumo usam o mesmo período). */
+internal fun shiftPeriod(nav: com.finanplus.ui.Nav, by: Long, today: LocalDate) {
+    val f = nav.filters
+    val (a, b) = com.finanplus.core.Period.shift(f.from, f.to, by, today)
+    f.from = a; f.to = b
 }
 
-/** Busca compacta: pílula com a lupa, na cor da opção ativa quando a busca está aberta ou filtrando. */
+/** Seta do mês, com área de toque de 48dp. */
 @Composable
-private fun SearchToggle(open: Boolean, active: Boolean, onClick: () -> Unit) {
-    val p = Fin.c
-    // destacado com a busca aberta ou com texto buscado (a lista está filtrada mesmo com o campo recolhido)
-    val on = open || active
-    val label = androidx.compose.ui.res.stringResource(com.finanplus.R.string.moves_search_open)
-    androidx.compose.foundation.layout.Box(
-        Modifier.size(width = 56.dp, height = 48.dp).clip(RoundedCornerShape(50)).background(if (on) p.selected else p.accent2)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label; stateDescription = if (open) "aberta" else if (active) "filtrando" else "fechada" },
-        contentAlignment = Alignment.Center,
-    ) { com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.SEARCH, if (on) p.onSelected else p.text, size = 21.dp) }
-}
+internal fun ArrowButton(icon: Ico, description: String, onClick: () -> Unit) = Box(
+    Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = description },
+    contentAlignment = Alignment.Center,
+) { com.finanplus.ui.components.AppIcon(icon, Fin.c.text, size = 20.dp) }
 
 /** Campo da busca: aparece abaixo do cabeçalho com foco e teclado; "X" limpa e recolhe. */
 @Composable
@@ -275,8 +238,8 @@ private fun SearchField(value: String, onChange: (String) -> Unit, onClose: () -
     val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     androidx.compose.runtime.LaunchedEffect(Unit) { focus.requestFocus(); keyboard?.show() }
-    androidx.compose.material3.OutlinedTextField(
-        value, { onChange(it.take(60)) }, Modifier.fillMaxWidth().padding(bottom = 6.dp).focusRequester(focus),
+    androidx.compose.material3.TextField(
+        value, { onChange(it.take(60)) }, Modifier.fillMaxWidth().padding(bottom = 10.dp).border(2.dp, p.accent, RoundedCornerShape(50)).focusRequester(focus),
         placeholder = { Text(androidx.compose.ui.res.stringResource(com.finanplus.R.string.moves_search_placeholder)) }, singleLine = true,
         leadingIcon = { com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.SEARCH, p.muted, size = 20.dp) },
         trailingIcon = {
@@ -289,10 +252,10 @@ private fun SearchField(value: String, onChange: (String) -> Unit, onClose: () -
         },
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { keyboard?.hide() }),
-        shape = RoundedCornerShape(18.dp),
-        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = p.accent, unfocusedBorderColor = p.border,
-            focusedContainerColor = p.surface, unfocusedContainerColor = p.surface,
+        shape = RoundedCornerShape(50),
+        colors = androidx.compose.material3.TextFieldDefaults.colors(
+            focusedContainerColor = p.solid, unfocusedContainerColor = p.solid,
+            focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent, unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
         ),
     )
 }
@@ -304,7 +267,7 @@ private fun SearchField(value: String, onChange: (String) -> Unit, onClose: () -
 @Composable
 private fun FilterChips(nav: com.finanplus.ui.Nav) {
     val f = nav.filters
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Pill("Todos", selected = f.kind == null && f.paid == null) { f.kind = null; f.paid = null }
         Pill("Receitas", selected = f.kind == Kind.INCOME) { f.kind = if (f.kind == Kind.INCOME) null else Kind.INCOME }
         Pill("Despesas", selected = f.kind == Kind.EXPENSE) { f.kind = if (f.kind == Kind.EXPENSE) null else Kind.EXPENSE }
@@ -321,12 +284,13 @@ private data class Accumulated(val balance: Long, val forecast: Long)
  * período, com o saldo inicial e os meses anteriores; receitas e despesas continuam sendo só as do período.
  */
 @Composable
-private fun PeriodSummary(flow: com.finanplus.core.Flow, pending: com.finanplus.core.Pending, hide: Boolean, acc: Accumulated? = null, accOffByFilter: Boolean = false) {
+private fun PeriodSummary(flow: com.finanplus.core.Flow, pending: com.finanplus.core.Pending, hide: Boolean, acc: Accumulated? = null, accOffByFilter: Boolean = false, top: @Composable () -> Unit) {
     val p = Fin.c
     val balance = acc?.balance ?: flow.balance
     val forecast = acc?.forecast ?: (flow.balance + pending.toReceive - pending.toPay)
-    Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Glass(padding = 0.dp) { Column(Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp)) { top() }
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 16.dp, top = 4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SummaryCol("Receitas", flow.income, p.green, "a receber", pending.toReceive, p.green, Modifier.weight(1f))
             SummaryCol("Despesas", flow.expense, p.red, "a pagar", pending.toPay, p.red, Modifier.weight(1f))
             SummaryCol("Saldo", balance, if (balance < 0) p.red else p.text, "previsto", forecast, if (forecast < 0) p.red else p.accent, Modifier.weight(1f),
@@ -345,7 +309,7 @@ private fun PeriodSummary(flow: com.finanplus.core.Flow, pending: com.finanplus.
             else "Com filtro, o saldo mostra só este período (sem acumular).",
             style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 6.dp),
         )
-    }
+        } }
 }
 
 @Composable
@@ -356,7 +320,7 @@ private fun SummaryCol(
     val p = Fin.c
     androidx.compose.foundation.layout.Column(modifier) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1)
-        MoneyText(value, color = color, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold))
+        MoneyText(value, color = color, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
         if (showSub) {
             Text(subLabel, style = MaterialTheme.typography.labelSmall, color = p.muted, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
             MoneyText(sub, color = subColor, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
@@ -364,36 +328,26 @@ private fun SummaryCol(
     }
 }
 
-/** Cabeçalho de cada dia na lista: "Quinta, 15 de outubro" e o saldo do dia (mesma regra do calendário). */
+/** Título de cada dia dentro do painel: "Quinta, 15 de outubro" e o saldo do dia (mesma regra do calendário). */
 @Composable
-private fun DayGroupHeader(date: LocalDate, total: com.finanplus.core.DayTotal, today: LocalDate, hide: Boolean) {
+internal fun DayGroupHeader(date: LocalDate, total: com.finanplus.core.DayTotal, today: LocalDate, hide: Boolean, first: Boolean) {
     val p = Fin.c
-    Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp, start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = if (first) 12.dp else 18.dp, bottom = 2.dp, start = 18.dp, end = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+        val title = com.finanplus.core.MonthCalendar.dayTitle(date, today)
         Text(
-            (if (date == today) "Hoje · " else "") + com.finanplus.core.MonthCalendar.dayTitle(date, today),
-            Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+            when (date) { today -> "Hoje, "; today.minusDays(1) -> "Ontem, "; today.plusDays(1) -> "Amanhã, "; else -> null }?.let { it + title.replaceFirstChar { c -> c.lowercase() } } ?: title,
+            Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.5.sp), fontWeight = FontWeight.SemiBold, color = p.muted,
         )
-        if (!hide) androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.End) {
-            // total do dia: só receitas e despesas (verde entrou, vermelho saiu); reservas para meta na linha de baixo
+        if (!hide) {
+            // total do dia: só receitas e despesas; reservas para meta aparecem em âmbar
             val net = total.net
-            if (total.hasFlow) Text(
-                (if (net > 0) "+ " else if (net < 0) "− " else "") + Money.format(kotlin.math.abs(net)),
-                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = if (net < 0) p.red else p.green,
-            )
-            if (total.goals != 0L) Row(verticalAlignment = Alignment.CenterVertically) {
-                // guardado: cor primária (continua seu, separado na meta); retirado: verde (voltou para a conta)
-                val color = if (total.goals > 0) p.goal else p.green
-                com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.GOAL, color, size = 14.dp)
-                Text(
-                    androidx.compose.ui.res.stringResource(
-                        if (total.goals > 0) com.finanplus.R.string.day_goals_saved else com.finanplus.R.string.day_goals_withdrawn,
-                        Money.format(kotlin.math.abs(total.goals)),
-                    ),
-                    Modifier.padding(start = 4.dp),
-                    style = if (total.hasFlow) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold, color = color,
-                )
+            val parts = buildList {
+                if (total.hasFlow) add(((if (net > 0) "+ " else if (net < 0) "− " else "") + Money.format(kotlin.math.abs(net))) to p.muted)
+                if (total.goals != 0L) add(androidx.compose.ui.res.stringResource(
+                    if (total.goals > 0) com.finanplus.R.string.day_goals_saved else com.finanplus.R.string.day_goals_withdrawn, Money.format(kotlin.math.abs(total.goals)),
+                ) to if (total.goals > 0) p.goal else p.green)
             }
+            Column(horizontalAlignment = Alignment.End) { parts.forEach { (text, color) -> Text(text, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.5.sp), color = color) } }
         }
     }
 }
@@ -402,9 +356,7 @@ private fun DayGroupHeader(date: LocalDate, total: com.finanplus.core.DayTotal, 
 @Composable
 fun MovesFiltersSheet(s: AppState, close: () -> Unit) {
     val f = LocalNav.current.filters
-    val p = Fin.c
-    Text("Período e filtros", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-    Text("O período também vale para Relatórios.", style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(bottom = 10.dp))
+    Header("Período e filtros", "O período também vale para o Resumo.")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         DateField("De", f.from, { f.from = it }, Modifier.weight(1f), allowClear = true)
         DateField("Até", f.to, { f.to = it }, Modifier.weight(1f), allowClear = true)
@@ -414,18 +366,11 @@ fun MovesFiltersSheet(s: AppState, close: () -> Unit) {
         Pill("30 dias", Modifier.weight(1f)) { val t = LocalDate.now(); f.to = t; f.from = t.minusDays(29) }
         Pill("Tudo", Modifier.weight(1f)) { val ds = s.txs.map { it.date }; f.from = ds.minOrNull(); f.to = ds.maxOrNull() }
     }
-    SelectField(
-        "Situação", listOf<Pair<Boolean?, String>>(null to "Todos", true to "Realizados", false to "Pendentes"), f.paid, { f.paid = it },
-        Modifier.padding(top = 10.dp),
-    )
+    com.finanplus.ui.components.GroupTitle("Situação")
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        listOf<Pair<Boolean?, String>>(null to "Todos", true to "Realizados", false to "Pendentes").forEach { (v, l) -> Pill(l, selected = f.paid == v) { f.paid = v } }
+    }
     Spacer(Modifier.height(12.dp))
     com.finanplus.ui.components.PrimaryButton("Pronto", onClick = close)
 }
 
-@Composable
-fun Column2(eyebrow: String, title: String, modifier: Modifier = Modifier) {
-    androidx.compose.foundation.layout.Column(modifier) {
-        Eyebrow(eyebrow)
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 10.dp).semantics { heading() })
-    }
-}

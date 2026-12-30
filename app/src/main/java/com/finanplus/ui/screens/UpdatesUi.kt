@@ -58,6 +58,8 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun HomeUpdateCards() {
+    // app de teste (com.finanplus.teste): não oferece a versão oficial, que é outro app
+    if (BuildConfig.TESTE) return
     val ctx = LocalContext.current
     val prefs = DevicePrefs.get(ctx)
     val dev by prefs.flow.collectAsStateWithLifecycle()
@@ -93,20 +95,18 @@ private fun UpdateCard(
     secondary: String? = null, onSecondary: (() -> Unit)? = null, onDismiss: () -> Unit,
 ) {
     val p = Fin.c
-    Glass(Modifier.padding(top = 12.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 16.dp) {
+    Glass(Modifier.padding(top = 10.dp), padding = 18.dp, brush = washBrush(com.finanplus.ui.components.Tone.PRIMARY, com.finanplus.ui.components.Tone.CARD)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AppIcon(icon, p.accent, size = 22.dp, filled = true)
             Spacer(Modifier.width(8.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), modifier = Modifier.semantics { heading() })
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         }
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = p.text, modifier = Modifier.padding(top = 6.dp))
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = onAction, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.onAccent)) { Text(action, fontWeight = FontWeight.Bold) }
-            if (secondary != null && onSecondary != null) TextButton(onClick = onSecondary, Modifier.heightIn(min = 48.dp)) { Text(secondary, color = p.accent, fontWeight = FontWeight.SemiBold) }
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = onDismiss, Modifier.heightIn(min = 48.dp)) { Text("Agora não", color = p.muted) }
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(top = 5.dp))
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            com.finanplus.ui.components.BlockButton(action, Modifier.weight(1f), onClick = onAction)
+            com.finanplus.ui.components.BlockButton("Agora não", Modifier.weight(1f), quiet = true, onClick = onDismiss)
         }
+        if (secondary != null && onSecondary != null) TextButton(onClick = onSecondary, Modifier.heightIn(min = 48.dp)) { Text(secondary, color = p.accent, fontWeight = FontWeight.SemiBold) }
     }
 }
 

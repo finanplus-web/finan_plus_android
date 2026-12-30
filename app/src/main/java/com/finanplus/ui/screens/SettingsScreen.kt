@@ -76,6 +76,8 @@ import com.finanplus.ui.components.PrimaryButton
 import com.finanplus.ui.components.SelectField
 import com.finanplus.ui.components.SwitchRow
 import com.finanplus.ui.screenPadding
+import com.finanplus.ui.components.color
+import com.finanplus.ui.components.wash
 import com.finanplus.ui.theme.Fin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -86,11 +88,11 @@ import java.time.LocalDate
 private const val MAX_BACKUP_BYTES = 30_000_000
 
 private val THEME_SWATCH = mapOf(
-    ThemeId.AUTO to (0xFFD9E5FF to 0xFF181A1F), ThemeId.LIGHT to (0xFFEEF4FF to 0xFF3A5FC8), ThemeId.OLED to (0xFF181A1F to 0xFF8AA8FF),
-    ThemeId.LAVANDA to (0xFFCFD2F5 to 0xFFB9BDF0), ThemeId.LAVANDA_OLED to (0xFF000000 to 0xFFB9BDF0),
-    ThemeId.SALVIA to (0xFFCFE5D6 to 0xFFA9D3B8), ThemeId.SALVIA_OLED to (0xFF000000 to 0xFFA9D3B8),
-    ThemeId.PESSEGO to (0xFFF6D9C9 to 0xFFF1C3AB), ThemeId.PESSEGO_OLED to (0xFF000000 to 0xFFF1C3AB),
-    ThemeId.CEU to (0xFFCFE3F2 to 0xFFF4E3A8), ThemeId.CEU_OLED to (0xFF000000 to 0xFFF4E3A8),
+    ThemeId.AUTO to (0xFFE3EBFB to 0xFF11151F), ThemeId.LIGHT to (0xFFF1F4FB to 0xFF3A5FC8), ThemeId.OLED to (0xFF000000 to 0xFF8AA8FF),
+    ThemeId.LAVANDA to (0xFFCFD2F5 to 0xFF2B2D5C), ThemeId.LAVANDA_OLED to (0xFF1B1C33 to 0xFFB9BDF0),
+    ThemeId.SALVIA to (0xFFCFE5D6 to 0xFF213A2C), ThemeId.SALVIA_OLED to (0xFF15241B to 0xFFA9D3B8),
+    ThemeId.PESSEGO to (0xFFF6D9C9 to 0xFF4A2A1E), ThemeId.PESSEGO_OLED to (0xFF2A1A13 to 0xFFF1C3AB),
+    ThemeId.CEU to (0xFFCFE3F2 to 0xFFF4E3A8), ThemeId.CEU_OLED to (0xFF12222F to 0xFFF4E3A8),
 )
 
 @Composable
@@ -186,10 +188,10 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
     androidx.compose.runtime.CompositionLocalProvider(LocalSettingsPage provides page) {
     LazyColumn(state = listState, contentPadding = screenPadding(), modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
         if (page.value == null) item {
-            Text("Ajustes", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-            Row(Modifier.padding(top = 2.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.LOCK, p.green, size = 16.dp)
-                Text("Tudo fica criptografado neste aparelho.", Modifier.padding(start = 6.dp), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+            BackLink("Início") { nav.tab = com.finanplus.ui.Tab.HOME }
+            Text("Ajustes", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 4.dp).semantics { heading() })
+            Row(Modifier.padding(start = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Tudo fica criptografado neste aparelho.", style = MaterialTheme.typography.bodyMedium, color = p.muted)
             }
         }
 
@@ -200,29 +202,28 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
                     "Cartões translúcidos sobre um fundo com brilhos suaves nas cores do tema. Vale para todos os temas.",
                     dev.glass,
                 ) { v -> prefs.update { it.copy(glass = v) } }
-                // Sistema, Claro e OLED Cinza primeiro; depois cada tema pastel com a versão OLED ao lado
-                (listOf(listOf(ThemeId.AUTO), listOf(ThemeId.LIGHT, ThemeId.OLED)) +
-                    ThemeId.entries.drop(3).chunked(2)).forEach { row ->
-                    Row(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                // amostras: o fundo do tema com a cor de destaque; a escolhida ganha contorno
+                ThemeId.entries.chunked(3).forEach { row ->
+                    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { t ->
                             val on = s.theme == t
                             val (a, b) = THEME_SWATCH.getValue(t)
                             Column(
-                                Modifier.weight(1f).clip(RoundedCornerShape(17.dp)).background(p.accent2)
-                                    .then(if (on) Modifier.background(p.accent.copy(alpha = 0.18f)) else Modifier)
+                                Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
                                     .clickable(role = Role.RadioButton) { Repo.update { it.copy(theme = t) } }
-                                    .semantics { stateDescription = if (on) "selecionado" else "" }.padding(12.dp),
+                                    .semantics { stateDescription = if (on) "selecionado" else "" },
+                                horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(t.label, fontWeight = FontWeight.Bold)
-                                    if (on) { Spacer(Modifier.width(6.dp)); com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.CHECK, p.accent, size = 18.dp) }
-                                }
-                                Row(Modifier.padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Box(Modifier.size(18.dp, 8.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(a)).border(1.dp, p.muted.copy(alpha = 0.5f), CircleShape))
-                                    Box(Modifier.size(18.dp, 8.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(b)).border(1.dp, p.muted.copy(alpha = 0.5f), CircleShape))
-                                }
+                                Box(
+                                    Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(20.dp)).background(androidx.compose.ui.graphics.Color(a))
+                                        .border(if (on) 3.dp else 1.dp, if (on) p.accent else p.border, RoundedCornerShape(20.dp)).padding(10.dp),
+                                    contentAlignment = Alignment.BottomEnd,
+                                ) { Box(Modifier.size(24.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(b))) }
+                                Text(t.label, Modifier.padding(top = 6.dp, bottom = 2.dp), style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) p.accent else p.text)
                             }
                         }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -359,27 +360,19 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
             }
             val auto by com.finanplus.data.AutoBackup.state.collectAsState()
             Collapsible("Dados e backup", if (auto.enabled) "Backup automático ligado · restauração, CSV e PDF" else "Backup, backup automático, restauração, CSV e PDF") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("Exportar CSV", Modifier.weight(1f)) { AppLock.allowExternalOnce(); exportCsv.launch("lancamentos-${LocalDate.now()}.csv") }
-                    Pill("Backup JSON", Modifier.weight(1f)) { AppLock.allowExternalOnce(); exportJson.launch("backup-finan-plus-${LocalDate.now()}.json") }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("Relatório em PDF", Modifier.weight(1f)) { nav.open(Sheet.ReportPdf()) }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("Restaurar", Modifier.weight(1f)) { AppLock.allowExternalOnce(); importJson.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
-                    Pill("Apagar tudo", Modifier.weight(1f), danger = true) {
-                        dialogs.confirm("Apagar todos os dados", "Apagar TODOS os dados deste aparelho, inclusive o PIN? Faça um backup antes.", ok = "Apagar tudo", danger = true) {
-                            Repo.wipe(); AppLock.unlock()
-                            // desliga o acesso pela rede e apaga a autoridade (CA) deste celular
-                            com.finanplus.lan.Lan.stop(ctx); scope.launch(Dispatchers.IO) { com.finanplus.lan.LanCa.reset(ctx) }
-                        }
+                ActionRow(com.finanplus.ui.components.Ico.SAVE, com.finanplus.ui.components.Tone.PRIMARY, "Backup JSON", "Também abre no Finan+ web e no Linux", first = true) { AppLock.allowExternalOnce(); exportJson.launch("backup-finan-plus-${LocalDate.now()}.json") }
+                ActionRow(com.finanplus.ui.components.Ico.RESTORE, com.finanplus.ui.components.Tone.CARD, "Restaurar", "De um arquivo de backup") { AppLock.allowExternalOnce(); importJson.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+                ActionRow(com.finanplus.ui.components.Ico.TABLE, com.finanplus.ui.components.Tone.POSITIVE, "Exportar CSV", "Para abrir em planilha") { AppLock.allowExternalOnce(); exportCsv.launch("lancamentos-${LocalDate.now()}.csv") }
+                ActionRow(com.finanplus.ui.components.Ico.PDF, com.finanplus.ui.components.Tone.NEGATIVE, "Relatório em PDF", "Do período que você escolher") { nav.open(Sheet.ReportPdf()) }
+                AutoBackupSettings()
+                Spacer(Modifier.height(16.dp))
+                DeleteButton("Apagar tudo") {
+                    dialogs.confirm("Apagar todos os dados", "Apagar TODOS os dados deste aparelho, inclusive o PIN? Faça um backup antes.", ok = "Apagar tudo", danger = true) {
+                        Repo.wipe(); AppLock.unlock()
+                        // desliga o acesso pela rede e apaga a autoridade (CA) deste celular
+                        com.finanplus.lan.Lan.stop(ctx); scope.launch(Dispatchers.IO) { com.finanplus.lan.LanCa.reset(ctx) }
                     }
                 }
-                Text("O backup JSON é compatível com o Finan+ web: dá para levar os dados de um para o outro.", style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 8.dp))
-                AutoBackupSettings()
             }
         } }
 
@@ -433,15 +426,7 @@ private fun NotifySettings(o: com.finanplus.core.NotifyOptions, set: ((com.finan
 
 /** Cabeçalho de grupo que facilita localizar preferências sem aumentar o número de telas. */
 @Composable
-private fun SettingsGroupHeader(title: String) {
-    Text(
-        title,
-        Modifier.fillMaxWidth().padding(start = 4.dp, top = 10.dp, bottom = 4.dp).semantics { heading() },
-        style = MaterialTheme.typography.titleSmall,
-        color = Fin.c.text,
-        fontWeight = FontWeight.Bold,
-    )
-}
+private fun SettingsGroupHeader(title: String) = com.finanplus.ui.components.GroupTitle(title)
 
 /** Tela aberta em Ajustes (null = lista). */
 private val LocalSettingsPage = androidx.compose.runtime.compositionLocalOf<androidx.compose.runtime.MutableState<String?>> { mutableStateOf(null) }
@@ -452,7 +437,21 @@ private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> 
     val page = LocalSettingsPage.current
     if (page.value != null) { Column(content = content); return }
     SettingsGroupHeader(title)
-    Glass(Modifier.padding(bottom = 8.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) { content() }
+    com.finanplus.ui.components.Panel { content() }
+}
+
+/** Ação dentro de uma página de Ajustes, no mesmo desenho das linhas de painel. */
+@Composable
+private fun ActionRow(icon: com.finanplus.ui.components.Ico, tone: com.finanplus.ui.components.Tone, title: String, subtitle: String, first: Boolean = false, onClick: () -> Unit) {
+    if (!first) com.finanplus.ui.components.RowRule(start = 0.dp)
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        com.finanplus.ui.components.IconTile(icon, tone.color(), tone.wash())
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(title)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
+        }
+        com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.NEXT, Fin.c.muted, size = 18.dp)
+    }
 }
 
 /** Convite discreto para ativar a digital (só quando não há bloqueio e o aparelho tem biometria forte). */
@@ -460,12 +459,11 @@ private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> 
 private fun BiometricInvite(onEnable: () -> Unit) {
     val p = Fin.c
     Row(
-        Modifier.fillMaxWidth().padding(start = 64.dp, end = 13.dp, bottom = 10.dp).clip(RoundedCornerShape(14.dp)).background(p.accent2).padding(start = 12.dp, end = 6.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(RoundedCornerShape(20.dp)).background(p.washBlue).padding(start = 14.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("Proteja o app com sua digital.", Modifier.weight(1f).padding(vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = p.text)
-        androidx.compose.material3.Button(onClick = onEnable, Modifier.heightIn(min = 48.dp).padding(vertical = 4.dp), shape = RoundedCornerShape(14.dp),
-            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.onAccent)) { Text("Ativar", fontWeight = FontWeight.Bold) }
+        com.finanplus.ui.components.BlockButton("Ativar", Modifier.padding(vertical = 6.dp), onClick = onEnable)
     }
 }
 
@@ -493,25 +491,21 @@ private fun Collapsible(title: String, summary: String, first: Boolean = false, 
     }
     when (page.value) {
         null -> {
-            if (!first) androidx.compose.material3.HorizontalDivider(Modifier.padding(start = 64.dp), thickness = 1.dp, color = p.border)
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button) { page.value = title }
-                    .padding(horizontal = 13.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                com.finanplus.ui.components.IconTile(icon, p.accent, p.accent2, size = 38.dp, iconSize = 20.dp)
-                Column(Modifier.weight(1f).padding(horizontal = 11.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                    Text(summary, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 2)
-                }
-                com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.NEXT, p.muted, size = 20.dp)
+            val tone = when (icon) {
+                com.finanplus.ui.components.Ico.PALETTE, com.finanplus.ui.components.Ico.ASSIST -> com.finanplus.ui.components.Tone.CARD
+                com.finanplus.ui.components.Ico.BELL -> com.finanplus.ui.components.Tone.GOAL
+                com.finanplus.ui.components.Ico.SHIELD, com.finanplus.ui.components.Ico.REPEAT, com.finanplus.ui.components.Ico.DATABASE -> com.finanplus.ui.components.Tone.POSITIVE
+                com.finanplus.ui.components.Ico.DONATE -> com.finanplus.ui.components.Tone.NEGATIVE
+                com.finanplus.ui.components.Ico.INFO -> com.finanplus.ui.components.Tone.NEUTRAL
+                else -> com.finanplus.ui.components.Tone.PRIMARY
             }
+            com.finanplus.ui.components.PanelRow(title, subtitle = summary, icon = icon, tone = tone, first = first, chevron = true, onClick = { page.value = title })
         }
         title -> {
             BackLink("Ajustes") { page.value = null }
-            Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-            Text(summary, style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(bottom = 10.dp))
-            Glass(radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) { content() }
+            Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 25.sp), modifier = Modifier.padding(start = 4.dp).semantics { heading() })
+            Text(summary, style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+            Glass(padding = 18.dp) { content() }
         }
         else -> Unit
     }
@@ -529,12 +523,12 @@ private fun AboutText() {
     Text("Seus dados financeiros ficam no seu celular.", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 14.dp))
     Text("Desenvolvimento", style = MaterialTheme.typography.titleMedium)
     Text(
-        "Projeto independente de Juscelino Be, que concebe, decide e testa o app. A inteligência artificial ajuda a escrever e revisar o código.",
+        "Projeto independente de bezkyn, que concebe, decide e testa o app. A inteligência artificial ajuda a escrever e revisar o código.",
         color = p.muted, modifier = Modifier.padding(vertical = 8.dp),
     )
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.accent2).padding(17.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.washBlue).padding(17.dp)) {
         Eyebrow("Idealizado e desenvolvido por")
-        Text("Juscelino Be", style = MaterialTheme.typography.titleLarge)
+        Text("bezkyn", style = MaterialTheme.typography.titleLarge)
     }
     LicenseNotice()
 }

@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -65,6 +66,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import com.finanplus.ui.components.appBackground
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
@@ -113,9 +116,10 @@ import com.finanplus.ui.theme.FinanTheme
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-enum class Tab(val label: String, val icon: com.finanplus.ui.components.Ico) {
+/** [short]: nome curto na barra inferior, que divide a largura com o + ("Dinheiro" para Meu dinheiro). */
+enum class Tab(val label: String, val icon: com.finanplus.ui.components.Ico, val short: String = label) {
     HOME("Início", com.finanplus.ui.components.Ico.HOME), MOVES("Lançamentos", com.finanplus.ui.components.Ico.MOVES),
-    ACCOUNTS("Meu dinheiro", com.finanplus.ui.components.Ico.WALLET), REPORTS("Resumo", com.finanplus.ui.components.Ico.REPORTS), PREFS("Ajustes", com.finanplus.ui.components.Ico.SETTINGS),
+    ACCOUNTS("Meu dinheiro", com.finanplus.ui.components.Ico.WALLET, short = "Dinheiro"), REPORTS("Resumo", com.finanplus.ui.components.Ico.REPORTS), PREFS("Ajustes", com.finanplus.ui.components.Ico.SETTINGS),
 }
 
 /** Folhas (formulários) abertas. Serializable para sobreviver a girar a tela e ao bloqueio. */
@@ -226,7 +230,7 @@ internal val LocalUiScope = staticCompositionLocalOf<kotlinx.coroutines.Coroutin
 fun bottomSpace(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 132.dp
 
 @Composable
-fun screenPadding() = PaddingValues(start = 18.dp, end = 18.dp, top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 14.dp, bottom = bottomSpace())
+fun screenPadding() = PaddingValues(start = 16.dp, end = 16.dp, top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 14.dp, bottom = bottomSpace())
 
 @Composable
 fun FinanRoot(activity: MainActivity) {
@@ -393,12 +397,12 @@ private fun MainScaffold(s: AppState, dev: DeviceSettings, activity: MainActivit
             if (prefsOpen || reveal.value > 0f) Box(
                 Modifier.fillMaxSize()
                     .graphicsLayer { clip = true; shape = RevealShape(reveal.value, com.finanplus.ui.screens.SettingsOpen.origin.value) }
-                    .background(Fin.c.bg).nestedScroll(collapseOnScroll),
+                    .appBackground(Fin.c).nestedScroll(collapseOnScroll),
                 contentAlignment = Alignment.TopCenter,
             ) { SettingsScreen(s, dev, activity) }
             // Faixa atrás da barra de status: o conteúdo rolado não fica sob os ícones do sistema.
             // com o efeito vidro, levemente translúcida: os brilhos do fundo continuam até o topo
-            Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(if (Fin.c.glass) Fin.c.bg.copy(alpha = 0.9f) else Fin.c.bg))
+            Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).then(if (Fin.c.glass) Modifier.background(Fin.c.bg.copy(alpha = 0.9f)) else Modifier.clipToBounds().appBackground(Fin.c)))
             // voltar ao topo (barra recolhida): só as listas do Início e de Lançamentos
             val topList = when (shownTab) { Tab.HOME -> homeListState; Tab.MOVES -> movesListState; else -> null }
             BottomNav(
@@ -448,19 +452,23 @@ private fun BottomNav(nav: Nav, shown: Tab, collapsed: Boolean, onExpand: () -> 
         ) { small ->
             if (small) CollapsedNav(nav, shown, onExpand, onTop)
             else Row(
-                Modifier.padding(horizontal = 12.dp, vertical = 12.dp).widthIn(max = 536.dp).fillMaxWidth()
-                    // sem recorte (clip): sombras e áreas de toque permanecem visíveis.
-                    .shadow(16.dp, RoundedCornerShape(32.dp), clip = false, ambientColor = p.accent, spotColor = p.accent)
-                    .background(p.surface.compositeOver(p.bg), RoundedCornerShape(32.dp)).glassBorder(p, RoundedCornerShape(32.dp))
-                    .padding(horizontal = 6.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                Modifier.padding(horizontal = 14.dp, vertical = 12.dp).widthIn(max = 536.dp).fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                NavItem(Tab.HOME, nav, shown, Modifier.weight(1f))
-                NavItem(Tab.MOVES, nav, shown, Modifier.weight(1f))
-                // o + fica centralizado na barra, na mesma linha das abas
-                AddButton(nav, Modifier.padding(horizontal = 4.dp), size = 56.dp)
-                NavItem(Tab.ACCOUNTS, nav, shown, Modifier.weight(1f))
-                NavItem(Tab.REPORTS, nav, shown, Modifier.weight(1f))
+                Row(
+                    Modifier.weight(1f)
+                        // sem recorte (clip): a sombra e as áreas de toque continuam inteiras
+                        .shadow(14.dp, CircleShape, clip = false, ambientColor = p.accent.copy(alpha = 0.6f), spotColor = p.accent.copy(alpha = 0.6f))
+                        .background(p.solid, CircleShape).glassBorder(p, CircleShape).padding(5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    NavItem(Tab.HOME, nav, shown, Modifier.weight(1f))
+                    NavItem(Tab.MOVES, nav, shown, Modifier.weight(1.28f))
+                    NavItem(Tab.ACCOUNTS, nav, shown, Modifier.weight(1f))
+                    NavItem(Tab.REPORTS, nav, shown, Modifier.weight(1f))
+                }
+                // o + fica solto ao lado da barra, sempre no mesmo canto do polegar
+                AddButton(nav, size = 60.dp)
             }
         }
     }
@@ -473,7 +481,7 @@ private fun CollapsedNav(nav: Nav, shown: Tab, onExpand: () -> Unit, onTop: (() 
     Row(
         Modifier.padding(bottom = 14.dp)
             .shadow(12.dp, RoundedCornerShape(26.dp), clip = false)
-            .background(p.surface.compositeOver(p.bg), RoundedCornerShape(26.dp)).glassBorder(p, RoundedCornerShape(26.dp))
+            .background(p.solid, RoundedCornerShape(26.dp)).glassBorder(p, RoundedCornerShape(26.dp))
             .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -526,8 +534,8 @@ private fun NavItem(t: Tab, nav: Nav, shown: Tab, modifier: Modifier) {
     val p = Fin.c
     val on = shown == t
     Column(
-        modifier.height(58.dp).clip(RoundedCornerShape(20.dp))
-            .background(if (on) p.navActive ?: p.accent.copy(alpha = 0.15f) else androidx.compose.ui.graphics.Color.Transparent)
+        modifier.height(54.dp).clip(CircleShape)
+            .background(if (on) p.navActive ?: p.washBlue else androidx.compose.ui.graphics.Color.Transparent)
             .clickable(role = Role.Tab) { nav.tab = t }
             .semantics { selected = on; contentDescription = t.label },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -536,20 +544,25 @@ private fun NavItem(t: Tab, nav: Nav, shown: Tab, modifier: Modifier) {
         // temas pastel: a aba ativa usa a cor do texto sobre o fundo suave (navActive)
         val onColor = if (p.navActive != null) p.text else p.accent
         com.finanplus.ui.components.AppIcon(t.icon, if (on) onColor else p.muted, size = 22.dp, filled = on)
+        // a barra tem largura fixa: o nome acompanha a letra do sistema só até onde cabe
+        val cap = 1.1f / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1.1f)
         Text(
-            t.label,
-            fontSize = 10.sp,
+            t.short,
+            fontSize = (11f * cap).sp, letterSpacing = 0.sp, lineHeight = (14f * cap).sp,
             color = if (on) onColor else p.muted,
-            fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Normal,
-            maxLines = 1,
+            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1, softWrap = false,
             overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
-/** Linha de lançamento: toque abre a edição; a ação textual pede confirmação antes de mudar a situação. */
+/**
+ * Linha de lançamento dentro do painel do dia: toque abre a edição. O círculo à direita só aparece no que está
+ * pendente e pergunta antes de marcar como pago; para voltar a pendente, a situação fica na edição.
+ */
 @Composable
-fun TxRow(t: Tx, s: AppState, onToggle: () -> Unit, onOpen: () -> Unit) {
+fun TxRow(t: Tx, s: AppState, first: Boolean = false, onToggle: () -> Unit, onOpen: () -> Unit) {
     val p = Fin.c
     val today = com.finanplus.ui.components.LocalToday.current
     val nav = LocalNav.current
@@ -561,109 +574,84 @@ fun TxRow(t: Tx, s: AppState, onToggle: () -> Unit, onOpen: () -> Unit) {
     // transferência entre contas: os dois lados aparecem (um em cada conta), em cor neutra
     val transfer = if (t.isTransfer) com.finanplus.core.Transfers.legsOf(s, t) else null
     val open: () -> Unit = if (projected) ({ nav.open(Sheet.RecurringEdit(t.recurringId)) }) else onOpen
+    val late = !t.paid && !projected && !t.isCard && t.date.isBefore(today)
+    // só o que foge do normal é dito na linha: o dia já está no título do grupo, e "paga" é o caso comum
     val status = when {
-        projected -> "Prevista · recorrência"
-        t.isGoal -> if (t.kind == Kind.EXPENSE) "Guardado na meta" else "Retirado da meta"
+        projected -> "prevista · recorrência"
+        t.isGoal -> if (t.kind == Kind.EXPENSE) "guardado na meta" else "retirado da meta"
         t.isTransfer -> transfer?.let { l ->
             if (t.kind == Kind.EXPENSE) stringResource(R.string.transfer_row_sent, s.account(l.toId)?.name ?: "Conta")
             else stringResource(R.string.transfer_row_received, s.account(l.fromId)?.name ?: "Conta")
         } ?: stringResource(R.string.transfer_title)
-        t.isRefund -> "Estorno no cartão"
-        t.isCard -> "No cartão"
-        !t.paid && t.date.isBefore(today) -> if (t.kind == Kind.INCOME) "Vencida · a receber" else "Vencida · a pagar"
-        !t.paid -> if (t.kind == Kind.INCOME) "A receber" else "A pagar"
-        t.kind == Kind.INCOME -> "Recebida"
-        else -> "Paga"
-    }
-    val statusColor = when {
-        t.isGoal -> p.goal
-        t.isTransfer -> p.muted
-        !t.paid && t.date.isBefore(today) -> p.red
-        t.paid && t.kind == Kind.INCOME -> p.green
-        t.paid && t.kind == Kind.EXPENSE -> p.green
-        t.isCard -> p.card
-        else -> p.muted
-    }
-    val dateLabel = buildString {
-        append(t.date.br())
-        if (t.paid && t.scheduledDate != null) append(" · previsto ").append(t.scheduledDate.br())
+        t.isRefund -> "estorno no cartão"
+        t.isCard -> null
+        late -> java.time.temporal.ChronoUnit.DAYS.between(t.date, today).let { d -> if (d == 1L) "venceu ontem" else "venceu há $d dias" }
+        !t.paid -> if (t.kind == Kind.INCOME) "a receber" else "a pagar"
+        t.scheduledDate != null -> "previsto " + t.scheduledDate.br()
+        else -> null
     }
     // a conta só aparece quando existe mais de uma; o cartão aparece sempre (é a forma de pagamento)
-    val where = if (t.isCard) "Cartão " + (s.card(t.cardId)?.name ?: "") else if (s.accounts.size > 1) s.account(t.accountId)?.name ?: "Conta" else null
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(20.dp)).background(p.surface).glassBorder(p, RoundedCornerShape(20.dp)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val where = if (t.isCard) s.card(t.cardId)?.name else if (s.accounts.size > 1) s.account(t.accountId)?.name ?: "Conta" else null
+    val category = com.finanplus.core.Words.ordinal(com.finanplus.core.TxForm.displayCategory(t.category))
+    val value: @Composable () -> Unit = {
+        MoneyText(kotlin.math.abs(t.value), prefix = when { t.isRefund -> "+ "; t.kind == Kind.EXPENSE -> "− "; else -> "+ " },
+            color = when { t.isRefund -> p.green; t.isGoal && t.kind == Kind.EXPENSE -> p.goal; t.isTransfer || t.kind == Kind.EXPENSE -> p.text; else -> p.green },
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
+    }
+    if (!first) com.finanplus.ui.components.RowRule()
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.weight(1f).clickable(role = Role.Button, onClick = open).padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            Modifier.weight(1f).clickable(role = Role.Button, onClick = open).padding(start = 18.dp, top = 10.dp, bottom = 10.dp, end = if (Ops.canTogglePaid(t) && !t.paid && !projected) 2.dp else 18.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // ícone da categoria num quadrado na cor do tipo (despesa, receita, meta; previsto = neutro)
-            com.finanplus.ui.components.CategoryTile(com.finanplus.core.TxForm.displayCategory(t.category), com.finanplus.ui.components.txTone(t.kind, t.isGoal, neutral = projected || t.isTransfer, card = t.isCard || t.cardPayment.isNotEmpty()))
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            com.finanplus.ui.components.CategoryTile(com.finanplus.core.TxForm.displayCategory(t.category), com.finanplus.ui.components.txTone(t.category, t.isGoal, neutral = projected))
+            Column(Modifier.weight(1f)) {
                 // nome em até duas linhas, sem cortar no meio (PDF de redesign)
-                Text(com.finanplus.core.Words.ordinal(t.desc), fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(listOfNotNull(com.finanplus.core.Words.ordinal(com.finanplus.core.TxForm.displayCategory(t.category)), where).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(com.finanplus.core.Words.ordinal(t.desc), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    listOfNotNull(category.takeIf { !t.isTransfer && !t.isGoal }, status.takeIf { late }, where, status.takeIf { !late }).joinToString(" · ").replaceFirstChar { it.uppercase() },
+                    style = MaterialTheme.typography.bodySmall, color = if (late) p.red else p.muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
                 // anotação (ANOTACOES.md): só a primeira linha com texto, em itálico
                 val noteLine = t.note.lineSequence().firstOrNull { it.isNotBlank() }?.trim()
                 if (noteLine != null) Text(noteLine, style = MaterialTheme.typography.bodySmall.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic), color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("$status · $dateLabel", style = MaterialTheme.typography.bodySmall, color = statusColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (com.finanplus.ui.components.bigText()) value()
             }
             // reserva para meta: sai do saldo ("−"), no âmbar das metas; nunca é chamada de despesa;
             // retirada da meta: volta para a conta, então "+" em verde, como uma entrada
             // estorno no cartão: valor que volta na fatura ("+" em verde; o dado é negativo, ESTORNOS.md)
-            MoneyText(kotlin.math.abs(t.value), prefix = when { t.isRefund -> "+ "; t.kind == Kind.EXPENSE -> "− "; else -> "+ " },
-                color = when { t.isTransfer -> p.text; t.isRefund -> p.green; t.isGoal && t.kind == Kind.EXPENSE -> p.goal; t.kind == Kind.EXPENSE -> p.red; else -> p.green },
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.ExtraBold))
+            if (!com.finanplus.ui.components.bigText()) value()
         }
         // compra no cartão e pagamento de fatura não alternam pago/pendente (ver Ops.canTogglePaid)
-        if (projected) Box(Modifier.size(48.dp).semantics { contentDescription = "Previsto: lançamento criado quando o mês chegar" }, contentAlignment = Alignment.Center) {
-            com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.REPEAT, p.muted, size = 20.dp)
-        }
-        else if (!Ops.canTogglePaid(t)) Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            com.finanplus.ui.components.AppIcon(if (t.isGoal) com.finanplus.ui.components.Ico.GOAL else if (t.isTransfer) com.finanplus.ui.components.Ico.TRANSFER else com.finanplus.ui.components.Ico.CARD, p.muted, size = 20.dp)
-        }
-        else {
+        if (!projected && !t.paid && Ops.canTogglePaid(t)) {
             val action = if (t.kind == Kind.INCOME) "recebido" else "pago"
             Box(
-                Modifier.padding(end = 4.dp).size(48.dp).clip(CircleShape)
-                    .clickable(role = Role.Button) {
-                        dialogs.confirm(
-                            if (t.paid) "Desfazer confirmação?" else if (t.kind == Kind.INCOME) "Confirmar recebimento?" else "Confirmar pagamento?",
-                            if (t.paid) "Marcar “${t.desc}” como pendente novamente?" else "Marcar “${t.desc}” como $action?",
-                            ok = if (t.paid) "Marcar pendente" else "Confirmar",
-                            danger = t.paid,
-                            onOk = {
-                                onToggle()
-                                scope.launch {
-                                    val result = snackbar.showSnackbar(
-                                        message = if (t.paid) "Movimentação voltou para pendente." else "Movimentação marcada como $action.",
-                                        actionLabel = "Desfazer",
-                                        withDismissAction = true,
-                                        duration = SnackbarDuration.Short,
-                                    )
-                                    if (result == SnackbarResult.ActionPerformed) onToggle()
-                                }
-                            },
-                        )
-                    }
-                    .semantics {
-                        contentDescription = if (t.paid) "Desfazer confirmação: $action" else "Marcar como $action"
-                        stateDescription = status
-                    },
+                Modifier.padding(end = 8.dp).size(48.dp).clip(CircleShape)
+                    .clickable(role = Role.Button) { confirmPaid(t, dialogs, scope, snackbar, onToggle) }
+                    .semantics { contentDescription = "Marcar como $action"; stateDescription = status ?: "" },
                 contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    Modifier.size(34.dp).clip(CircleShape)
-                        .background(if (t.paid) p.green else androidx.compose.ui.graphics.Color.Transparent)
-                        .border(2.dp, if (t.paid) p.green else p.muted, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (t.paid) com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.CHECK, p.onAccent, size = 19.dp)
-                }
-            }
+            ) { Box(Modifier.size(28.dp).border(2.dp, p.muted, CircleShape)) }
         }
     }
+}
+
+/** Pergunta antes de marcar como pago ou recebido e deixa desfazer logo depois. */
+internal fun confirmPaid(t: Tx, dialogs: Dialogs, scope: kotlinx.coroutines.CoroutineScope, snackbar: SnackbarHostState, onToggle: () -> Unit) {
+    val action = if (t.kind == Kind.INCOME) "recebido" else "pago"
+    dialogs.confirm(
+        if (t.kind == Kind.INCOME) "Confirmar recebimento?" else "Confirmar pagamento?",
+        "Marcar “${t.desc}” como $action?",
+        ok = "Confirmar",
+        onOk = {
+            onToggle()
+            scope.launch {
+                val result = snackbar.showSnackbar(
+                    message = "Movimentação marcada como $action.", actionLabel = "Desfazer", withDismissAction = true, duration = SnackbarDuration.Short,
+                )
+                if (result == SnackbarResult.ActionPerformed) onToggle()
+            }
+        },
+    )
 }
 
 
@@ -676,8 +664,7 @@ private fun SaveErrorBanner(modifier: Modifier, onResolve: () -> Unit) {
     val p = Fin.c
     Row(
         modifier.padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 6.dp, start = 12.dp, end = 12.dp)
-            .widthIn(max = 600.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.red.copy(alpha = 0.16f).compositeOver(p.bg))
-            .border(1.dp, p.red.copy(alpha = 0.5f), RoundedCornerShape(18.dp)).padding(horizontal = 12.dp, vertical = 10.dp)
+            .widthIn(max = 600.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(p.washRed).padding(horizontal = 12.dp, vertical = 10.dp)
             .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
     ) {

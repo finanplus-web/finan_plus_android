@@ -88,12 +88,7 @@ fun ReportExportSheet(s: AppState, initialFrom: LocalDate?, initialTo: LocalDate
         }
     }
 
-    Text("Relatório em PDF", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-    Text(
-        "Resumo com receitas, despesas e saldo, gráfico por categoria, evolução mensal, maiores despesas, contas, metas e a lista de lançamentos do período.",
-        style = MaterialTheme.typography.bodyMedium, color = p.muted,
-    )
-    Spacer(Modifier.height(12.dp))
+    Header("Relatório em PDF", "Resumo com receitas, despesas e saldo, gráfico por categoria, evolução mensal, maiores despesas, contas, metas e a lista de lançamentos do período.")
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         listOf("mes" to "Este mês", "anterior" to "Mês passado", "ano" to "Este ano", "12m" to "12 meses", "tudo" to "Tudo").forEach { (k, l) ->
             val (a, b) = Reports.preset(k, today, first, last)

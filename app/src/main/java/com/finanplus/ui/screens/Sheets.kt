@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -57,7 +58,13 @@ import com.finanplus.core.RepsMode
 import com.finanplus.core.TxDraft
 import com.finanplus.data.Repo
 import com.finanplus.ui.Sheet
+import androidx.compose.ui.unit.sp
 import com.finanplus.ui.components.DateField
+import com.finanplus.ui.components.Ico
+import com.finanplus.ui.components.PanelRow
+import com.finanplus.ui.components.Tone
+import com.finanplus.ui.components.color
+import com.finanplus.ui.components.wash
 import com.finanplus.ui.components.Dialogs
 import com.finanplus.ui.components.Field
 import com.finanplus.ui.components.Glass
@@ -94,8 +101,8 @@ fun SheetHost(s: AppState, sheet: Sheet, onClose: () -> Unit) {
         } else true
     })
     androidx.compose.runtime.CompositionLocalProvider(LocalSheetGuard provides guard) {
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = MaterialTheme.colorScheme.surface, modifier = Modifier.statusBarsPadding()) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = Fin.c.sheet, shape = com.finanplus.ui.components.SheetShape, modifier = Modifier.statusBarsPadding()) { com.finanplus.ui.components.SheetSurface {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 24.dp)) {
             when (sheet) {
                 Sheet.AddChoice -> AddChoiceEditor()
                 is Sheet.TxEdit -> TxEditor(s, sheet, onClose)
@@ -123,7 +130,7 @@ fun SheetHost(s: AppState, sheet: Sheet, onClose: () -> Unit) {
                 is Sheet.SharedPay -> SharedPaySheet(s, sheet.expenseId, sheet.personId)
             }
         }
-    }
+    } }
     }
 }
 
@@ -131,81 +138,85 @@ fun SheetHost(s: AppState, sheet: Sheet, onClose: () -> Unit) {
 private fun AddChoiceEditor() {
     val nav = com.finanplus.ui.LocalNav.current
     val st = com.finanplus.data.Repo.state.value
-    Header("Adicionar movimentação", "Escolha o que deseja registrar. Dica: segure o + para lançar uma despesa direto.")
-    AddChoiceRow("Despesa", "Dinheiro que saiu", com.finanplus.ui.components.Ico.EXPENSE, Fin.c.dangerContainer, Fin.c.red) {
-        nav.open(Sheet.TxEdit(Kind.EXPENSE))
-    }
-    AddChoiceRow("Receita", "Dinheiro que entrou", com.finanplus.ui.components.Ico.INCOME, Fin.c.successContainer, Fin.c.green) {
-        nav.open(Sheet.TxEdit(Kind.INCOME))
-    }
-    AddChoiceRow(
-        androidx.compose.ui.res.stringResource(com.finanplus.R.string.transfer_choice),
-        androidx.compose.ui.res.stringResource(com.finanplus.R.string.transfer_choice_desc),
-        com.finanplus.ui.components.Ico.TRANSFER, Fin.c.accent2, Fin.c.accent,
-    ) {
-        nav.open(Sheet.TransferEdit())
-    }
-    // estorno no cartão (ESTORNOS.md): só com cartão cadastrado; abre no primeiro cartão (dá para trocar em "Pagar com")
-    st.cards.firstOrNull()?.takeIf { com.finanplus.core.Features.visible(st, com.finanplus.core.Feature.CARDS) }?.let { c ->
-        AddChoiceRow("Estorno no cartão", "Valor devolvido na fatura", com.finanplus.ui.components.Ico.INCOME, Fin.c.cardContainer, Fin.c.card) {
-            nav.open(Sheet.TxEdit(Kind.EXPENSE, refundCard = c.id))
+    val today = com.finanplus.ui.components.LocalToday.current
+    fun visible(f: com.finanplus.core.Feature) = com.finanplus.core.Features.visible(st, f)
+    Header("O que você quer lançar?", "Dica: segure o + para lançar uma despesa direto.")
+    androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        com.finanplus.ui.components.TilePair(
+            { m -> ChoiceTile(Ico.DOWN, Tone.NEGATIVE, "Despesa", "Dinheiro que saiu", m) { nav.open(Sheet.TxEdit(Kind.EXPENSE)) } },
+            { m -> ChoiceTile(Ico.UP, Tone.POSITIVE, "Receita", "Dinheiro que entrou", m) { nav.open(Sheet.TxEdit(Kind.INCOME)) } },
+        )
+        com.finanplus.ui.components.TilePair(
+            { m -> ChoiceTile(Ico.MOVES, Tone.PRIMARY, "Transferir", "Entre as suas contas", m) { nav.open(Sheet.TransferEdit()) } },
+            { m -> ChoiceTile(Ico.BARCODE, Tone.NEUTRAL, "Ler boleto", "PDF, código ou Pix", m) { nav.open(Sheet.BillImport()) } },
+        )
+        val invoice = remember(st, today) { com.finanplus.core.MoneyView.cards(st, today).firstOrNull { it.invoice != null } }
+        val rows = buildList<@Composable (Boolean) -> Unit> {
+            if (visible(com.finanplus.core.Feature.CARDS)) {
+                if (invoice != null) add { f -> PanelRow("Pagar fatura", subtitle = invoice.card.name, icon = Ico.CARD, tone = Tone.CARD, first = f, chevron = true, onClick = { nav.open(Sheet.PayInvoice(invoice.card.id)) }) }
+                // estorno no cartão (ESTORNOS.md): só com cartão cadastrado; abre no primeiro cartão (dá para trocar em "Pagar com")
+                st.cards.firstOrNull()?.let { c ->
+                    add { f -> PanelRow("Estorno no cartão", subtitle = "Valor devolvido na fatura", icon = Ico.UNDO, tone = Tone.CARD, first = f, chevron = true, onClick = { nav.open(Sheet.TxEdit(Kind.EXPENSE, refundCard = c.id)) }) }
+                }
+            }
+            if (visible(com.finanplus.core.Feature.RECURRING)) add { f -> PanelRow("Nova recorrência", subtitle = "Algo que se repete todo mês", icon = Ico.REPEAT, tone = Tone.PRIMARY, first = f, chevron = true, onClick = { nav.open(Sheet.RecurringEdit()) }) }
+            if (visible(com.finanplus.core.Feature.SHARED)) add { f -> PanelRow("Despesa compartilhada", subtitle = "Dividir com outras pessoas", icon = Ico.GROUP, tone = Tone.POSITIVE, first = f, chevron = true, onClick = { nav.open(Sheet.SharedEdit()) }) }
         }
-    }
-    AddChoiceRow("Ler boleto ou fatura", "PDF, linha digitável ou Pix", com.finanplus.ui.components.Ico.RECEIPT, Fin.c.accent2, Fin.c.accent) {
-        nav.open(Sheet.BillImport())
-    }
-    if (com.finanplus.core.Features.visible(st, com.finanplus.core.Feature.RECURRING)) AddChoiceRow("Nova recorrência", "Configure uma movimentação que se repete", com.finanplus.ui.components.Ico.REPEAT, Fin.c.accent2, Fin.c.accent) {
-        nav.open(Sheet.RecurringEdit())
-    }
-    if (com.finanplus.core.Features.visible(st, com.finanplus.core.Feature.SHARED)) AddChoiceRow("Despesa compartilhada", "Divida com outras pessoas e veja quem já pagou", com.finanplus.ui.components.Ico.GROUP, Fin.c.accent2, Fin.c.accent) {
-        nav.open(Sheet.SharedEdit())
+        if (rows.isNotEmpty()) com.finanplus.ui.components.Panel { rows.forEachIndexed { i, r -> r(i == 0) } }
     }
 }
 
+/** Uma das quatro ações do menu do +: ícone em cima, nome e apoio embaixo. */
 @Composable
-private fun AddChoiceRow(title: String, description: String, icon: com.finanplus.ui.components.Ico,
-                         container: androidx.compose.ui.graphics.Color, tint: androidx.compose.ui.graphics.Color,
-                         onClick: () -> Unit) {
-    Glass(Modifier.padding(top = 8.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp, onClick = onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            com.finanplus.ui.components.IconTile(icon, tint, container, size = 44.dp)
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(description, style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
+private fun ChoiceTile(icon: Ico, tone: Tone, title: String, support: String, modifier: Modifier, onClick: () -> Unit) {
+    Glass(modifier, padding = 0.dp, onClick = onClick, wash = tone.wash()) {
+        Column(Modifier.fillMaxWidth().heightIn(min = 108.dp).padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            com.finanplus.ui.components.AppIcon(icon, tone.color(), size = 26.dp)
+            Column(Modifier.padding(top = 12.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp))
+                Text(support, style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
             }
-            com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.NEXT, Fin.c.muted, size = 20.dp)
         }
     }
 }
+
+/** Valor em destaque dentro das folhas (pagar fatura, transferir, devolver): bloco colorido com o número grande no meio. */
+@Composable
+internal fun AmountBlock(label: String, amount: String, onChange: (String) -> Unit, brush: androidx.compose.ui.graphics.Brush, modifier: Modifier = Modifier) {
+    Glass(modifier.padding(bottom = 10.dp), padding = 18.dp, brush = brush) {
+        Text(label, Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted)
+        AmountEntry(amount, onChange, Fin.c.text, autoFocus = false, description = label)
+    }
+}
+
+/** Degradê entre dois assuntos (ex.: lilás do cartão ao azul), para os blocos de valor. */
+@Composable
+internal fun washBrush(a: Tone, b: Tone) = androidx.compose.ui.graphics.Brush.linearGradient(listOf(a.wash(), b.wash()))
 
 @Composable
 internal fun Header(title: String, subtitle: String) {
-    Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-    if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted)
+    Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() })
+    if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted, modifier = Modifier.padding(horizontal = 4.dp))
     Spacer(Modifier.height(12.dp))
 }
 
+/** Excluir no fim do formulário, em vermelho suave. Quem chama sempre confirma antes. */
 @Composable
 internal fun DeleteButton(label: String, onClick: () -> Unit) {
-    // exclusão discreta (texto), sempre com confirmação de quem chama
-    Spacer(Modifier.height(4.dp))
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { com.finanplus.ui.components.DangerText(label, onClick = onClick) }
+    val p = Fin.c
+    Row(
+        Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 52.dp).clip(RoundedCornerShape(50)).background(p.washRed)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        com.finanplus.ui.components.AppIcon(Ico.TRASH, p.red, size = 20.dp)
+        Text(label, Modifier.padding(start = 8.dp), color = p.red, fontWeight = FontWeight.SemiBold, fontSize = 15.5.sp)
+    }
 }
 
 @Composable
-private fun Segmented(options: List<Pair<Kind, String>>, selected: Kind, onSelect: (Kind) -> Unit) {
-    val p = Fin.c
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).clip(RoundedCornerShape(17.dp)).background(p.accent2.copy(alpha = 0.7f)).padding(4.dp)) {
-        options.forEach { (k, l) ->
-            val on = k == selected
-            Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) MaterialTheme.colorScheme.surface else androidx.compose.ui.graphics.Color.Transparent)
-                    .clickable(role = Role.Tab) { onSelect(k) }.semantics { this.selected = on }.padding(vertical = 11.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(l, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Normal) }
-        }
-    }
-}
+private fun Segmented(options: List<Pair<Kind, String>>, selected: Kind, onSelect: (Kind) -> Unit) =
+    com.finanplus.ui.components.SegmentedChoice(options, selected, onSelect = onSelect)
 
 @Composable
 internal fun CheckRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
@@ -386,8 +397,8 @@ private fun GoalMoveView(s: AppState, tx: com.finanplus.core.Tx, close: () -> Un
     val goal = s.goals.firstOrNull { it.id == tx.goalId }
     val saved = tx.kind == Kind.EXPENSE
     Header(if (saved) "Guardado na meta" else "Retirado da meta", goal?.name ?: "Meta excluída")
-    Glass(Modifier.padding(top = 4.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
-        Text(Money.format(tx.value), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = Fin.c.accent)
+    Glass(Modifier.padding(top = 4.dp), padding = 18.dp, brush = washBrush(Tone.GOAL, Tone.NEGATIVE)) {
+        com.finanplus.ui.components.MoneyText(tx.value, style = com.finanplus.ui.theme.BigMoney)
         Text("${tx.date.br()} · ${s.account(tx.accountId)?.name ?: "Conta"}", style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted)
         Text(
             if (saved) "Este valor saiu do saldo da conta para a meta. Não conta como despesa, nem nos limites ou no assistente."
@@ -420,13 +431,16 @@ private fun GoalEditor(s: AppState, sheet: Sheet.GoalEdit, close: () -> Unit) {
     var fromAccount by rememberSaveable { mutableStateOf(true) }
     val lastAccount = g?.let { goal -> s.txs.filter { it.goalId == goal.id && it.kind == Kind.EXPENSE }.maxByOrNull { it.date }?.accountId }
     var goalAccount by rememberSaveable { mutableStateOf(lastAccount?.takeIf { s.account(it) != null } ?: s.accounts[0].id) }
-    Header(if (g == null) "Nova meta" else "Editar meta", if (g == null) "Dê um nome e um valor ao seu objetivo." else "Guardado até agora: ${Money.format(g.saved)}")
+    Header(if (g == null) "Nova meta" else g.name, if (g == null) "Dê um nome e um valor ao seu objetivo." else "Guardado até agora: ${Money.format(g.saved)}")
     Field("Nome", name, { name = it }, maxLength = 60)
     MoneyField("Valor da meta (R$)", target, { target = it })
-    if (g != null) {
-        MoneyField("Guardar ou retirar agora (R$)", move, { move = it }, placeholder = "Ex.: 100 ou -50")
+    DateField("Prazo (opcional)", deadline, { deadline = it }, allowClear = true)
+    MoneyField("Contribuição mensal planejada (opcional)", monthly, { monthly = it })
+    if (g != null) Glass(Modifier.padding(top = 8.dp), padding = 16.dp, brush = washBrush(Tone.GOAL, Tone.NEGATIVE)) {
+        Text("Guardar ou retirar agora", style = MaterialTheme.typography.titleMedium)
+        MoneyField("Valor (R$)", move, { move = it }, placeholder = "Ex.: 100 ou -50")
         val mv = Money.parse(move)
-        if (mv != null && mv != 0L) Glass(Modifier.padding(top = 6.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 13.dp) {
+        if (mv != null && mv != 0L) Column(Modifier.padding(top = 6.dp)) {
             val withdraw = mv < 0
             SwitchRow(
                 if (withdraw) "Devolver para a conta" else "Tirar da conta",
@@ -437,9 +451,7 @@ private fun GoalEditor(s: AppState, sheet: Sheet.GoalEdit, close: () -> Unit) {
             if (fromAccount) SelectField("Conta", s.accounts.map { it.id to it.name }, goalAccount, { goalAccount = it })
         }
     }
-    DateField("Prazo (opcional)", deadline, { deadline = it }, allowClear = true)
-    MoneyField("Contribuição mensal planejada (opcional)", monthly, { monthly = it })
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(14.dp))
     PrimaryButton("Salvar") { apply(Ops.saveGoal(Repo.state.value, g?.id, name, target, move, deadline, monthly, fromAccount, goalAccount), dialogs, close) }
     if (g != null) DeleteButton("Excluir meta") {
         val back = Ops.goalFromAccounts(Repo.state.value, g.id)
@@ -529,10 +541,11 @@ private fun PayInvoiceEditor(s: AppState, cardId: String, close: () -> Unit) {
     var value by rememberSaveable { mutableStateOf(Money.input(cur.open)) }
     var acc by rememberSaveable { mutableStateOf(s.accounts[0].id) }
     var date by rememberSaveable { mutableStateOf<LocalDate?>(LocalDate.now()) }
-    Header("Pagar fatura · ${c.name}", "Fatura de ${cur.ym.label()} · vence ${cur.due.br()} · em aberto ${Money.format(cur.open)}")
-    MoneyField("Valor pago (R$)", value, { value = it })
+    Header("Pagar fatura", "${c.name} · fatura de ${cur.ym.label()} · vence ${cur.due.br()} · em aberto ${Money.format(cur.open)}")
+    AmountBlock("Valor pago (R$)", value, { value = it }, washBrush(Tone.CARD, Tone.PRIMARY))
     SelectField("Pago com a conta", s.accounts.map { it.id to it.name }, acc, { acc = it })
     DateField("Data do pagamento", date, { date = it })
+    Text("Abate o valor da fatura e da conta, sem registrar uma nova despesa.", Modifier.padding(horizontal = 4.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
     Spacer(Modifier.height(8.dp))
     PrimaryButton("Registrar pagamento") { apply(Ops.payInvoice(Repo.state.value, c.id, value, acc, date), dialogs, close) }
 }
@@ -578,10 +591,10 @@ private fun AnticipateParcelsEditor(s: AppState, txId: String, close: () -> Unit
         payNow,
     ) { payNow = it }
     if (payNow && s.accounts.size > 1) SelectField("Pago com a conta", s.accounts.map { it.id to it.name }, acc, { acc = it })
-    Glass(Modifier.padding(top = 12.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
+    Glass(Modifier.padding(top = 12.dp), padding = 18.dp, brush = washBrush(Tone.CARD, Tone.PRIMARY)) {
         Text(if (payNow) "Sai da conta hoje" else "Na fatura de ${openYm.label()}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         Text("${Money.format(sum - off)}" + (if (off > 0) " (${Money.format(sum)} − ${Money.format(off)} de desconto)" else ""),
-            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Fin.c.accent, modifier = Modifier.padding(top = 2.dp))
+            style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 2.dp))
     }
     Spacer(Modifier.height(12.dp))
     PrimaryButton(if (count == 1) "Antecipar 1 parcela" else "Antecipar $count parcelas") {

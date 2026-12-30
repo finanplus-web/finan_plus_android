@@ -55,7 +55,7 @@ class ScreenshotTest {
     private fun tab(label: String) {
         // Ajustes saiu da barra (NAVEGACAO.md): abre pela engrenagem no topo do Início
         if (label == "Ajustes") { tab("Início"); compose.onNode(hasContentDescription("Ajustes")).performClick(); compose.waitForIdle(); return }
-        compose.onNode(hasText(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
+        compose.onNode(hasContentDescription(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
         compose.waitForIdle()
     }
 
@@ -95,7 +95,7 @@ class ScreenshotTest {
         Repo.showForScreenshots(AppState(theme = ThemeId.LIGHT))
         ActivityScenario.launch(MainActivity::class.java).use {
             tab("Meu dinheiro")
-            compose.onNode(hasText("Contas e cartões") and androidx.compose.ui.test.hasClickAction()).performClick()
+            compose.onNode(hasContentDescription("Contas e cartões") and androidx.compose.ui.test.hasClickAction()).performClick()
             compose.waitForIdle()
             for (label in listOf(
                 "Conta principal",

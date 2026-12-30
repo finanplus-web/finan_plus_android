@@ -3,6 +3,23 @@
 
 package com.finanplus.ui.screens
 
+import com.finanplus.ui.components.BlockButton
+import com.finanplus.ui.components.KeyValue
+import com.finanplus.ui.components.Panel
+import com.finanplus.ui.components.PanelRow
+import com.finanplus.ui.components.RowRule
+import com.finanplus.ui.components.Tile
+import com.finanplus.ui.components.TilePair
+import com.finanplus.ui.components.TopAction
+import com.finanplus.ui.components.TopActions
+import com.finanplus.ui.components.IconTile
+import com.finanplus.ui.components.Tone
+import com.finanplus.ui.components.heroBrush
+import com.finanplus.ui.components.color
+import com.finanplus.ui.components.wash
+import com.finanplus.ui.theme.BigMoney
+import com.finanplus.ui.theme.MidMoney
+import com.finanplus.ui.theme.TileMoney
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -70,7 +87,6 @@ import com.finanplus.ui.components.LocalPrivacy
 import com.finanplus.ui.components.LocalToday
 import com.finanplus.ui.components.MoneyText
 import com.finanplus.ui.components.Pill
-import com.finanplus.ui.components.Tone
 import com.finanplus.ui.components.br
 import com.finanplus.ui.components.sensitive
 import com.finanplus.ui.screenPadding
@@ -119,376 +135,238 @@ fun ReportsScreen(s: AppState) {
         }
     }
 
-    LazyColumn(contentPadding = screenPadding(), modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
+    LazyColumn(contentPadding = screenPadding(), modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // topo: o mês, quanto dele já passou e as setas; o PDF leva o mesmo período
         item {
-            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Resumo", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
-                // o que entra neste resumo: a frase fixa virou esta folha
-                val info = stringResource(R.string.summary_info_button)
-                Box(
-                    Modifier.size(48.dp).clip(RoundedCornerShape(24.dp)).clickable(role = Role.Button) { nav.open(Sheet.SummaryInfo) }
-                        .semantics { contentDescription = info },
-                    contentAlignment = Alignment.Center,
-                ) { AppIcon(Ico.INFO, p.muted, size = 22.dp) }
-                // exportar o mesmo período em PDF (dá para trocar o período na própria folha)
-                Pill("PDF", icon = Ico.RECEIPT, modifier = Modifier.semantics { contentDescription = "Exportar relatório em PDF" }) {
-                    nav.open(Sheet.ReportPdf(f.from, f.to))
+            val title = fullMonth?.let { m -> MonthCalendar.monthName(m).replaceFirstChar { it.uppercase() } } ?: Period.label(f.from, f.to)
+            val year = fullMonth?.takeIf { it.year != today.year }?.let { " · ${it.year}" } ?: ""
+            val sub = when (status?.phase) {
+                SummaryView.Phase.IN_PROGRESS -> "Dia ${status.day} de ${status.length}"
+                SummaryView.Phase.CLOSED -> stringResource(R.string.summary_status_closed) + year
+                SummaryView.Phase.FUTURE -> stringResource(R.string.summary_status_future) + year
+                null -> "Período escolhido"
+            }
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+                    Text(title, style = MaterialTheme.typography.headlineMedium.let { if (fullMonth == null) it.copy(fontSize = 21.sp, lineHeight = 26.sp) else it }, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(sub, style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                }
+                TopActions {
+                    TopAction(Ico.PREV, "Mês anterior") { shiftPeriod(nav, -1, today) }
+                    TopAction(Ico.NEXT, "Próximo mês") { shiftPeriod(nav, 1, today) }
+                    TopAction(Ico.PDF, "Exportar relatório em PDF") { nav.open(Sheet.ReportPdf(f.from, f.to)) }
                 }
             }
         }
-        item { PeriodBar(nav, today) }
-        status?.let { st -> item { StatusBadge(st) } }
         if (acc != null) item {
             val (carried, closing) = acc
-            Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
-                Text("Saldo acumulado", style = MaterialTheme.typography.bodySmall, color = p.muted)
-                MoneyText(closing, color = if (closing < 0) p.red else p.accent, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold))
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Vindo dos meses anteriores", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = p.muted)
-                    MoneyText(carried, color = if (carried < 0) p.red else p.text, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
-                }
+            Glass(padding = 18.dp) {
+                Text("Saldo acumulado", style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                MoneyText(closing, color = if (closing < 0) p.red else p.text, style = MidMoney)
+                KeyValue("Vindo dos meses anteriores", Modifier.padding(top = 6.dp)) { MoneyText(carried, color = if (carried < 0) p.red else p.text, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)) }
                 Text(
                     "Saldo das contas ao fim do período, com o saldo inicial e o que sobrou dos meses anteriores (opção em Ajustes › Cálculo do saldo).",
-                    style = MaterialTheme.typography.labelSmall, color = p.muted, modifier = Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 4.dp),
                 )
             }
         }
-        if (flow.income == 0L && flow.expense == 0L) item {
+        if (flow.income == 0L && flow.expense == 0L) {
             // nada realizado: em vez de zeros, mostra o que está pendente e leva ao calendário
-            val pend = remember(inRange) { Period.pending(inRange) }
-            Glass(Modifier.fillMaxWidth().padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
-                val name = fullMonth?.let { MonthCalendar.monthName(it) } ?: "este período"
-                Text("Nada realizado em $name ainda", fontWeight = FontWeight.Bold)
-                if (pend.toReceive > 0 || pend.toPay > 0) {
-                    Text("Os relatórios mostram o que já foi pago ou recebido. Por enquanto, está pendente:", style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 2.dp))
-                    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MiniBox("A receber", pend.toReceive, p.green, Modifier.weight(1f))
-                        MiniBox("A pagar", pend.toPay, p.red, Modifier.weight(1f))
-                    }
-                } else Text("Os relatórios mostram o que já foi pago ou recebido. Troque o período ou marque lançamentos como pagos.", style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 2.dp))
-                if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.CALENDAR)) Row(
-                    Modifier.padding(top = 6.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) {
-                        nav.movesView = MovesView.CALENDAR
-                        nav.calMonth = (f.from ?: today).ym()
-                        nav.tab = Tab.MOVES
-                    }.padding(vertical = 10.dp, horizontal = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("Ver no calendário", color = p.accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                    AppIcon(Ico.NEXT, p.accent, size = 18.dp)
+            val pend = Period.pending(inRange)
+            val waiting = pend.toReceive > 0 || pend.toPay > 0
+            item {
+                Glass(padding = 20.dp, brush = washBrush(Tone.PRIMARY, Tone.CARD)) {
+                    val name = fullMonth?.let { MonthCalendar.monthName(it) } ?: "este período"
+                    Text("Nada realizado em $name ainda", style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp))
+                    Text(
+                        if (waiting) "O Resumo mostra o que já foi pago ou recebido. Por enquanto, está pendente:"
+                        else "O Resumo mostra o que já foi pago ou recebido. Troque o período ou marque lançamentos como pagos.",
+                        style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+            if (waiting) item {
+                TilePair(
+                    { m -> Tile(Ico.UP, Tone.POSITIVE, "A receber", m, support = nextIncome?.let { "Próximo em ${it.date.format(DM)}" }) { MoneyText(pend.toReceive, style = TileMoney) } },
+                    { m -> Tile(Ico.DOWN, Tone.NEGATIVE, "A pagar", m) { MoneyText(pend.toPay, style = TileMoney) } },
+                )
+            }
+            if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.CALENDAR)) item {
+                BlockButton("Ver no calendário", Modifier.fillMaxWidth(), icon = Ico.CALENDAR, quiet = true) {
+                    nav.movesView = MovesView.CALENDAR
+                    nav.calMonth = (f.from ?: today).ym()
+                    nav.tab = Tab.MOVES
                 }
             }
         } else {
-            // 1) resultado, com o saldo previsto do fim do mês (o mesmo cálculo do Início)
+            // 1) a resposta: sobrou ou faltou
             item {
                 val result = flow.balance
-                val forecastEnd = fullMonth?.takeIf { !it.isBefore(today.ym()) }?.atEndOfMonth()
                 val label = when {
-                    status?.phase == SummaryView.Phase.IN_PROGRESS -> R.string.summary_result_now
-                    status != null -> R.string.summary_result_month
-                    else -> R.string.summary_result_period
+                    status?.phase == SummaryView.Phase.IN_PROGRESS -> if (result < 0) "Faltou até agora" else "Sobrou até agora"
+                    fullMonth != null -> if (result < 0) "Faltou no mês" else "Sobrou no mês"
+                    else -> if (result < 0) "Faltou no período" else "Sobrou no período"
                 }
-                Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(label), style = MaterialTheme.typography.bodySmall, color = p.muted)
-                            MoneyText(
-                                result, color = when { result < 0 -> p.red; result > 0 -> p.green; else -> p.text },
-                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                            )
-                        }
-                        if (forecastEnd != null) {
-                            val future = remember(s, forecastEnd, today) { com.finanplus.core.Totals.forecastAt(s, forecastEnd, today) }
-                            Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 12.dp)) {
-                                Text(stringResource(R.string.summary_forecast, forecastEnd.format(DM)), style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                MoneyText(future, color = if (future < 0) p.red else p.accent, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
-                            }
-                        }
+                Glass(padding = 0.dp, brush = if (result < 0) heroBrush() else washBrush(Tone.POSITIVE, Tone.PRIMARY)) {
+                    Row(Modifier.padding(start = 18.dp, end = 6.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), color = p.muted)
+                        TopAction(Ico.INFO, stringResource(R.string.summary_info_button), p.muted) { nav.open(Sheet.SummaryInfo) }
                     }
-                    if (goalMoves.saved > 0L || goalMoves.withdrawn > 0L) {
-                        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            AppIcon(Ico.GOAL, p.goal, size = 18.dp)
-                            Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                                Text(stringResource(R.string.summary_goals_saved), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                                Text(stringResource(R.string.summary_goals_hint), style = MaterialTheme.typography.labelSmall, color = p.muted)
-                            }
-                            MoneyText(goalMoves.net, color = p.goal, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold))
-                        }
+                    Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 18.dp)) {
+                        MoneyText(kotlin.math.abs(result), color = if (result < 0) p.red else p.text, style = BigMoney)
+                        val used = if (flow.income > 0) Math.round(flow.expense * 100.0 / flow.income) else null
+                        Text(
+                            when {
+                                hide -> "Valores ocultos."
+                                used == null -> "Nada foi recebido neste período."
+                                flow.expense == 0L -> "Nenhum gasto registrado."
+                                else -> "Você gastou $used% do que entrou."
+                            },
+                            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), modifier = Modifier.padding(top = 5.dp),
+                        )
                     }
                 }
             }
-            // 2) receitas e despesas: comparação só quando o período anterior tem dados
+            // 2) entrou e gastou: comparação só quando o período anterior tem dados; tocar abre os lançamentos
             item {
-                val deltaLabel = when {
-                    cmp == null -> R.string.summary_delta_period
-                    fullMonth == null -> R.string.summary_delta_period
-                    fullMonth == today.ym() -> R.string.summary_delta_same_days
-                    else -> R.string.summary_delta_month
-                }
                 @Composable fun delta(cur: Long, old: Long?): String? {
                     val d = SummaryView.delta(cur, prev, old ?: 0L) ?: return null
                     // com "Ocultar valores", a variação também fica oculta (revelaria a proporção entre os períodos)
                     if (hide) return stringResource(R.string.summary_delta_hidden)
-                    return stringResource(deltaLabel, (if (d.up) "+" else "−") + Money.format(kotlin.math.abs(d.amount)))
+                    val than = when {
+                        cmp == null || fullMonth == null -> "que no período anterior"
+                        else -> "que em ${MonthCalendar.monthName(fullMonth.minusMonths(1))}" + if (fullMonth == today.ym()) ", nos mesmos dias" else ""
+                    }
+                    return Money.format(kotlin.math.abs(d.amount)) + (if (d.up) " a mais " else " a menos ") + than
                 }
                 val incomeNote = if (flow.income > 0L) null
                     else nextIncome?.let { stringResource(R.string.summary_next_income, money(it.amount), it.date.format(DM)) }
                         ?: stringResource(R.string.summary_nothing_pending)
-                val cardNote = cardSpend?.let { c ->
-                    if (c.invoiceDue != null) stringResource(R.string.summary_card_spend, money(c.amount), c.invoiceDue.format(DM))
-                    else stringResource(R.string.summary_card_spend_no_date, money(c.amount))
-                }
-                // os dois cartões com a mesma altura, mesmo quando uma nota quebra em duas linhas
-                Row(Modifier.padding(top = 8.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SumBox(stringResource(R.string.summary_income), Ico.UP, flow.income, p.green, listOfNotNull(delta(flow.income, prev?.income), incomeNote), Modifier.weight(1f).fillMaxHeight())
-                    SumBox(stringResource(R.string.summary_expenses), Ico.DOWN, flow.expense, p.red, listOfNotNull(delta(flow.expense, prev?.expense), cardNote), Modifier.weight(1f).fillMaxHeight())
-                }
-            }
-            item {
-                val sources = remember(inRange) {
-                    inRange.asSequence()
-                        .filter { it.kind == Kind.INCOME && it.paid && it.isFlow }
-                        .groupBy { it.category.ifBlank { "Sem categoria" } }
-                        .map { (category, txs) -> category to txs.sumOf { it.value } }
-                        .sortedByDescending { it.second }
-                }
-                MoneyFlowCard(sources, flow.income, flow.expense, goalMoves.net, nextIncome, fullMonth != null, hide)
+                val incomeDelta = delta(flow.income, prev?.income); val expenseDelta = delta(flow.expense, prev?.expense)
+                TilePair(
+                    { m -> Tile(Ico.UP, Tone.POSITIVE, stringResource(R.string.summary_income), m, support = incomeNote ?: incomeDelta, minHeight = 132.dp, onClick = { openMoves(nav, null, f.from, f.to, Kind.INCOME, paid = true) }) { MoneyText(flow.income, style = TileMoney) } },
+                    { m -> Tile(Ico.DOWN, Tone.NEGATIVE, stringResource(R.string.summary_expenses), m, support = expenseDelta, minHeight = 132.dp, onClick = { openMoves(nav, null, f.from, f.to, Kind.EXPENSE, paid = true) }) { MoneyText(flow.expense, style = TileMoney) } },
+                )
             }
         }
+        // 3) para onde foi: cada categoria com a sua cor
         if (categories.all.isNotEmpty()) item {
-            Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card) {
-                Column2("Despesas", stringResource(R.string.summary_categories_title))
-                categories.top.forEach { r -> CategoryLine(r, categories.total, s.limits[r.name], onClick = null) }
+            Glass(padding = 18.dp) {
+                Text(stringResource(R.string.summary_categories_title), style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), modifier = Modifier.semantics { heading() })
+                val colors = categoryColors(categories.all.map { it.name })
+                val biggest = maxOf(categories.top.maxOf { it.value }, categories.others?.value ?: 0L, 1L)
+                categories.top.forEach { r -> CategoryLine(r, biggest, colors.getValue(r.name), s.limits[r.name], onClick = null) }
                 categories.others?.let { o ->
                     CategoryLine(
-                        o.copy(name = stringResource(R.string.summary_others)), categories.total, null,
+                        o.copy(name = stringResource(R.string.summary_others)), biggest, OTHERS_COLOR, null,
                         subtitle = pluralStringResource(R.plurals.summary_others_count, categories.othersCount, categories.othersCount),
                     ) { nav.open(Sheet.AllCategories(f.from, f.to)) }
                 }
             }
         }
+        // 4) o que não é despesa ou ainda vai sair: metas e fatura
+        val showGoals = goalMoves.saved > 0L || goalMoves.withdrawn > 0L
+        if (showGoals || cardSpend != null) item {
+            Panel {
+                if (showGoals) PanelRow(
+                    stringResource(R.string.summary_goals_saved), subtitle = stringResource(R.string.summary_goals_hint), icon = Ico.GOAL, tone = Tone.GOAL, first = true,
+                    trailing = { MoneyText(goalMoves.net, style = MaterialTheme.typography.bodyLarge) },
+                )
+                cardSpend?.let { c ->
+                    PanelRow(
+                        "No cartão", subtitle = if (c.invoiceDue != null) "Dos gastos, entra na fatura de ${c.invoiceDue.format(DM)}" else "Parte dos gastos do período", icon = Ico.CARD, tone = Tone.CARD, first = !showGoals,
+                        trailing = { MoneyText(c.amount, style = MaterialTheme.typography.bodyLarge) },
+                    )
+                }
+            }
+        }
         if (evolution.isNotEmpty()) item {
-            Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card) {
-                Column2("Evolução", stringResource(R.string.summary_evolution_sub))
+            Glass(padding = 18.dp) {
+                Text(if (evolution.size > 1) "Últimos ${evolution.size} meses" else "Seu primeiro mês", style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), modifier = Modifier.semantics { heading() })
                 EvolutionChart(evolution, hide) { m -> nav.open(Sheet.MonthDetail(m.ym.year, m.ym.monthValue)) }
             }
         }
     }
 }
 
-/** Selo do mês: "Mês em andamento · dia 2 de 30" ou "Mês encerrado". */
-@Composable
-private fun StatusBadge(st: SummaryView.MonthStatus) {
-    val p = Fin.c
-    val (text, tint) = when (st.phase) {
-        SummaryView.Phase.IN_PROGRESS -> stringResource(R.string.summary_status_progress, st.day, st.length) to p.accent
-        SummaryView.Phase.CLOSED -> stringResource(R.string.summary_status_closed) to p.muted
-        SummaryView.Phase.FUTURE -> stringResource(R.string.summary_status_future) to p.muted
-    }
-    Row(
-        Modifier.padding(top = 4.dp).clip(RoundedCornerShape(99.dp)).background(tint.copy(alpha = if (p.dark) 0.16f else 0.12f)).padding(horizontal = 11.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AppIcon(Ico.CALENDAR, tint, size = 15.dp)
-        Spacer(Modifier.width(6.dp))
-        Text(text, color = tint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+/** Cores das barras de "Para onde foi": uma por categoria, com claridades parecidas nos temas claros e escuros. */
+private val CATEGORY_COLORS = listOf(0xFF5B7FE0, 0xFF3F9F78, 0xFF8A63DC, 0xFFD98A3A, 0xFFD3647A, 0xFF3D94A8, 0xFFB98516, 0xFFB05FB8, 0xFF6F9A3C, 0xFFC4683F).map { Color(it) }
+private val OTHERS_COLOR = Color(0xFF8790A5)
+
+/** Cada categoria recebe uma cor pelo nome (a mesma todo mês) e, se já estiver em uso na lista, a próxima livre. */
+private fun categoryColors(names: List<String>): Map<String, Color> {
+    val preferred = mapOf(Ico.HOME to 0, Ico.FOOD to 1, Ico.EDUCATION to 2, Ico.LEISURE to 3, Ico.HEALTH to 4, Ico.SUBSCRIPTIONS to 5, Ico.TRANSPORT to 6)
+    val used = HashSet<Int>()
+    return names.sorted().associateWith { n ->
+        val want = com.finanplus.ui.components.categoryIcon(n)?.let { preferred[it] } ?: Math.floorMod(n.hashCode(), CATEGORY_COLORS.size)
+        val k = (0 until CATEGORY_COLORS.size).map { (want + it) % CATEGORY_COLORS.size }.firstOrNull { it !in used } ?: want
+        used += k; CATEGORY_COLORS[k]
     }
 }
 
-/** Uma linha de "Despesas por categoria": ícone, nome, valor, barra proporcional e subtítulo (cartão ou limite). */
+/** Uma linha de "Para onde foi": nome, valor e barra na cor da categoria (a maior ocupa a largura toda). */
 @Composable
-private fun CategoryLine(row: SummaryView.CatRow, total: Long, limit: Long?, subtitle: String? = null, onClick: (() -> Unit)?) {
+private fun CategoryLine(row: SummaryView.CatRow, biggest: Long, color: Color, limit: Long?, subtitle: String? = null, detailed: Boolean = false, onClick: (() -> Unit)?) {
     val p = Fin.c
     val hide = LocalPrivacy.current
-    val others = subtitle != null
     val over = limit != null && row.value > limit
-    Row(
-        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .heightIn(min = 52.dp).padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        Modifier.fillMaxWidth().padding(top = 6.dp).then(if (onClick != null) Modifier.clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .heightIn(min = if (onClick != null) 48.dp else 0.dp).padding(vertical = 4.dp),
     ) {
-        CategoryTile(if (others) "" else row.name, Tone.NEGATIVE, size = 36.dp, icon = if (others) Ico.OTHER else null)
-        Column(Modifier.weight(1f).padding(start = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (row.name == SummaryView.NO_CATEGORY) stringResource(R.string.summary_no_category) else row.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                MoneyText(row.value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
-                if (onClick != null) AppIcon(Ico.NEXT, p.muted, size = 18.dp)
-            }
-            Bar(if (total > 0) row.value.toFloat() / total else 0f, if (over) p.red else p.red.copy(alpha = 0.75f), Modifier.padding(top = 4.dp).sensitive(hide), height = 8.dp)
-            val sub = subtitle ?: row.cards.takeIf { it.isNotEmpty() }?.let { pluralStringResource(R.plurals.summary_in_cards, it.size, it.joinToString(", ")) }
-            if (sub != null) Text(sub, style = MaterialTheme.typography.labelSmall, color = p.muted, modifier = Modifier.padding(top = 3.dp))
-            if (limit != null) Text(
-                stringResource(if (over) R.string.summary_limit_over else R.string.summary_limit_ok, if (hide) "R$ ••••" else Money.format(limit)),
-                style = MaterialTheme.typography.labelSmall, color = if (over) p.red else p.muted,
-            )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (row.name == SummaryView.NO_CATEGORY) stringResource(R.string.summary_no_category) else row.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            MoneyText(row.value, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp))
+            if (onClick != null) AppIcon(Ico.NEXT, p.muted, Modifier.padding(start = 4.dp), size = 16.dp)
         }
+        Bar(row.value.toFloat() / biggest, color, Modifier.padding(top = 6.dp).sensitive(hide), height = 8.dp)
+        val sub = listOfNotNull(
+            subtitle ?: row.cards.takeIf { detailed && it.isNotEmpty() }?.let { pluralStringResource(R.plurals.summary_in_cards, it.size, it.joinToString(", ")) },
+            // no Resumo, o limite só é citado quando passou; a lista completa mostra sempre
+            limit?.takeIf { over || detailed }?.let { stringResource(if (over) R.string.summary_limit_over else R.string.summary_limit_ok, if (hide) "R$ ••••" else Money.format(it)) },
+        )
+        if (sub.isNotEmpty()) Text(sub.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = if (over) p.red else p.muted, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
-/** Receitas em verde escuro e despesas em vermelho claro: tons do tema com diferença de claridade (daltonismo). */
-@Composable
-private fun incomeBarColor(): Color = lerp(Fin.c.green, Color.Black, 0.30f)
-@Composable
-private fun expenseBarColor(): Color = lerp(Fin.c.red, Color.White, 0.35f)
-
-/**
- * Evolução dos últimos meses com lançamentos: valor pequeno sobre cada barra, "até dia X" no mês em andamento,
- * legenda em texto e toque no mês para abrir o detalhe.
- */
+/** Evolução dos últimos meses com lançamentos: o mês atual em cor cheia, os outros mais claros; tocar em um abre o detalhe. */
 @Composable
 private fun EvolutionChart(months: List<SummaryView.EvoMonth>, hide: Boolean, onMonth: (SummaryView.EvoMonth) -> Unit) {
     val p = Fin.c
-    val inc = incomeBarColor(); val exp = expenseBarColor()
     val max = maxOf(1L, months.maxOf { maxOf(it.income, it.expense) })
     val monthFmt = DateTimeFormatter.ofPattern("MMMM yyyy", com.finanplus.ui.components.BR)
     val desc = months.joinToString("; ") { m -> m.ym.format(monthFmt) + if (hide) "" else ": receitas ${Money.format(m.income)}, despesas ${Money.format(m.expense)}" }
     val chartDesc = stringResource(R.string.summary_evolution_chart_desc, desc)
-    val barArea = 84.dp
-    Row(Modifier.fillMaxWidth().semantics { contentDescription = chartDesc }, horizontalArrangement = Arrangement.SpaceEvenly) {
+    val barArea = 100.dp
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp).semantics { contentDescription = chartDesc }, horizontalArrangement = Arrangement.SpaceEvenly) {
         months.forEach { m ->
             val name = m.ym.format(monthFmt)
             val itemDesc = if (hide) stringResource(R.string.summary_evolution_month_desc_hidden, name)
                 else stringResource(R.string.summary_evolution_month_desc, name, Money.format(m.income), Money.format(m.expense))
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onMonth(m) }
+                Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { onMonth(m) }
                     .semantics(mergeDescendants = true) { contentDescription = itemDesc }.padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // valores empilhados acima do par de barras (lado a lado eles se sobrepunham: "1,5 mil,7 mil")
-                Column(Modifier.height(26.dp).clearAndSetSemantics { }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                    if (m.income > 0) Text(if (hide) "••" else SummaryView.short(m.income), fontSize = 9.sp, lineHeight = 11.sp, color = p.green, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-                    if (m.expense > 0) Text(if (hide) "••" else SummaryView.short(m.expense), fontSize = 9.sp, lineHeight = 11.sp, color = p.red, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-                }
-                Row(Modifier.height(barArea + 4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
-                    listOf(m.income to inc, m.expense to exp).forEach { (v, color) ->
+                Row(Modifier.height(barArea + 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
+                    listOf(m.income to p.green, m.expense to p.red).forEach { (v, color) ->
                         // mês sem valor não ganha barra; valor pequeno ganha um traço mínimo
-                        Box(Modifier.width(18.dp).height(if (v > 0) maxOf(3f, barArea.value * v / max).dp else 0.dp).sensitive(hide).clip(RoundedCornerShape(6.dp)).background(color))
+                        Box(Modifier.width(15.dp).height(if (v > 0) maxOf(3f, barArea.value * v / max).dp else 0.dp).sensitive(hide).clip(RoundedCornerShape(6.dp)).background(color.copy(alpha = if (m.current) 1f else 0.45f)))
                     }
                 }
-                Text(m.ym.format(DateTimeFormatter.ofPattern("MMM", com.finanplus.ui.components.BR)), style = MaterialTheme.typography.labelSmall, color = p.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
-                if (m.current) Text(stringResource(R.string.summary_evolution_until_day, LocalToday.current.dayOfMonth), fontSize = 9.sp, color = p.accent, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(
+                    m.ym.format(DateTimeFormatter.ofPattern("MMM", com.finanplus.ui.components.BR)).removeSuffix("."),
+                    style = MaterialTheme.typography.bodySmall, color = if (m.current) p.accent else p.muted, fontWeight = if (m.current) FontWeight.SemiBold else FontWeight.Normal,
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
+                )
             }
         }
     }
     Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.size(10.dp)) { drawCircle(inc) }
-        Text(stringResource(R.string.summary_income), Modifier.padding(start = 5.dp, end = 14.dp), style = MaterialTheme.typography.labelSmall, color = p.muted)
-        Canvas(Modifier.size(10.dp)) { drawCircle(exp) }
-        Text(stringResource(R.string.summary_expenses), Modifier.padding(start = 5.dp), style = MaterialTheme.typography.labelSmall, color = p.muted)
-    }
-}
-
-private data class FlowPart(val label: String, val value: Long, val color: Color)
-
-/**
- * Fluxo agregado do período: "Entrou" e "Saiu ou foi para o cartão" (despesas e guardado em metas, com
- * percentuais que somam 100%). Não associa uma entrada a uma despesa específica.
- */
-@Composable
-private fun MoneyFlowCard(
-    sources: List<Pair<String, Long>>,
-    income: Long,
-    expense: Long,
-    toGoals: Long,
-    nextIncome: com.finanplus.core.Due?,
-    isMonth: Boolean,
-    hide: Boolean,
-) {
-    val p = Fin.c
-    val money = rememberMoneyFmt()
-    val goals = maxOf(0L, toGoals)
-    val totalOut = expense + goals
-    val scale = maxOf(income, totalOut, 1L)
-    val out = listOfNotNull(
-        FlowPart("Despesas", expense, p.red).takeIf { expense > 0L },
-        FlowPart(stringResource(R.string.summary_goals_saved), goals, p.goal).takeIf { goals > 0L },
-    )
-    val outPct = SummaryView.percents(out.map { it.value })
-    val inPct = SummaryView.percents(sources.map { it.second })
-    val description = stringResource(R.string.summary_flow_chart_desc, if (hide) "valor oculto" else Money.format(income), if (hide) "valor oculto" else Money.format(totalOut))
-    Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card) {
-        Column2("Análises", stringResource(R.string.summary_flow_title))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.summary_flow_in), Modifier.weight(1f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-            if (income > 0L) MoneyText(income, color = p.green, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold))
-        }
-        if (income == 0L) {
-            // sem recebimento: uma linha neutra no lugar da barra vazia
-            Text(
-                if (nextIncome != null) stringResource(R.string.summary_flow_none_received, money(nextIncome.amount), nextIncome.date.format(DM))
-                else stringResource(if (isMonth) R.string.summary_flow_none_pending else R.string.summary_flow_none_pending_period),
-                style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(top = 6.dp),
-            )
-        } else {
-            SegmentedFlowBar(listOf(FlowPart(stringResource(R.string.summary_flow_in), income, p.green)), scale, hide)
-            FlowLegend(sources.map { FlowPart(it.first, it.second, p.green) }, inPct, hide)
-        }
-        Spacer(Modifier.height(16.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.summary_flow_out), Modifier.weight(1f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-            if (totalOut > 0L) MoneyText(totalOut, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold))
-        }
-        if (out.isEmpty()) {
-            Text(stringResource(R.string.summary_flow_no_expense), style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 6.dp))
-        } else {
-            SegmentedFlowBar(out, scale, hide)
-            // nomes sempre visíveis (a cor sozinha não basta)
-            FlowLegend(out, outPct, hide)
-        }
-        Spacer(Modifier.height(1.dp).semantics { contentDescription = description })
-    }
-}
-
-@Composable
-private fun SegmentedFlowBar(parts: List<FlowPart>, scale: Long, hide: Boolean) {
-    val p = Fin.c
-    Canvas(
-        Modifier.fillMaxWidth().height(14.dp).padding(top = 4.dp).sensitive(hide)
-            .semantics { contentDescription = "Gráfico de barras proporcionais do fluxo de dinheiro" },
-    ) {
-        val totalWidth = size.width
-        var left = 0f
-        val radius = CornerRadius(size.height / 2f, size.height / 2f)
-        parts.forEach { part ->
-            val width = totalWidth * (part.value.toDouble() / scale.coerceAtLeast(1L)).toFloat()
-            if (width > 0f) {
-                drawRoundRect(part.color, Offset(left, 0f), Size(width, size.height), radius)
-                left += width
-            }
-        }
-        if (left < totalWidth) drawRoundRect(p.track, Offset(left, 0f), Size(totalWidth - left, size.height), radius)
-    }
-}
-
-@Composable
-private fun FlowLegend(parts: List<FlowPart>, percents: List<Int>, hide: Boolean) {
-    val p = Fin.c
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        parts.forEachIndexed { i, part ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Canvas(Modifier.width(12.dp).height(12.dp)) { drawCircle(part.color) }
-                Text(part.label, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Column(horizontalAlignment = Alignment.End) {
-                    MoneyText(part.value, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold))
-                    Text(if (hide) "••%" else "${percents.getOrElse(i) { 0 }}%", style = MaterialTheme.typography.labelSmall, color = p.muted)
-                }
-            }
-        }
-    }
-}
-
-/** Receitas ou despesas do período, com as linhas de apoio embaixo (comparação, próxima entrada, cartão). */
-@Composable
-private fun SumBox(label: String, icon: Ico, value: Long, color: Color, notes: List<String>, modifier: Modifier) {
-    val p = Fin.c
-    Glass(modifier, radius = com.finanplus.ui.theme.FinRadius.card, padding = 13.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(icon, p.muted, size = 14.dp)
-            Spacer(Modifier.width(3.dp))
-            Text(label, style = MaterialTheme.typography.bodySmall, color = p.muted)
-        }
-        MoneyText(value, color = color, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
-        notes.forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = p.muted, modifier = Modifier.padding(top = 2.dp)) }
+        Box(Modifier.size(9.dp).clip(RoundedCornerShape(50)).background(p.green))
+        Text("Receitas", Modifier.padding(start = 6.dp, end = 16.dp), style = MaterialTheme.typography.bodySmall, color = p.muted)
+        Box(Modifier.size(9.dp).clip(RoundedCornerShape(50)).background(p.red))
+        Text("Despesas", Modifier.padding(start = 6.dp), style = MaterialTheme.typography.bodySmall, color = p.muted)
     }
 }
 
@@ -497,12 +375,17 @@ private fun SumBox(label: String, icon: Ico, value: Long, color: Color, notes: L
 /** Botão "info" do cabeçalho: o que entra neste resumo. */
 @Composable
 fun SummaryInfoSheet() {
-    val p = Fin.c
-    Text(stringResource(R.string.summary_info_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-    listOf(R.string.summary_info_realized, R.string.summary_info_expenses, R.string.summary_info_goals, R.string.summary_info_month).forEach { id ->
-        Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.Top) {
-            AppIcon(Ico.CHECK, p.accent, size = 18.dp)
-            Text(stringResource(id), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 10.dp))
+    Header(stringResource(R.string.summary_info_title), "")
+    Panel {
+        listOf(
+            Triple(R.string.summary_info_realized, Ico.CHECK_CIRCLE, Tone.POSITIVE), Triple(R.string.summary_info_expenses, Ico.CARD, Tone.CARD),
+            Triple(R.string.summary_info_goals, Ico.GOAL, Tone.GOAL), Triple(R.string.summary_info_month, Ico.CALENDAR, Tone.PRIMARY),
+        ).forEachIndexed { i, (id, icon, tone) ->
+            if (i > 0) RowRule()
+            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconTile(icon, tone.color(), tone.wash())
+                Text(stringResource(id), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp))
+            }
         }
     }
 }
@@ -510,14 +393,14 @@ fun SummaryInfoSheet() {
 /** "Outras": a lista completa de categorias do período. */
 @Composable
 fun AllCategoriesSheet(s: AppState, from: LocalDate?, to: LocalDate?) {
-    val p = Fin.c
     val rows = remember(s, from, to) {
         val list = s.txs.filter { (from == null || !it.date.isBefore(from)) && (to == null || !it.date.isAfter(to)) }
         SummaryView.categories(s, list)
     }
-    Text(stringResource(R.string.summary_all_categories), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-    Text(Period.label(from, to), style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(bottom = 6.dp))
-    rows.all.forEach { r -> CategoryLine(r, rows.total, s.limits[r.name], onClick = null) }
+    Header(stringResource(R.string.summary_all_categories), Period.label(from, to))
+    if (rows.all.isEmpty()) return
+    val colors = categoryColors(rows.all.map { it.name })
+    Glass(padding = 18.dp) { rows.all.forEach { r -> CategoryLine(r, rows.all.maxOf { it.value }.coerceAtLeast(1L), colors.getValue(r.name), s.limits[r.name], detailed = true, onClick = null) } }
 }
 
 /** Evolução › toque em um mês: receitas, despesas, guardado em metas e o resultado. */
@@ -529,39 +412,15 @@ fun MonthDetailSheet(s: AppState, ym: YearMonth, close: () -> Unit) {
     val txs = remember(s, ym) { s.txs.filter { it.date.ym() == ym } }
     val fl = remember(txs) { Finance.flow(txs) }
     val g = remember(txs) { Finance.goalMoves(txs) }
-    Text(MonthCalendar.monthTitle(ym), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-    if (ym == today.ym()) Text(stringResource(R.string.summary_month_until, today.dayOfMonth), style = MaterialTheme.typography.bodySmall, color = p.muted)
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(18.dp)).background(innerBg()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        DetailRow(Ico.UP, stringResource(R.string.summary_income), fl.income, p.green)
-        DetailRow(Ico.DOWN, stringResource(R.string.summary_expenses), fl.expense, p.red)
-        DetailRow(Ico.GOAL, stringResource(R.string.summary_goals_saved), g.net, p.goal)
-        DetailRow(Ico.CHECK, stringResource(R.string.summary_month_result), fl.balance, when { fl.balance < 0 -> p.red; fl.balance > 0 -> p.green; else -> p.text })
+    Header(MonthCalendar.monthTitle(ym), if (ym == today.ym()) stringResource(R.string.summary_month_until, today.dayOfMonth) else if (ym.isBefore(today.ym())) stringResource(R.string.summary_status_closed) else "")
+    Glass(padding = 18.dp, brush = if (fl.balance < 0) heroBrush() else washBrush(Tone.POSITIVE, Tone.PRIMARY)) {
+        Text(stringResource(R.string.summary_month_result), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+        MoneyText(fl.balance, color = if (fl.balance < 0) p.red else p.text, style = BigMoney.copy(fontSize = 35.sp), modifier = Modifier.padding(bottom = 10.dp))
+        val style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        KeyValue("Receitas") { MoneyText(fl.income, color = p.green, style = style) }
+        KeyValue("Despesas") { MoneyText(fl.expense, color = p.red, style = style) }
+        if (g.saved > 0L || g.withdrawn > 0L) KeyValue(stringResource(R.string.summary_goals_saved)) { MoneyText(g.net, color = p.goal, style = style) }
     }
-    Row(
-        Modifier.padding(top = 8.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) {
-            openMoves(nav, null, ym.atDay(1), ym.atEndOfMonth()); close()
-        }.padding(horizontal = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(stringResource(R.string.summary_month_detail_open), color = p.accent, fontWeight = FontWeight.Bold)
-        AppIcon(Ico.NEXT, p.accent, size = 18.dp)
-    }
-}
-
-@Composable
-private fun DetailRow(icon: Ico, label: String, value: Long, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        AppIcon(icon, color, size = 18.dp)
-        Text(label, Modifier.weight(1f).padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium)
-        MoneyText(value, color = color, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.ExtraBold))
-    }
-}
-
-@Composable
-private fun MiniBox(label: String, value: Long, color: androidx.compose.ui.graphics.Color, modifier: Modifier) {
-    val p = Fin.c
-    Column(modifier.clip(RoundedCornerShape(15.dp)).background(p.accent2).padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = p.muted)
-        MoneyText(value, color = color, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
-    }
+    Spacer(Modifier.height(14.dp))
+    com.finanplus.ui.components.PrimaryButton(stringResource(R.string.summary_month_detail_open)) { openMoves(nav, null, ym.atDay(1), ym.atEndOfMonth()); close() }
 }

@@ -17,6 +17,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -61,19 +62,43 @@ data class Palette(
     /** fundo dos cartões "Falta receber" e "Falta pagar". null = superfície com um toque de verde ou vermelho */
     val incomeBg: Color? = null,
     val expenseBg: Color? = null,
+    /** borda dos blocos: só existe com o efeito vidro; sem ele, os blocos não têm contorno */
+    val rim: Color = Color.Transparent,
 ) {
-    val goalContainer: Color get() = goal.copy(alpha = if (dark) 0.18f else 0.13f)
-    val cardContainer: Color get() = card.copy(alpha = if (dark) 0.18f else 0.12f)
+    // ---- visual "Hoje em um relance": um fundo suave por assunto, com contraste de pelo menos 4,5:1 com a cor do assunto
+    /** contas, ações e a aba ativa */
+    val washBlue: Color get() = when { hero != null -> if (dark) heroInner ?: hero else hero; dark -> Color(0xFF1B2A52); else -> Color(0xFFDBE5FE) }
+    /** dinheiro que entrou */
+    val washGreen: Color get() = incomeBg ?: if (dark) Color(0xFF12352A) else Color(0xFFD6EFE2)
+    /** dinheiro que saiu, atraso e exclusão */
+    val washRed: Color get() = expenseBg ?: if (dark) Color(0xFF3A1A24) else Color(0xFFFBE1E5)
+    /** metas */
+    val washGoal: Color get() = if (dark) Color(0xFF3A2814) else Color(0xFFF9E7CA)
+    /** cartão de crédito */
+    val washCard: Color get() = if (dark) Color(0xFF2F2350) else Color(0xFFE6DCFB)
+    /** o que não tem assunto próprio (opções, simulador, categorias) */
+    val washGray: Color get() = if (hero != null) accent2 else if (dark) Color(0xFF222836) else Color(0xFFE4E9F3)
+    /** segundo tom do bloco principal, ao lado do vermelho suave */
+    val heroEnd: Color get() = when { hero != null -> if (dark) hero else heroInner ?: hero; dark -> Color(0xFF171F3B); else -> Color(0xFFE3E7FD) }
+    /** botão escuro dos blocos ("Já paguei", "Pagar fatura") e a opção ativa dos seletores: a cor do texto, invertida */
+    val ink: Color get() = text
+    val onInk: Color get() = if (dark) Color(0xFF0B0E16) else Color.White
+    /** bloco sem transparência: dentro das folhas, dos diálogos e da barra inferior */
+    val solid: Color get() = if (dark) (if (hero != null) hero else Color(0xFF1B212E)) else Color.White
+    /** fundo das folhas e dos diálogos */
+    val sheet: Color get() = when { dark -> if (hero != null) surface.copy(alpha = 1f) else Color(0xFF0D111A); hero != null -> bg; else -> Color(0xFFF6F8FE) }
+    val goalContainer: Color get() = washGoal
+    val cardContainer: Color get() = washCard
     val primaryPressed: Color get() = if (dark) accent.copy(alpha = 0.82f) else Color(0xFF304FA9)
-    val successContainer: Color get() = if (dark) green.copy(alpha = 0.18f) else Color(0xFFEAF7F0)
-    val dangerContainer: Color get() = if (dark) red.copy(alpha = 0.18f) else Color(0xFFFFF0F2)
-    val warning: Color get() = if (dark) Color(0xFFF2C46D) else Color(0xFFA36A13)
-    val warningContainer: Color get() = if (dark) warning.copy(alpha = 0.18f) else Color(0xFFFFF4DD)
+    val successContainer: Color get() = washGreen
+    val dangerContainer: Color get() = washRed
+    val warning: Color get() = if (dark) Color(0xFFF2C46D) else Color(0xFF8A5608)
+    val warningContainer: Color get() = washGoal
     val disabled: Color get() = if (dark) Color(0xFF777E8B) else Color(0xFFA5AEC0)
     /** opção ativa dos seletores em pílula (lista/calendário, busca, filtros): o pastel com texto escuro nos temas
      *  pastel claros; nos outros, a cor de ação */
-    val selected: Color get() = if (hero != null && !dark) hero else accent
-    val onSelected: Color get() = if (hero != null && !dark) text else onAccent
+    val selected: Color get() = washBlue
+    val onSelected: Color get() = accent
 }
 
 object FinSpace {
@@ -90,15 +115,17 @@ object FinRadius {
     /** botões principais e pílulas: totalmente arredondados (REDESENHO.md) */
     val button = 28.dp
     /** cartões de vidro: cantos mais suaves (REDESENHO.md) */
-    val card = 28.dp
+    val card = 26.dp
     /** quadradinho de ícone: proporcional ao tamanho (IconTile) */
     val tileRatio = 0.32f
 }
 
-private val Light = Palette(false, Color(0xFFEEF4FF), Color(0xB8FFFFFF), Color(0xB8FFFFFF), Color(0xFF182238), Color(0xFF5B6579),
-    Color(0xFF3A5FC8), Color(0xFFDFE8FF), Color.White, Color(0xFFB03A4F), Color(0xFF1B7351), Color(0xFFDFE5EF), Color(0xFFD9E5FF), Color(0xFFFFE7ED), goal = Color(0xFFB4580A), card = Color(0xFF7446D0))
-private val Oled = Palette(true, Color(0xFF181A1F), Color(0xFF23262D), Color(0xFF353941), Color(0xFFF1F3F6), Color(0xFFA8ADB7),
-    Color(0xFF8AA8FF), Color(0xFF30343D), Color(0xFF10131A), Color(0xFFFF8A91), Color(0xFF63D6A5), Color(0xFF353941), Color(0xFF181A1F), Color(0xFF181A1F), goal = Color(0xFFF5A35C), card = Color(0xFFC3A6FF))
+private val Light = Palette(false, bg = Color(0xFFF1F4FB), surface = Color(0xCCFFFFFF), border = Color(0x17182238), text = Color(0xFF182238), muted = Color(0xFF56607A),
+    accent = Color(0xFF3A5FC8), accent2 = Color(0xFFE6ECFA), onAccent = Color.White, red = Color(0xFFAD374C), green = Color(0xFF1B7351), track = Color(0xFFDFE5F1),
+    glowA = Color(0xFFD5E2FF), glowB = Color(0xFFFBDFE3), goal = Color(0xFFA44F08), card = Color(0xFF7446D0))
+private val Oled = Palette(true, bg = Color(0xFF000000), surface = Color(0xFF11151F), border = Color(0x1AFFFFFF), text = Color(0xFFEEF1F8), muted = Color(0xFFA4ADC0),
+    accent = Color(0xFF8AA8FF), accent2 = Color(0xFF222836), onAccent = Color(0xFF0B0E16), red = Color(0xFFFF8A91), green = Color(0xFF63D6A5), track = Color(0xFF252C3B),
+    glowA = Color(0xFF0F1A38), glowB = Color(0xFF1D1430), goal = Color(0xFFF5A35C), card = Color(0xFFC3A6FF))
 /*
  * Temas pastel (mockup "Finan+ paletas pastel"): cada um tem versão clara e OLED, com as mesmas cores do mockup.
  * Claro: fundo leitoso, topo em pastel com texto escuro tingido; o + em pastel com ícone escuro.
@@ -109,7 +136,8 @@ private fun pastelLight(
     greenBg: Long, greenInk: Long, redBg: Long, redInk: Long, border: Long,
 ) = Palette(
     false, Color(bg), Color(0xFFFFFFFF), Color(border), Color(ink), Color(inkSoft),
-    Color(ink), Color(inner), Color.White, Color(redInk), Color(greenInk), Color(inner), Color(hero), Color(redBg),
+    Color(ink), Color(inner), Color.White, Color(redInk), Color(greenInk), Color(border).let { lerp(it, Color(ink), 0.06f) }, Color(hero), Color(bg),
+    goal = Color(0xFF9A4A07), card = Color(0xFF6B3FC4),
     hero = Color(hero), heroInner = Color(inner), heroText = Color(ink), heroMuted = Color(inkSoft),
     fab = Color(fab), onFab = Color(ink), navActive = Color(active), incomeBg = Color(greenBg), expenseBg = Color(redBg),
 )
@@ -119,7 +147,7 @@ private fun pastelOled(
     greenBg: Long, greenInk: Long, redBg: Long, redInk: Long,
 ) = Palette(
     true, Color(0xFF000000), Color(surface), Color(0x14FFFFFF), Color(ink), Color(inkSoft),
-    Color(accent), Color(inner), Color(fabInk), Color(redInk), Color(greenInk), Color(inner), Color(0xFF000000), Color(0xFF000000),
+    Color(accent), Color(inner), Color(fabInk), Color(redInk), Color(greenInk), Color(inner), Color(hero), Color(0xFF000000),
     goal = Color(0xFFF5A35C), card = Color(0xFFC3A6FF),
     hero = Color(hero), heroInner = Color(inner), heroText = Color(ink), heroMuted = Color(inkSoft),
     fab = Color(accent), onFab = Color(fabInk), navActive = Color(active), incomeBg = Color(greenBg), expenseBg = Color(redBg),
@@ -152,7 +180,7 @@ val LocalPalette = staticCompositionLocalOf { Light }
 fun Palette.glassy(): Palette = if (glass) this else copy(
     glass = true,
     surface = if (dark) surface.compositeOver(bg).copy(alpha = 0.66f) else Color.White.copy(alpha = 0.52f),
-    border = if (dark) text.copy(alpha = 0.13f) else Color.White.copy(alpha = 0.85f),
+    rim = if (dark) text.copy(alpha = 0.13f) else Color.White.copy(alpha = 0.85f),
 )
 
 object Fin { val c: Palette @Composable get() = LocalPalette.current }
@@ -179,35 +207,41 @@ fun paletteFor(theme: ThemeId, ctx: Context, dark: Boolean): Palette = when (the
 }
 
 private fun scheme(p: Palette): ColorScheme {
-    val solidSurface = p.surface.compositeOver(p.bg)
     return if (p.dark) darkColorScheme(
-        primary = p.accent, onPrimary = p.onAccent, primaryContainer = p.accent2, onPrimaryContainer = p.text,
-        secondaryContainer = p.accent2, onSecondaryContainer = p.text, background = p.bg, onBackground = p.text,
-        surface = solidSurface, onSurface = p.text, surfaceVariant = p.accent2, onSurfaceVariant = p.muted,
-        surfaceContainerHigh = solidSurface, surfaceContainer = solidSurface, surfaceContainerLow = solidSurface,
+        primary = p.accent, onPrimary = p.onAccent, primaryContainer = p.washBlue, onPrimaryContainer = p.text,
+        secondaryContainer = p.washBlue, onSecondaryContainer = p.text, background = p.bg, onBackground = p.text,
+        surface = p.sheet, onSurface = p.text, surfaceVariant = p.accent2, onSurfaceVariant = p.muted,
+        surfaceContainerHigh = p.sheet, surfaceContainerHighest = p.track, surfaceContainer = p.sheet, surfaceContainerLow = p.sheet,
         error = p.red, outline = p.muted, outlineVariant = p.border,
-    ) else {
-        // folhas e diálogos: o azul-claro padrão, ou o fundo leitoso do tema pastel
-        val sheet = if (p.hero != null) p.bg else Color(0xFFF7F9FF)
-        lightColorScheme(
-        primary = p.accent, onPrimary = p.onAccent, primaryContainer = p.accent2, onPrimaryContainer = p.text,
-        secondaryContainer = p.accent2, onSecondaryContainer = p.text, background = p.bg, onBackground = p.text,
-        surface = sheet, onSurface = p.text, surfaceVariant = p.accent2, onSurfaceVariant = p.muted,
-        surfaceContainerHigh = sheet, surfaceContainer = sheet, surfaceContainerLow = sheet,
-        error = p.red, outline = p.muted, outlineVariant = if (p.hero != null) p.border else Color(0xFFD9DEEA),
-        )
-    }
-}
-
-private val typography = Typography().let { t ->
-    t.copy(
-        headlineMedium = t.headlineMedium.copy(fontWeight = FontWeight.ExtraBold, fontSize = 29.sp),
-        headlineSmall = t.headlineSmall.copy(fontWeight = FontWeight.ExtraBold, fontSize = 26.sp),
-        titleLarge = t.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 21.sp),
-        titleMedium = t.titleMedium.copy(fontWeight = FontWeight.Bold),
-        labelSmall = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp),
+    ) else lightColorScheme(
+        primary = p.accent, onPrimary = p.onAccent, primaryContainer = p.washBlue, onPrimaryContainer = p.text,
+        secondaryContainer = p.washBlue, onSecondaryContainer = p.text, background = p.bg, onBackground = p.text,
+        surface = p.sheet, onSurface = p.text, surfaceVariant = p.accent2, onSurfaceVariant = p.muted,
+        surfaceContainerHigh = p.sheet, surfaceContainerHighest = p.track, surfaceContainer = p.sheet, surfaceContainerLow = p.sheet,
+        error = p.red, outline = p.muted, outlineVariant = p.border,
     )
 }
+
+/** Títulos e valores em negrito, textos normais: o que importa é maior, não mais pesado. */
+private val typography = Typography().let { t ->
+    t.copy(
+        headlineMedium = t.headlineMedium.copy(fontWeight = FontWeight.Bold, fontSize = 31.sp, lineHeight = 36.sp, letterSpacing = (-0.3).sp),
+        headlineSmall = t.headlineSmall.copy(fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.2).sp),
+        titleLarge = t.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 21.sp),
+        titleMedium = t.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        bodyMedium = t.bodyMedium.copy(letterSpacing = 0.1.sp),
+        bodySmall = t.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.1.sp),
+        labelMedium = t.labelMedium.copy(fontSize = 12.5.sp, letterSpacing = 0.1.sp),
+        labelSmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp),
+    )
+}
+
+/** Valor principal da tela (saldo, resultado do mês). */
+val BigMoney = TextStyle(fontSize = 37.sp, lineHeight = 43.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
+/** Valor de um bloco inteiro (fatura, meta, simulação). */
+val MidMoney = TextStyle(fontSize = 27.sp, lineHeight = 33.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp)
+/** Valor de um bloco pequeno, dois por linha. */
+val TileMoney = TextStyle(fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.1).sp)
 
 @Composable
 fun FinanTheme(theme: ThemeId, glass: Boolean = false, content: @Composable () -> Unit) {

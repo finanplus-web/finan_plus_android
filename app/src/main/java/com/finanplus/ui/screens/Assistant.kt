@@ -3,6 +3,7 @@
 
 package com.finanplus.ui.screens
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -40,7 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import com.finanplus.R
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.finanplus.core.AppState
 import com.finanplus.core.Kind
@@ -147,49 +147,29 @@ fun HomeAssistantCard(s: AppState) {
     // UM aviso principal, que cruza informações (ver INICIO.md):
     // 1) risco no próximo dia com contas; 2) a frase mais útil do resumo que não repete os cartões de cima;
     // 3) a dica principal. O resumo completo, as dicas e as perguntas ficam na folha do assistente.
-    Glass(Modifier.padding(top = 12.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 16.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.ASSIST, p.accent, size = 22.dp, filled = true)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.home_assistant), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), modifier = Modifier.weight(1f).semantics { heading() })
-            FeatureCardMenu(com.finanplus.core.Feature.ASSISTANT)
-        }
-        if (dev.assistTips) {
-            val line = (report.highlights + report.lines).firstOrNull { !com.finanplus.core.HomeAdvice.repeatsCards(it) }
-            Spacer(Modifier.height(8.dp))
-            when {
-                risk != null -> AdviceRow(com.finanplus.ui.components.Ico.WARNING, p.red, riskText(risk, money)) { nav.open(Sheet.Assistant) }
-                line != null -> AdviceRow(com.finanplus.ui.components.Ico.RECEIPT, p.accent, AnnotatedString(line)) { nav.open(Sheet.Assistant) }
-                else -> tips.firstOrNull()?.let { t ->
-                    TipItem(
-                        t,
-                        onDismiss = { prefs.update { it.copy(dismissedTips = it.dismissedTips + t.id) } },
-                        onOpen = if (t.query != null || t.from != null) ({ openMoves(nav, t.query, t.from, t.to) }) else null,
-                    )
+    Glass(padding = 0.dp) {
+        Row(Modifier.fillMaxWidth().padding(end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = stringResource(R.string.home_open_assistant)) { nav.open(Sheet.Assistant) }
+                    .padding(start = 18.dp, top = 14.dp, bottom = 14.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                com.finanplus.ui.components.IconTile(com.finanplus.ui.components.Ico.ASSIST, if (risk != null) p.red else p.accent, if (risk != null) p.washRed else p.washBlue)
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.home_assistant), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { heading() })
+                    val line = (report.highlights + report.lines).firstOrNull { !com.finanplus.core.HomeAdvice.repeatsCards(it) }
+                    val text = when {
+                        !dev.assistTips -> AnnotatedString(stringResource(R.string.home_ask))
+                        risk != null -> riskText(risk, money)
+                        line != null -> AnnotatedString(line)
+                        tips.isNotEmpty() -> AnnotatedString(tips.first().text)
+                        else -> AnnotatedString(stringResource(R.string.home_ask))
+                    }
+                    Text(text, style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(top = 1.dp))
                 }
             }
-        } else Text(stringResource(R.string.home_ask), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-        Row(
-            Modifier.padding(top = 4.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { nav.open(Sheet.Assistant) }
-                .padding(vertical = 12.dp, horizontal = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.home_open_assistant), color = p.accent, fontWeight = FontWeight.Bold)
-            com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.NEXT, p.accent, size = 18.dp)
+            FeatureCardMenu(com.finanplus.core.Feature.ASSISTANT)
         }
-    }
-}
-
-/** Faixa do aviso principal: ícone num quadrado suave e o texto (com valores em destaque). */
-@Composable
-private fun AdviceRow(icon: com.finanplus.ui.components.Ico, tint: androidx.compose.ui.graphics.Color, text: AnnotatedString, onOpen: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(18.dp)).background(innerBg())
-            .clickable(role = Role.Button, onClick = onOpen).padding(12.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        com.finanplus.ui.components.IconTile(icon, tint, tint.copy(alpha = if (Fin.c.dark) 0.16f else 0.12f), size = 36.dp, iconSize = 19.dp)
-        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(start = 10.dp))
     }
 }
 
@@ -258,13 +238,9 @@ fun AssistantSheet(s: AppState, close: () -> Unit) {
     var asked by rememberSaveable { mutableStateOf("") }
     var showDismissed by remember { mutableStateOf(false) }
 
-    Text("Assistente", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-    Text("Tudo é calculado neste aparelho, sem internet, a partir dos seus lançamentos. Toque em “Por quê?” para ver a regra usada.",
-        style = MaterialTheme.typography.bodyMedium, color = p.muted)
-    Spacer(Modifier.height(12.dp))
+    Header("Assistente", "Tudo é calculado neste aparelho, sem internet, a partir dos seus lançamentos. Toque em “Por quê?” para ver a regra usada.")
 
     if (dev.assistAsk) {
-        Eyebrow("Pergunte")
         Field("Sua pergunta", question, { question = it }, placeholder = "Ex.: quanto gastei com mercado em agosto?", maxLength = 120)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Ask.EXAMPLES.forEach { ex -> Pill(ex) { question = ex; asked = ex } }
@@ -272,8 +248,8 @@ fun AssistantSheet(s: AppState, close: () -> Unit) {
         com.finanplus.ui.components.PrimaryButton("Perguntar") { asked = question.trim() }
         if (asked.isNotEmpty()) {
             val a = remember(asked, s, money) { Ask.answer(asked, s, today, money) }
-            Column(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(18.dp)).background(p.accent2.copy(alpha = 0.55f)).padding(14.dp)) {
-                Text(a.text, fontWeight = FontWeight.SemiBold)
+            Glass(Modifier.padding(top = 10.dp), padding = 18.dp, brush = com.finanplus.ui.components.heroBrush()) {
+                Text(a.text, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp))
                 Text(a.understood, style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 6.dp))
                 if (a.matches.isNotEmpty()) Pill("Ver lançamentos", Modifier.padding(top = 8.dp)) {
                     openMoves(nav, a.parsed.category ?: a.parsed.words.firstOrNull(), a.parsed.period.from, a.parsed.period.to, a.parsed.kind)
@@ -285,16 +261,17 @@ fun AssistantSheet(s: AppState, close: () -> Unit) {
 
     if (dev.assistTips) {
         val report = remember(s, money, today) { Insights.report(s, today, money) }
-        Eyebrow("Resumo")
-        Text(report.title, style = MaterialTheme.typography.titleMedium)
-        report.lines.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 2.dp)) }
-        WhyToggle(report.why)
+        Glass(padding = 18.dp) {
+            Text(report.title, style = MaterialTheme.typography.titleMedium)
+            report.lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp)) }
+            WhyToggle(report.why)
+        }
         Spacer(Modifier.height(12.dp))
 
         val all = remember(s, money, today) { Insights.tips(s, today, money) }
         val visible = all.filter { it.id !in dev.dismissedTips }
         val dismissed = all.filter { it.id in dev.dismissedTips }
-        Eyebrow("Dicas")
+        com.finanplus.ui.components.GroupTitle("Dicas")
         if (visible.isEmpty()) Text("Nenhuma dica no momento: nada fora do padrão nos seus lançamentos.", style = MaterialTheme.typography.bodySmall, color = p.muted)
         visible.forEach { t ->
             TipItem(
@@ -331,7 +308,7 @@ fun CategoryHint(s: AppState, kind: Kind, desc: String, current: String, enabled
     val sug = remember(categorizer, desc) { if (desc.trim().length < 2) null else categorizer.suggest(desc) } ?: return
     if (sug.category == current) return
     val p = Fin.c
-    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(p.accent.copy(alpha = 0.10f)).padding(horizontal = 12.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(p.washBlue).padding(horizontal = 14.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

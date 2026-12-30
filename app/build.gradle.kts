@@ -20,6 +20,7 @@ android {
         val lanConfig = (project.findProperty("finanLan") as String?).orEmpty()
         require(Regex("^[A-Za-z0-9=;]*$").matches(lanConfig)) { "finanLan: use só chave=valor;chave=valor" }
         buildConfigField("String", "LAN_CONFIG", "\"$lanConfig\"")
+        buildConfigField("boolean", "TESTE", "false")
     }
 
     // Dois canais de publicação:
@@ -50,6 +51,17 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // "previa" (o Gradle não aceita nomes que começam com "test"): app de teste (docs/TESTAR-ANTES.md): igual ao de lançamento, mas é outro aplicativo para o Android
+        // (com.finanplus.teste, "Finan+ Teste"). Instala ao lado do oficial e não enxerga os dados dele.
+        // Sem a chave nas variáveis acima, é assinado com a chave de depuração da máquina.
+        create("previa") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".teste"
+            versionNameSuffix = "-teste" + System.getenv("FINAN_TESTE_NUMERO").orEmpty().filter(Char::isDigit).let { if (it.isEmpty()) "" else ".$it" }
+            signingConfig = signingConfigs.getByName(if (keystoreFile != null) "release" else "debug")
+            buildConfigField("boolean", "TESTE", "true")
+            matchingFallbacks += "release"
         }
     }
     compileOptions {

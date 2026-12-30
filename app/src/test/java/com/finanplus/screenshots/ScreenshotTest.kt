@@ -55,7 +55,7 @@ class ScreenshotTest {
     private fun tab(label: String) {
         // Ajustes saiu da barra (NAVEGACAO.md): abre pela engrenagem no topo do Início
         if (label == "Ajustes") { tab("Início"); compose.onNode(hasContentDescription("Ajustes")).performClick(); compose.waitForIdle(); return }
-        compose.onNode(hasText(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
+        compose.onNode(hasContentDescription(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
         compose.waitForIdle()
     }
 

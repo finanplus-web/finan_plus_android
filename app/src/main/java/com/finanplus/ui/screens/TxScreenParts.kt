@@ -88,6 +88,8 @@ import com.finanplus.ui.components.Ico
 import com.finanplus.ui.components.IconTile
 import com.finanplus.ui.components.categoryIcon
 import com.finanplus.ui.theme.Fin
+import com.finanplus.ui.components.color
+import com.finanplus.ui.components.wash
 
 /** Tags usadas pelos testes de interface. */
 internal object TxTags {
@@ -131,57 +133,40 @@ internal object TxIcons {
     }
 }
 
-/** Seletor Despesa | Receita (segmentado): a cor do tipo fica no valor; o fundo dos botões nunca é vermelho/verde. */
+/** Seletor Despesa | Receita (segmentado). */
 @Composable
 internal fun KindSwitch(kind: Kind, onChange: (Kind) -> Unit) {
     val p = Fin.c
-    Row(
-        Modifier.fillMaxWidth().padding(top = 4.dp).height(52.dp).clip(RoundedCornerShape(50))
-            .background(p.accent2.copy(alpha = 0.7f)).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
+    Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(50)).background(p.surface).padding(4.dp)) {
         listOf(Kind.EXPENSE to R.string.tx_kind_expense, Kind.INCOME to R.string.tx_kind_income).forEach { (k, label) ->
             val on = k == kind
-            val bg by animateColorAsState(if (on) MaterialTheme.colorScheme.surface else Color.Transparent, tween(200), label = "metade $k")
+            val bg by animateColorAsState(if (on) p.ink else p.ink.copy(alpha = 0f), tween(200), label = "metade $k")
             Box(
                 Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(50)).background(bg)
                     .testTag(if (k == Kind.EXPENSE) TxTags.KIND_EXPENSE else TxTags.KIND_INCOME)
                     .semantics { selected = on }
                     .clickable(role = Role.Tab) { onChange(k) },
                 contentAlignment = Alignment.Center,
-            ) {
-                // REDESENHO.md: cada lado com o ícone do seu significado (seta para baixo vermelha = saiu,
-                // seta para cima verde = entrou); o fundo continua neutro e a cor forte fica no valor
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AppIcon(if (k == Kind.EXPENSE) Ico.EXPENSE else Ico.INCOME, if (k == Kind.EXPENSE) p.red else p.green, size = 18.dp)
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(label), color = if (on) p.text else p.muted, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
-                }
-            }
+            ) { Text(stringResource(label), color = if (on) p.onInk else p.muted, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyLarge) }
         }
     }
 }
 
-/**
- * Categoria em quadradinho com o nome embaixo (REDESENHO.md): mesma escolha dos chips de antes, mais fácil de
- * reconhecer pelo ícone. Selecionada = fundo na cor de ação. Área de toque de 48dp ou mais.
- */
+/** Categoria em círculo com o nome embaixo, na cor da categoria. Selecionada = cor de ação. Área de toque de 48dp ou mais. */
 @Composable
 internal fun CategoryTile(label: String, selected: Boolean, icon: Ico?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val p = Fin.c
+    val tone = com.finanplus.ui.components.categoryTone(label)
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).semantics { this.selected = selected }
+        modifier.clip(RoundedCornerShape(18.dp)).semantics { this.selected = selected }
             .clickable(role = Role.RadioButton, onClick = onClick).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            Modifier.size(52.dp).clip(RoundedCornerShape(17.dp)).background(if (selected) p.accent else p.accent2),
-            contentAlignment = Alignment.Center,
-        ) { AppIcon(icon ?: Ico.NEXT, if (selected) p.onAccent else p.accent, size = 22.dp) }
-        Spacer(Modifier.height(6.dp))
+        IconTile(icon ?: Ico.OTHER, if (selected) p.onFab ?: p.onAccent else tone.color(), if (selected) p.fab ?: p.accent else tone.wash(), size = 54.dp, iconSize = 26.dp)
+        Spacer(Modifier.height(7.dp))
         Text(
-            label, color = if (selected) p.accent else p.text, fontSize = 12.sp, lineHeight = 14.sp,
-            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+            label, color = if (selected) p.accent else p.text, fontSize = 12.5.sp, lineHeight = 15.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
@@ -192,21 +177,20 @@ internal fun CategoryTile(label: String, selected: Boolean, icon: Ico?, modifier
 internal fun FormLabel(text: String) =
     Text(text, Modifier.padding(top = 14.dp, bottom = 6.dp, start = 2.dp), style = MaterialTheme.typography.labelLarge, color = Fin.c.muted, fontWeight = FontWeight.SemiBold)
 
-/** Chip do formulário (categoria, data): selecionado = cor primária. Área de toque de 48dp. */
+/** Chip do formulário: selecionado = azul suave. Área de toque de 48dp. */
 @Composable
 internal fun FormChip(label: String, selected: Boolean, icon: Ico?, modifier: Modifier = Modifier, trailing: Ico? = null, onClick: () -> Unit) {
     val p = Fin.c
     Box(modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
         Row(
-            Modifier.clip(RoundedCornerShape(20.dp)).background(if (selected) p.accent else p.surface)
-                .border(1.dp, if (selected) p.accent else p.border, RoundedCornerShape(20.dp))
+            Modifier.clip(RoundedCornerShape(50)).background(if (selected) p.washBlue else com.finanplus.ui.components.controlColor())
                 .semantics { this.selected = selected }.clickable(role = Role.RadioButton, onClick = onClick)
-                .heightIn(min = 40.dp).padding(horizontal = 14.dp),
+                .heightIn(min = 42.dp).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (icon != null) { AppIcon(icon, if (selected) p.onAccent else p.accent, size = 18.dp); Spacer(Modifier.width(6.dp)) }
-            Text(label, color = if (selected) p.onAccent else p.text, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1)
-            if (trailing != null) { Spacer(Modifier.width(4.dp)); AppIcon(trailing, if (selected) p.onAccent else p.muted, size = 18.dp) }
+            if (icon != null) { AppIcon(icon, if (selected) p.accent else p.muted, size = 18.dp); Spacer(Modifier.width(6.dp)) }
+            Text(label, color = if (selected) p.accent else p.text, style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+            if (trailing != null) { Spacer(Modifier.width(4.dp)); AppIcon(trailing, if (selected) p.accent else p.muted, size = 18.dp) }
         }
     }
 }
@@ -216,9 +200,8 @@ internal fun FormChip(label: String, selected: Boolean, icon: Ico?, modifier: Mo
  * Com fonte grande do sistema ou valor longo, a fonte do valor encolhe para caber na largura.
  */
 @Composable
-internal fun AmountEntry(amount: String, onChange: (String) -> Unit, tone: Color, autoFocus: Boolean, modifier: Modifier = Modifier) {
-    val p = Fin.c
-    val label = stringResource(R.string.tx_amount_label)
+internal fun AmountEntry(amount: String, onChange: (String) -> Unit, tone: Color, autoFocus: Boolean, modifier: Modifier = Modifier, description: String? = null) {
+    val label = description ?: stringResource(R.string.tx_amount_label)
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     var field by remember { mutableStateOf(TextFieldValue(amount, TextRange(amount.length))) }
@@ -229,14 +212,14 @@ internal fun AmountEntry(amount: String, onChange: (String) -> Unit, tone: Color
         val density = LocalDensity.current
         val shown = amount.ifEmpty { "0,00" }
         // largura aproximada de um algarismo ≈ 0,6 do tamanho da fonte; reserva espaço para o "R$"
-        val basePx = with(density) { 52.sp.toPx() }
+        val basePx = with(density) { 50.sp.toPx() }
         val available = with(density) { maxWidth.toPx() } * 0.78f
         val needed = (shown.length.coerceAtLeast(4)) * 0.6f * basePx
         val scale = if (needed > available) (available / needed).coerceAtLeast(0.45f) else 1f
-        val size = (52f * scale).sp
+        val size = (50f * scale).sp
         val fieldMax = maxWidth * 0.82f
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Text(stringResource(R.string.tx_currency), color = tone, fontWeight = FontWeight.Bold, fontSize = (22f * scale.coerceAtLeast(0.7f)).sp,
+            Text(stringResource(R.string.tx_currency), color = tone, fontWeight = FontWeight.Bold, fontSize = (24f * scale.coerceAtLeast(0.7f)).sp,
                 modifier = Modifier.padding(end = 6.dp, top = 6.dp))
             BasicTextField(
                 value = field,
@@ -247,13 +230,13 @@ internal fun AmountEntry(amount: String, onChange: (String) -> Unit, tone: Color
                 modifier = Modifier.focusRequester(focus).widthIn(min = 48.dp, max = fieldMax).heightIn(min = 64.dp)
                     .testTag(TxTags.AMOUNT).semantics { contentDescription = label },
                 singleLine = true,
-                textStyle = TextStyle(color = tone, fontSize = size, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center),
+                textStyle = TextStyle(color = tone, fontSize = size, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 cursorBrush = SolidColor(tone),
                 decorationBox = { inner ->
                     Box(contentAlignment = Alignment.Center) {
                         if (amount.isEmpty()) Text(stringResource(R.string.tx_amount_placeholder), color = tone.copy(alpha = 0.45f),
-                            fontSize = size, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                            fontSize = size, fontWeight = FontWeight.Bold, maxLines = 1)
                         inner()
                     }
                 },
@@ -262,28 +245,12 @@ internal fun AmountEntry(amount: String, onChange: (String) -> Unit, tone: Color
     }
 }
 
-/** Linha de 64dp do cartão de campos: ícone em caixa, rótulo pequeno e valor. */
+/** Linha do painel do formulário: ícone em círculo, valor escolhido e, embaixo, o que ele é. */
 @Composable
 internal fun FieldRow(
-    icon: Ico, tint: Color, tile: Color, label: String, value: String, placeholder: Boolean = false, chevron: Boolean = true,
-    modifier: Modifier = Modifier, onClick: () -> Unit,
-) {
-    val p = Fin.c
-    Row(
-        modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconTile(icon, tint, tile, size = 40.dp, iconSize = 22.dp)
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = p.muted)
-            Text(value, style = MaterialTheme.typography.bodyLarge, color = if (placeholder) p.accent else p.text,
-                fontWeight = if (placeholder) FontWeight.Normal else FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        if (chevron) AppIcon(Ico.NEXT, p.muted, size = 22.dp)
-    }
-}
+    icon: Ico, tone: com.finanplus.ui.components.Tone, label: String, value: String,
+    modifier: Modifier = Modifier, first: Boolean = false, onClick: () -> Unit,
+) = com.finanplus.ui.components.PanelRow(value, modifier, subtitle = label, icon = icon, tone = tone, first = first, chevron = true, onClick = onClick)
 
 /** Seletor de categoria (folha): busca, lista com ícone e check na escolhida e "Gerenciar categorias". */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -300,10 +267,10 @@ internal fun CategoryDrawer(
     val searchFocus = remember { FocusRequester() }
     val shown = TxForm.filter(choices, query)
     val closeLabel = stringResource(R.string.tx_close)
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = MaterialTheme.colorScheme.surface, modifier = Modifier.statusBarsPadding().testTag(TxTags.DRAWER)) {
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = Fin.c.sheet, shape = com.finanplus.ui.components.SheetShape, modifier = Modifier.statusBarsPadding().testTag(TxTags.DRAWER)) { com.finanplus.ui.components.SheetSurface {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.85f).navigationBarsPadding().padding(horizontal = 16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.tx_category), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).semantics { heading() })
+                Text(stringResource(R.string.tx_category), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(24.dp)).clickable(role = Role.Button, onClick = onClose).semantics { contentDescription = closeLabel },
                     contentAlignment = Alignment.Center) { AppIcon(Ico.CLOSE, p.text, size = 24.dp) }
             }
@@ -311,7 +278,7 @@ internal fun CategoryDrawer(
             val clearLabel = stringResource(R.string.tx_drawer_search_clear)
             TextField(
                 query, { query = it }, Modifier.fillMaxWidth().padding(top = 4.dp).focusRequester(searchFocus).semantics { contentDescription = searchLabel },
-                placeholder = { Text(if (creating) stringResource(R.string.tx_drawer_new_placeholder) else searchLabel) }, singleLine = true, shape = RoundedCornerShape(16.dp),
+                placeholder = { Text(if (creating) stringResource(R.string.tx_drawer_new_placeholder) else searchLabel) }, singleLine = true, shape = RoundedCornerShape(20.dp),
                 leadingIcon = { AppIcon(Ico.SEARCH, p.muted, size = 22.dp) },
                 trailingIcon = if (query.isEmpty()) null else ({
                     Box(Modifier.size(48.dp).clickable(role = Role.Button) { query = "" }.semantics { contentDescription = clearLabel }, contentAlignment = Alignment.Center) {
@@ -319,7 +286,7 @@ internal fun CategoryDrawer(
                     }
                 }),
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = p.track, unfocusedContainerColor = p.track,
+                    focusedContainerColor = p.surface, unfocusedContainerColor = p.surface,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
                     focusedTextColor = p.text, unfocusedTextColor = p.text, cursorColor = p.accent,
                     focusedPlaceholderColor = p.muted, unfocusedPlaceholderColor = p.muted,
@@ -332,7 +299,7 @@ internal fun CategoryDrawer(
                     .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconTile(Ico.ADD, p.accent, p.accent2, size = 38.dp, iconSize = 20.dp)
+                IconTile(Ico.ADD, p.accent, p.washBlue, size = 38.dp, iconSize = 20.dp)
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(stringResource(R.string.tx_drawer_new), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = p.accent)
                     Text(stringResource(R.string.tx_drawer_new_sub), style = MaterialTheme.typography.bodySmall, color = p.muted)
@@ -361,12 +328,12 @@ internal fun CategoryDrawer(
                     val on = c == current
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(16.dp))
-                            .background(if (on) p.accent2 else Color.Transparent)
+                            .background(if (on) p.washBlue else Color.Transparent)
                             .testTag(TxTags.cell(c)).semantics { selected = on }
                             .clickable(role = Role.RadioButton) { onPick(c) }.padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IconTile(TxIcons.forCategory(c), p.accent, p.accent2, size = 38.dp, iconSize = 20.dp)
+                        com.finanplus.ui.components.categoryTone(c).let { IconTile(TxIcons.forCategory(c), it.color(), it.wash()) }
                         Text(com.finanplus.core.Words.ordinal(c), Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal)
                         if (on) AppIcon(Ico.CHECK, p.accent, size = 22.dp, description = "Selecionada")
                     }
@@ -374,13 +341,13 @@ internal fun CategoryDrawer(
                 item {
                     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
                         androidx.compose.material3.TextButton(onClick = onManage, Modifier.heightIn(min = 48.dp)) {
-                            Text(stringResource(R.string.tx_manage_categories), color = p.accent, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.tx_manage_categories), color = p.accent, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
             }
         }
-    }
+    } }
 }
 
 @Composable
@@ -396,36 +363,36 @@ internal fun PayWithSheet(
 ) {
     val p = Fin.c
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text(stringResource(if (isExpense) R.string.tx_pay_with else R.string.tx_receive_in), style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp).semantics { heading() })
-            if (isExpense) SectionLabelPad(stringResource(R.string.tx_pay_accounts))
-            s.accounts.forEach { a -> PickRow(Ico.WALLET, a.name, !card && a.id == accountId) { onPick(false, a.id) } }
-            if (canCard) {
-                HorizontalDivider(Modifier.padding(vertical = 6.dp), color = p.border)
-                SectionLabelPad(stringResource(R.string.tx_pay_cards))
-                s.cards.forEach { c -> PickRow(Ico.CARD, c.name, card && c.id == cardId) { onPick(true, c.id) } }
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = Fin.c.sheet, shape = com.finanplus.ui.components.SheetShape) {
+        com.finanplus.ui.components.SheetSurface { Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp)) {
+            Text(stringResource(if (isExpense) R.string.tx_pay_with else R.string.tx_receive_in), style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp).semantics { heading() })
+            if (isExpense && canCard) com.finanplus.ui.components.GroupTitle(stringResource(R.string.tx_pay_accounts))
+            val hide = com.finanplus.ui.components.LocalPrivacy.current
+            fun money(v: Long) = if (hide) "R$ ••••" else com.finanplus.core.Money.format(v)
+            com.finanplus.ui.components.Panel {
+                s.accounts.forEachIndexed { i, a -> PickRow(Ico.BANK, com.finanplus.ui.components.Tone.PRIMARY, a.name, money(com.finanplus.core.Finance.accountBalance(s, a)), i == 0, !card && a.id == accountId) { onPick(false, a.id) } }
             }
-        }
+            if (canCard) {
+                com.finanplus.ui.components.GroupTitle(stringResource(R.string.tx_pay_cards))
+                val today = com.finanplus.ui.components.LocalToday.current
+                com.finanplus.ui.components.Panel {
+                    s.cards.forEachIndexed { i, c ->
+                        val r = com.finanplus.core.MoneyView.cardRow(s, c, today)
+                        PickRow(Ico.CARD, com.finanplus.ui.components.Tone.CARD, c.name, "disponível ${money(r.available)}", i == 0, card && c.id == cardId) { onPick(true, c.id) }
+                    }
+                }
+            }
+        } }
     }
 }
 
 @Composable
-private fun SectionLabelPad(text: String) = Box(Modifier.padding(horizontal = 20.dp)) { SectionLabel(text) }
-
-@Composable
-private fun PickRow(icon: Ico, name: String, on: Boolean, onClick: () -> Unit) {
-    val p = Fin.c
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics { selected = on }.clickable(role = Role.RadioButton, onClick = onClick).padding(horizontal = 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconTile(icon, p.accent, p.accent2, size = 36.dp, iconSize = 20.dp)
-        Text(name, Modifier.weight(1f).padding(start = 14.dp), style = MaterialTheme.typography.bodyLarge, color = p.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (on) AppIcon(Ico.CHECK, p.accent, size = 22.dp, description = "Selecionado")
-    }
-}
+private fun PickRow(icon: Ico, tone: com.finanplus.ui.components.Tone, name: String, support: String, first: Boolean, on: Boolean, onClick: () -> Unit) =
+    com.finanplus.ui.components.PanelRow(
+        name, Modifier.semantics { selected = on }, subtitle = support, icon = icon, tone = tone, first = first, onClick = onClick,
+        trailing = if (on) ({ AppIcon(Ico.CHECK_CIRCLE, Fin.c.accent, size = 24.dp, filled = true, description = "Selecionado") }) else null,
+    )
 
 /** "dez/2026" */
 internal fun java.time.YearMonth.short(): String =
@@ -454,13 +421,13 @@ internal fun InvoicePicker(card: com.finanplus.core.Card, date: java.time.LocalD
             val due = com.finanplus.core.Finance.invoiceDue(card, ym)
             Column(
                 Modifier.weight(1f).heightIn(min = 60.dp).clip(RoundedCornerShape(18.dp))
-                    .background(if (on) p.accent else p.surface).border(1.dp, if (on) p.accent else p.border, RoundedCornerShape(18.dp))
+                    .background(if (on) p.washBlue else com.finanplus.ui.components.controlColor())
                     .clickable(role = Role.RadioButton) { onPick(if (ym == auto) null else ym) }
                     .semantics { selected = on }.testTag(TxTags.invoice(ym)).padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text(ym.short(), fontWeight = FontWeight.ExtraBold, color = if (on) p.onAccent else p.text, maxLines = 1)
-                Text("vence ${due.dayOfMonth.toString().padStart(2, '0')}/${due.monthValue.toString().padStart(2, '0')}", style = MaterialTheme.typography.bodySmall, color = if (on) p.onAccent else p.muted, maxLines = 1)
+                Text(ym.short(), fontWeight = FontWeight.SemiBold, color = if (on) p.accent else p.text, maxLines = 1)
+                Text("vence ${due.dayOfMonth.toString().padStart(2, '0')}/${due.monthValue.toString().padStart(2, '0')}", style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1)
             }
         }
     }

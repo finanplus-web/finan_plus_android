@@ -95,10 +95,10 @@ fun LockScreen(activity: MainActivity, dev: DeviceSettings) {
             Text("App bloqueado", color = p.muted)
             Spacer(Modifier.height(28.dp))
             Box(
-                Modifier.size(96.dp).clip(CircleShape).background(p.accent).clickable(role = Role.Button) { ask() }
+                Modifier.size(150.dp).clip(CircleShape).background(p.washBlue).clickable(role = Role.Button) { ask() }
                     .semantics { contentDescription = "Desbloquear com digital" },
                 contentAlignment = Alignment.Center,
-            ) { com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.FINGERPRINT, p.onAccent, size = 40.dp) }
+            ) { com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.FINGERPRINT, p.accent, size = 84.dp) }
             Spacer(Modifier.height(16.dp))
             TextButton({ ask() }) { Text("Desbloquear com digital", fontWeight = FontWeight.Bold) }
             Text(msg, color = p.red, modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
@@ -113,7 +113,9 @@ fun LockScreen(activity: MainActivity, dev: DeviceSettings) {
         Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Finan+", style = MaterialTheme.typography.headlineMedium)
+        com.finanplus.ui.components.IconTile(com.finanplus.ui.components.Ico.LOCK, p.accent, p.washBlue, size = 64.dp)
+        Spacer(Modifier.height(14.dp))
+        Text("Finan+", style = MaterialTheme.typography.headlineSmall)
         Text(if (bio) "Digite seu PIN ou use a digital" else "Digite seu PIN", color = p.muted)
         Spacer(Modifier.height(20.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.semantics { contentDescription = "${pin.length} dígitos digitados" }) {
@@ -130,7 +132,7 @@ fun LockScreen(activity: MainActivity, dev: DeviceSettings) {
                     val label = when (k) { "bio" -> "Usar digital ou rosto"; "del" -> "Apagar"; else -> k }
                     Box(
                         Modifier.size(72.dp).clip(CircleShape)
-                            .then(if (k.isEmpty()) Modifier else Modifier.background(p.surface).border(1.dp, p.border, CircleShape).clickable(role = Role.Button) {
+                            .then(if (k.isEmpty()) Modifier else Modifier.background(p.surface).clickable(role = Role.Button) {
                                 when (k) {
                                     "bio" -> ask()
                                     "del" -> pin = pin.dropLast(1)

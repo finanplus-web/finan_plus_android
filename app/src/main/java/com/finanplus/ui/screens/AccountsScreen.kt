@@ -3,6 +3,17 @@
 
 package com.finanplus.ui.screens
 
+import com.finanplus.ui.components.Panel
+import com.finanplus.ui.components.PanelRow
+import com.finanplus.ui.components.Tile
+import com.finanplus.ui.components.TilePair
+import com.finanplus.ui.components.TopAction
+import com.finanplus.ui.components.TopActions
+import com.finanplus.ui.components.Tone
+import com.finanplus.ui.theme.BigMoney
+import com.finanplus.ui.theme.MidMoney
+import com.finanplus.ui.theme.TileMoney
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -134,60 +145,96 @@ internal const val PAGE_CATEGORIES = "categorias"
 private fun PageHead(title: String, subtitle: String) {
     val nav = LocalNav.current
     BackLink(stringResource(R.string.money_title)) { nav.moneyPage = null }
-    Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-    if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted, modifier = Modifier.padding(bottom = 6.dp))
+    Column(Modifier.padding(start = 4.dp, bottom = 10.dp)) {
+        Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 25.sp), modifier = Modifier.semantics { heading() })
+        if (subtitle.isNotEmpty()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted)
+    }
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.overview(s: AppState) {
     item {
-        Text(stringResource(R.string.money_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-        Text(stringResource(R.string.money_subtitle), style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted)
-    }
-    item { SummaryCard(s) }
-    if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.GOALS)) item { GoalAlert(s) }
-    item {
-        val nav = LocalNav.current
         val hide = LocalPrivacy.current
-        val today = com.finanplus.ui.components.LocalToday.current
-        val usage = remember(s, today) { Finance.budgetUsage(s, today.ym()) }
-        val counts = Words.count(s.accounts.size, "conta", "contas") +
-            if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.CARDS)) " · " + Words.count(s.cards.size, "cartão", "cartões") else ""
-        NavCard(Ico.BANK, stringResource(R.string.money_accounts_cards), counts) { nav.moneyPage = PAGE_ACCOUNTS }
-        // recursos ocultos (RECURSOS.md) não aparecem aqui; os dados continuam guardados
-        if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.DEBTS)) NavCard(Ico.DEBT, stringResource(R.string.money_debts), Debts.summary(s, hide) ?: stringResource(R.string.money_debts_empty)) { nav.moneyPage = PAGE_DEBTS }
-        if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.LIMITS)) NavCard(Ico.SPEED, stringResource(R.string.money_limits), MoneyView.limitsSummary(s.limits, usage) ?: stringResource(R.string.money_limits_none)) { nav.moneyPage = PAGE_LIMITS }
-        val saved = if (hide) "R$ ••••" else Money.format(s.goals.sumOf { it.saved })
-        if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.GOALS)) NavCard(Ico.GOAL, stringResource(R.string.money_goals), if (s.goals.isEmpty()) stringResource(R.string.money_goals_empty) else Words.count(s.goals.size, "meta", "metas") + " · $saved guardados") { nav.moneyPage = PAGE_GOALS }
-        if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.SHARED)) NavCard(Ico.GROUP, stringResource(R.string.money_shared), sharedCardSubtitle(s, hide)) { nav.open(Sheet.SharedList) }
-        if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.SIMULATOR)) NavCard(Ico.SCIENCE, stringResource(R.string.money_whatif), stringResource(R.string.money_whatif_sub)) { nav.open(Sheet.Simulator()) }
-        NavCard(Ico.TAG, stringResource(R.string.cats_title), "${s.cats.expense.size} de despesa · ${s.cats.income.size} de receita") { nav.moneyPage = PAGE_CATEGORIES }
-        FeaturesHint(s)
-    }
-}
-
-/** Resumo do topo: saldo nas contas (o mesmo do Início), fatura aberta e guardado em metas. */
-@Composable
-private fun SummaryCard(s: AppState) {
-    val p = Fin.c
-    val today = com.finanplus.ui.components.LocalToday.current
-    val o = remember(s, today) { MoneyView.overview(s, today) }
-    Glass(Modifier.fillMaxWidth().padding(top = 12.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 16.dp) {
-        Text(stringResource(R.string.money_in_accounts_title), style = MaterialTheme.typography.bodyMedium, color = p.muted, fontWeight = FontWeight.SemiBold)
-        MoneyText(o.inAccounts, color = if (o.inAccounts < 0) p.red else p.text, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold))
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            // recurso oculto (RECURSOS.md): o quadro some só se não houver valor; valor existente continua à vista
-            if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.CARDS) || o.openInvoices != 0L) Tile(stringResource(R.string.money_open_invoice), o.openInvoices, p.card, p.cardContainer, Modifier.weight(1f).fillMaxHeight())
-            if (com.finanplus.core.Features.visible(s, com.finanplus.core.Feature.GOALS) || o.inGoals != 0L) Tile(stringResource(R.string.money_saved_goals), o.inGoals, p.goal, p.goalContainer, Modifier.weight(1f).fillMaxHeight())
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.money_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+                Text(stringResource(R.string.money_subtitle), style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted)
+            }
+            TopActions {
+                TopAction(if (hide) Ico.EYE_OFF else Ico.EYE, if (hide) "Mostrar valores financeiros" else "Ocultar valores financeiros") {
+                    com.finanplus.data.Repo.update { it.copy(privacy = !it.privacy) }
+                }
+            }
         }
     }
+    item { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { OverviewBlocks(s) } }
 }
 
+/** Os blocos da visão geral: contas, cartões e um bloco por assunto, cada um já com o número que importa. */
 @Composable
-private fun Tile(label: String, value: Long, color: androidx.compose.ui.graphics.Color, bg: androidx.compose.ui.graphics.Color, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(bg).padding(horizontal = 12.dp, vertical = 10.dp).semantics(mergeDescendants = true) {}) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = Fin.c.text, maxLines = 1)
-        MoneyText(value, color = color, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
+private fun OverviewBlocks(s: AppState) {
+    val nav = LocalNav.current
+    val p = Fin.c
+    val hide = LocalPrivacy.current
+    val today = com.finanplus.ui.components.LocalToday.current
+    val o = remember(s, today) { MoneyView.overview(s, today) }
+    val usage = remember(s, today) { Finance.budgetUsage(s, today.ym()) }
+    fun money(v: Long) = if (hide) "R$ ••••" else Money.format(v)
+    fun visible(f: com.finanplus.core.Feature) = com.finanplus.core.Features.visible(s, f)
+
+    Glass(padding = 0.dp, onClick = { nav.moneyPage = PAGE_ACCOUNTS }) {
+        Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 16.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.money_in_accounts_title), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                MoneyText(o.inAccounts, color = if (o.inAccounts < 0) p.red else p.text, style = BigMoney.copy(fontSize = 35.sp))
+            }
+            // o bloco inteiro abre "Contas e cartões"; a seta diz isso
+            AppIcon(Ico.NEXT, p.muted, size = 20.dp, description = stringResource(R.string.money_accounts_cards))
+        }
+        Column(Modifier.padding(top = 4.dp, bottom = 6.dp)) {
+            s.accounts.forEachIndexed { i, a ->
+                val v = Finance.accountBalance(s, a)
+                PanelRow(
+                    a.name, subtitle = if (a.inTotal) null else stringResource(R.string.money_account_isolated), icon = if (i == 0) Ico.BANK else Ico.EXTRA, tone = if (i == 0) Tone.PRIMARY else Tone.POSITIVE, first = i == 0,
+                    onClick = { nav.open(Sheet.AccountEdit(a.id)) },
+                    trailing = { MoneyText(v, color = if (v < 0) p.red else p.text, style = MaterialTheme.typography.bodyLarge) },
+                )
+            }
+        }
     }
+    if (visible(com.finanplus.core.Feature.GOALS)) GoalAlert(s)
+    if (visible(com.finanplus.core.Feature.CARDS)) {
+        val cards = remember(s, today) { MoneyView.cards(s, today) }
+        cards.forEach { r -> CardCard(r, onOpen = { nav.open(Sheet.CardDetail(r.card.id)) }, onPay = { nav.open(Sheet.PayInvoice(r.card.id)) }) }
+        if (cards.isEmpty()) Panel { PanelRow("Cadastrar um cartão", subtitle = "Para acompanhar fatura, limite e vencimento", icon = Ico.CARD, tone = Tone.CARD, first = true, chevron = true, onClick = { nav.open(Sheet.CardEdit()) }) }
+    }
+    // recursos ocultos (RECURSOS.md) não aparecem aqui; os blocos se reorganizam sem deixar buraco
+    val tiles = buildList<@Composable (Modifier) -> Unit> {
+        if (visible(com.finanplus.core.Feature.GOALS)) add { m ->
+            Tile(Ico.GOAL, Tone.GOAL, stringResource(R.string.money_goals), m, note = s.goals.size.takeIf { it > 0 }?.toString(),
+                support = if (s.goals.isEmpty()) stringResource(R.string.money_goals_empty) else "guardados", onClick = { nav.moneyPage = PAGE_GOALS },
+                value = if (s.goals.isEmpty()) null else ({ MoneyText(o.inGoals, style = TileMoney) }))
+        }
+        if (visible(com.finanplus.core.Feature.LIMITS)) add { m ->
+            val over = s.limits.count { (c, l) -> (usage[c] ?: 0L) > l }
+            val near = s.limits.count { (c, l) -> l > 0 && (usage[c] ?: 0L) in (l * 8 / 10)..l }
+            Tile(Ico.SPEED, if (over > 0) Tone.NEGATIVE else Tone.PRIMARY, stringResource(R.string.money_limits), m, note = s.limits.size.takeIf { it > 0 }?.toString(),
+                support = when { s.limits.isEmpty() -> stringResource(R.string.money_limits_none); over > 0 -> "acima do limite"; near > 0 -> "perto do limite"; else -> "nenhum perto do teto" },
+                onClick = { nav.moneyPage = PAGE_LIMITS },
+                value = if (s.limits.isEmpty()) null else ({ Text(if (over > 0) Words.count(over, "categoria", "categorias") else if (near > 0) Words.count(near, "categoria", "categorias") else "Tudo dentro", style = MaterialTheme.typography.bodyLarge) }))
+        }
+        if (visible(com.finanplus.core.Feature.DEBTS)) add { m ->
+            Tile(Ico.DEBT, Tone.NEGATIVE, stringResource(R.string.money_debts), m, support = Debts.summary(s, hide) ?: stringResource(R.string.money_debts_empty), minHeight = 104.dp, onClick = { nav.moneyPage = PAGE_DEBTS })
+        }
+        if (visible(com.finanplus.core.Feature.SHARED)) add { m ->
+            Tile(Ico.GROUP, Tone.POSITIVE, "Compartilhadas", m, support = if (s.shared.isEmpty()) "Divida contas e veja quem já pagou" else sharedCardSubtitle(s, hide), minHeight = 104.dp, onClick = { nav.open(Sheet.SharedList) })
+        }
+        if (visible(com.finanplus.core.Feature.SIMULATOR)) add { m ->
+            Tile(Ico.SCIENCE, Tone.NEUTRAL, stringResource(R.string.money_whatif), m, support = "teste antes de decidir", minHeight = 104.dp, onClick = { nav.open(Sheet.Simulator()) })
+        }
+        add { m -> Tile(Ico.TAG, Tone.NEUTRAL, stringResource(R.string.cats_title), m, support = "${s.cats.expense.size} de despesa · ${s.cats.income.size} de receita", minHeight = 104.dp, onClick = { nav.moneyPage = PAGE_CATEGORIES }) }
+    }
+    tiles.chunked(2).forEach { row -> if (row.size == 2) TilePair(row[0], row[1]) else row[0](Modifier.fillMaxWidth()) }
+    FeaturesHint(s)
 }
 
 /** Meta fora do prazo vira alerta com ação ("Ajustar contribuição"). Mostra a mais urgente. */
@@ -200,7 +247,7 @@ private fun GoalAlert(s: AppState) {
     val (goal, plan) = s.goals.asSequence().map { it to Finance.goalPlan(it, today) }
         .filter { (_, pl) -> !pl.done && (pl.late || pl.pastDue) }.minByOrNull { (g, _) -> g.deadline ?: java.time.LocalDate.MAX } ?: return
     Row(
-        Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(22.dp)).background(p.warningContainer).padding(14.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(p.warningContainer).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
         verticalAlignment = Alignment.Top,
     ) {
         AppIcon(Ico.WARNING, p.warning, size = 22.dp)
@@ -221,22 +268,6 @@ private fun GoalAlert(s: AppState) {
     }
 }
 
-/** Card de navegação: ícone, título, resumo e chevron; abre a tela do item. */
-@Composable
-private fun NavCard(icon: Ico, title: String, summary: String, onClick: () -> Unit) {
-    val p = Fin.c
-    Glass(Modifier.fillMaxWidth().padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp, onClick = onClick) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconTile(icon, p.accent, p.accent2, size = 44.dp, iconSize = 22.dp)
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(summary, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            AppIcon(Ico.NEXT, p.muted, size = 22.dp)
-        }
-    }
-}
-
 /** Contas e cartões: contas em linhas tocáveis e um card por cartão com a fatura dentro. */
 private fun androidx.compose.foundation.lazy.LazyListScope.accountsPage(s: AppState) {
     item { PageHead(stringResource(R.string.money_accounts_cards), "") }
@@ -245,24 +276,25 @@ private fun androidx.compose.foundation.lazy.LazyListScope.accountsPage(s: AppSt
         val p = Fin.c
         val hide = LocalPrivacy.current
         SectionAdd(stringResource(R.string.money_accounts), stringResource(R.string.money_add_account), stringResource(R.string.money_add_account_cd)) { nav.open(Sheet.AccountEdit()) }
-        Glass(Modifier.fillMaxWidth().padding(top = 4.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) {
-            if (s.accounts.isEmpty()) Text(stringResource(R.string.money_accounts_empty), style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(16.dp))
+        Panel {
+            if (s.accounts.isEmpty()) Text(stringResource(R.string.money_accounts_empty), style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(18.dp))
             s.accounts.forEachIndexed { i, a ->
-                if (i > 0) HorizontalDivider(Modifier.padding(start = 72.dp), thickness = 1.dp, color = p.border)
                 val reserved = MoneyView.reservedFrom(s, a)
-                ListRow(
-                    icon = Ico.BANK, title = a.name,
-                    support = when {
+                val v = Finance.accountBalance(s, a)
+                PanelRow(
+                    a.name, icon = if (i == 0) Ico.BANK else Ico.EXTRA, tone = if (i == 0) Tone.PRIMARY else Tone.POSITIVE, first = i == 0,
+                    subtitle = when {
                         !a.inTotal -> stringResource(R.string.money_account_isolated)
                         reserved > 0 -> stringResource(R.string.money_account_reserved, if (hide) "R$ ••••" else Money.format(reserved))
                         else -> stringResource(R.string.money_account_balance)
                     },
-                    value = Finance.accountBalance(s, a),
-                ) { nav.open(Sheet.AccountEdit(a.id)) }
+                    onClick = { nav.open(Sheet.AccountEdit(a.id)) },
+                    trailing = { MoneyText(v, color = if (v < 0) p.red else p.text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)) },
+                )
             }
         }
         // transferência entre contas (TRANSFERENCIAS.md): só faz sentido com duas contas ou mais
-        if (s.accounts.size > 1) Pill(stringResource(R.string.transfer_choice), Modifier.fillMaxWidth().padding(top = 8.dp), icon = Ico.TRANSFER) {
+        if (s.accounts.size > 1) com.finanplus.ui.components.BlockButton(stringResource(R.string.transfer_choice), Modifier.fillMaxWidth().padding(top = 10.dp), icon = Ico.MOVES, quiet = true) {
             nav.open(Sheet.TransferEdit())
         }
     }
@@ -276,8 +308,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.accountsPage(s: AppSt
         val nav = LocalNav.current
         val today = com.finanplus.ui.components.LocalToday.current
         val cards = remember(s, today) { MoneyView.cards(s, today) }
-        val firstDue = cards.firstOrNull { it.invoice != null }?.card?.id
-        cards.forEach { r -> CardCard(r, primaryPay = r.card.id == firstDue, onOpen = { nav.open(Sheet.CardDetail(r.card.id)) }, onPay = { nav.open(Sheet.PayInvoice(r.card.id)) }) }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { cards.forEach { r -> CardCard(r, onOpen = { nav.open(Sheet.CardDetail(r.card.id)) }, onPay = { nav.open(Sheet.PayInvoice(r.card.id)) }) } }
     }
 }
 
@@ -289,29 +320,33 @@ private fun androidx.compose.foundation.lazy.LazyListScope.debtsPage(s: AppState
         val p = Fin.c
         val hide = LocalPrivacy.current
         val debts = remember(s) { Debts.list(s) }
-        Pill(stringResource(R.string.debts_new), Modifier.fillMaxWidth().padding(top = 6.dp), icon = Ico.ADD) { nav.open(Sheet.TxEdit(com.finanplus.core.Kind.EXPENSE, category = Debts.CATEGORY)) }
-        if (debts.isEmpty()) Text(stringResource(R.string.debts_empty), style = MaterialTheme.typography.bodyMedium, color = p.muted, modifier = Modifier.padding(top = 12.dp))
-        debts.forEach { d ->
-            val next = d.next
-            Glass(Modifier.fillMaxWidth().padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp, onClick = { (next ?: d.parcels.last()).let { nav.open(Sheet.TxEdit(it.kind, it.id)) } }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconTile(Ico.DEBT, if (d.done) p.muted else p.red, if (d.done) p.accent2 else p.dangerContainer, size = 40.dp, iconSize = 22.dp)
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(com.finanplus.core.Words.ordinal(d.name), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val open = debts.filter { !it.done }.sumOf { it.pendingTotal }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (open > 0) Glass(padding = 18.dp, brush = com.finanplus.ui.components.heroBrush()) {
+                Text("Falta pagar", style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                MoneyText(open, style = BigMoney.copy(fontSize = 35.sp))
+            }
+            if (debts.isEmpty()) Glass(padding = 18.dp) { Text(stringResource(R.string.debts_empty), style = MaterialTheme.typography.bodyMedium, color = p.muted) }
+            debts.forEach { d ->
+                val next = d.next
+                Glass(padding = 18.dp, onClick = { (next ?: d.parcels.last()).let { nav.open(Sheet.TxEdit(it.kind, it.id)) } }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconTile(Ico.BANK, if (d.done) p.green else p.red, if (d.done) p.washGreen else p.washRed)
+                        Text(com.finanplus.core.Words.ordinal(d.name), Modifier.weight(1f).padding(horizontal = 12.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.debts_progress, d.paidCount, d.totalCount), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                    }
+                    Bar(if (d.totalCount > 0) d.paidCount.toFloat() / d.totalCount else 0f, if (d.done) p.green else p.red, Modifier.padding(top = 12.dp, bottom = 8.dp).sensitive(hide))
+                    Row(Modifier.fillMaxWidth()) {
                         Text(
                             if (next == null) stringResource(R.string.debts_done)
                             else stringResource(R.string.debts_next, if (hide) "R$ ••••" else Money.format(next.value), next.date.br()),
-                            style = MaterialTheme.typography.bodySmall, color = if (next != null && next.date.isBefore(com.finanplus.ui.components.LocalToday.current)) p.red else p.muted,
+                            Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (next != null && next.date.isBefore(com.finanplus.ui.components.LocalToday.current)) p.red else p.muted,
                         )
+                        if (!d.done) Text(stringResource(R.string.debts_left, if (hide) "R$ ••••" else Money.format(d.pendingTotal)), style = MaterialTheme.typography.bodyMedium, color = p.muted)
                     }
-                    if (!d.done) MoneyText(d.pendingTotal, color = p.red, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.End))
                 }
-                Bar(if (d.totalCount > 0) d.paidCount.toFloat() / d.totalCount else 0f, if (d.done) p.green else p.accent, Modifier.padding(top = 12.dp).sensitive(hide))
-                Text(
-                    stringResource(R.string.debts_progress, d.paidCount, d.totalCount) + if (d.done) "" else " · " + stringResource(R.string.debts_left, if (hide) "R$ ••••" else Money.format(d.pendingTotal)),
-                    style = MaterialTheme.typography.labelMedium, color = p.muted, modifier = Modifier.padding(top = 4.dp),
-                )
             }
+            com.finanplus.ui.components.BlockButton(stringResource(R.string.debts_new), Modifier.fillMaxWidth(), icon = Ico.ADD, quiet = true) { nav.open(Sheet.TxEdit(com.finanplus.core.Kind.EXPENSE, category = Debts.CATEGORY)) }
         }
     }
 }
@@ -319,87 +354,45 @@ private fun androidx.compose.foundation.lazy.LazyListScope.debtsPage(s: AppState
 /** Título de seção com o botão "+" à direita (contentDescription "Adicionar …"). */
 @Composable
 private fun SectionAdd(title: String, addLabel: String, addDescription: String, onAdd: () -> Unit) {
-    val p = Fin.c
-    Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f).padding(start = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Row(
-            Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(p.accent2)
-                .clickable(role = Role.Button, onClick = onAdd).semantics { contentDescription = addDescription }.padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AppIcon(Ico.ADD, p.accent, size = 18.dp)
-            Text(addLabel, Modifier.padding(start = 4.dp), color = p.accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-        }
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f).padding(start = 6.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        Pill(addLabel, Modifier.semantics { contentDescription = addDescription }, icon = Ico.ADD, onClick = onAdd)
     }
 }
 
-/** Linha tocável: ícone em caixa, título, linha de apoio, valor à direita (opcional) e chevron. */
+/** Cartão de crédito: nome e vencimento em cima, a fatura aberta com "Pagar fatura" e o uso do limite. */
 @Composable
-private fun ListRow(icon: Ico, title: String, support: String, value: Long? = null, onClick: () -> Unit) {
-    val p = Fin.c
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconTile(icon, p.accent, p.accent2, size = 40.dp, iconSize = 22.dp)
-        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(support, style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        if (value != null) MoneyText(value, color = if (value < 0) p.red else p.text, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.End))
-        AppIcon(Ico.NEXT, p.muted, Modifier.padding(start = 6.dp), size = 22.dp)
-    }
-}
-
-/** Cartão com a fatura dentro: (1) nome, vencimento e valor; (2) barra de uso; (3) ciclo e "Pagar fatura". */
-@Composable
-private fun CardCard(r: MoneyView.CardRow, primaryPay: Boolean, onOpen: () -> Unit, onPay: () -> Unit) {
+private fun CardCard(r: MoneyView.CardRow, onOpen: () -> Unit, onPay: () -> Unit) {
     val p = Fin.c
     val hide = LocalPrivacy.current
-    val barColor = when (r.band) { MoneyView.Band.NORMAL -> p.accent; else -> p.warning }
-    Glass(Modifier.fillMaxWidth().padding(top = 8.dp).testTag("money_card_" + r.card.id), radius = com.finanplus.ui.theme.FinRadius.card, padding = 16.dp, onClick = onOpen) {
-        // 1: ícone, nome, vencimento e valor da fatura aberta
+    Glass(Modifier.testTag("money_card_" + r.card.id), padding = 18.dp, onClick = onOpen, wash = p.washCard) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(Ico.CARD, p.accent, p.accent2, size = 40.dp, iconSize = 22.dp)
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(r.card.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (r.invoice != null) {
-                    val suffix = MoneyView.dueSuffix(r.daysToDue)
-                    Text(
-                        stringResource(R.string.money_card_due, MoneyView.dm(r.invoice.due)) + (suffix?.let { " $it" } ?: ""),
-                        style = MaterialTheme.typography.bodySmall, color = if (r.dueSoon) p.red else p.muted,
-                        fontWeight = if (r.dueSoon) FontWeight.SemiBold else FontWeight.Normal,
-                    )
-                } else Text(stringResource(R.string.money_card_no_invoice), style = MaterialTheme.typography.bodySmall, color = p.muted)
-            }
-            if (r.invoice != null) MoneyText(r.open, color = p.red, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.End))
+            AppIcon(Ico.CARD, p.card, size = 22.dp, filled = true)
+            Text(r.card.name, Modifier.weight(1f).padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val d = r.daysToDue
+            if (r.invoice != null) Text(
+                when { d == null -> ""; d < 0 -> "venceu em ${MoneyView.dm(r.invoice.due)}"; d == 0L -> "vence hoje"; d == 1L -> "vence amanhã"; else -> "vence em $d dias" },
+                style = MaterialTheme.typography.bodySmall, color = if (d != null && d <= 3) p.red else p.muted, fontWeight = if (d != null && d <= 3) FontWeight.SemiBold else FontWeight.Normal,
+            )
         }
-        // 2: barra de uso do limite
+        if (r.invoice != null) {
+            val value: @Composable (Modifier) -> Unit = { m -> MoneyText(r.open, m, style = MidMoney) }
+            val pay: @Composable () -> Unit = { com.finanplus.ui.components.BlockButton(stringResource(R.string.money_card_pay), onClick = onPay) }
+            if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) { value(Modifier.padding(vertical = 6.dp)); pay() }
+            else Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { value(Modifier.weight(1f)); pay() }
+        } else Text(stringResource(R.string.money_card_no_invoice), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+        // uso do limite
         val barCd = MoneyView.barDescription(r, hide)
-        Column(Modifier.padding(top = 14.dp).semantics(mergeDescendants = true) { contentDescription = barCd }) {
-            Bar(r.pct / 100f, barColor, Modifier.sensitive(hide))
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (r.band == MoneyView.Band.CRITICAL) AppIcon(Ico.WARNING, p.warning, Modifier.padding(end = 4.dp), size = 16.dp)
+        Column(Modifier.padding(top = 12.dp).semantics(mergeDescendants = true) { contentDescription = barCd }) {
+            Bar(r.pct / 100f, if (r.band == MoneyView.Band.NORMAL) p.card else p.warning, Modifier.sensitive(hide))
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (r.band == MoneyView.Band.CRITICAL) AppIcon(Ico.WARNING, p.warning, Modifier.padding(end = 4.dp), size = 16.dp, filled = true)
                 Text(
                     if (hide) stringResource(R.string.money_card_limit_hidden) else stringResource(R.string.money_card_limit_line, r.pct, Money.format(r.available)),
-                    Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
-                    color = if (r.band == MoneyView.Band.NORMAL) p.muted else p.text,
-                    fontWeight = if (r.band == MoneyView.Band.CRITICAL) FontWeight.Bold else FontWeight.Normal,
+                    style = MaterialTheme.typography.bodyMedium, color = if (r.band == MoneyView.Band.CRITICAL) p.text else p.muted,
                 )
-                Text(stringResource(R.string.money_card_limit_of, if (hide) "R$ ••••" else Money.format(r.card.limit)), style = MaterialTheme.typography.labelMedium, color = p.muted, textAlign = TextAlign.End)
             }
         }
-        // 3: ciclo e pagar fatura
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.money_card_cycle, r.card.close, r.card.due), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = p.muted)
-            if (r.invoice != null) {
-                val label = stringResource(R.string.money_card_pay)
-                if (primaryPay) Button(onClick = onPay, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.onAccent)) { Text(label, fontWeight = FontWeight.Bold) }
-                else FilledTonalButton(onClick = onPay, Modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = p.accent2, contentColor = p.accent)) { Text(label, fontWeight = FontWeight.Bold) }
-            }
-        }
+        Text(stringResource(R.string.money_card_cycle, r.card.close, r.card.due), Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = p.muted)
     }
 }
-

@@ -123,6 +123,18 @@ import com.finanplus.ui.components.LocalToday
 import com.finanplus.ui.components.SelectField
 import com.finanplus.ui.components.br
 import com.finanplus.ui.theme.Fin
+import com.finanplus.ui.components.BlockButton
+import com.finanplus.ui.components.IconTile
+import com.finanplus.ui.components.Panel
+import com.finanplus.ui.components.PanelRow
+import com.finanplus.ui.components.Pill
+import com.finanplus.ui.components.RowRule
+import com.finanplus.ui.components.Tone
+import com.finanplus.ui.components.TopAction
+import com.finanplus.ui.components.TopActions
+import com.finanplus.ui.components.appBackground
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.widthIn
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -194,7 +206,8 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
     var reps by rememberSaveable { mutableStateOf(1) }
     var repsMode by rememberSaveable { mutableStateOf(RepsMode.TOTAL) }
     var recurring by rememberSaveable { mutableStateOf(false) }
-    var moreOpen by rememberSaveable(sheet.id) { mutableStateOf(refundCard != null) }
+    var moreOpen by rememberSaveable(sheet.id) { mutableStateOf(false) }
+    var dayPicker by rememberSaveable { mutableStateOf(false) }
     var drawer by rememberSaveable { mutableStateOf(false) }
     var payPicker by rememberSaveable { mutableStateOf(false) }
     var datePicker by rememberSaveable { mutableStateOf(false) }
@@ -216,8 +229,9 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
     val card = useCard && canCard
     // estorno só existe no cartão: trocar para conta ou receita desliga sem perder a escolha
     val isRefund = refund && card
-    val toneTarget = if (isExpense && !isRefund) p.red else p.green
-    val tone by animateColorAsState(toneTarget, tween(220), label = "tom do tipo")
+    // a cor do bloco do valor diz o tipo: rosa = saiu, verde = entrou, lilás = estorno no cartão
+    val washA by animateColorAsState(if (isRefund) p.washCard else if (isExpense) p.washRed else p.washGreen, tween(220), label = "bloco do valor")
+    val washB by animateColorAsState(if (isExpense && !isRefund) p.heroEnd else p.washBlue, tween(220), label = "bloco do valor, fim")
     val canSave = AmountInput.isPositive(amount)
     val choices = TxForm.choices(s.cats.of(kind)).let { l ->
         val cur = TxForm.displayCategory(category)
@@ -248,35 +262,22 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
         } else dialogs.notice(err.title, err.message)
     }
 
-    androidx.compose.material3.Surface(
-        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } },
-        color = p.bg,
-    ) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
-            // ---- barra superior: fechar, título e "Ler boleto" (despesa nova)
-            Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                val closeLabel = stringResource(R.string.tx_close)
-                Box(
-                    Modifier.size(48.dp).clip(RoundedCornerShape(24.dp))
-                        .clickable(role = Role.Button, onClick = leave).semantics { contentDescription = closeLabel },
-                    contentAlignment = Alignment.Center,
-                ) { AppIcon(Ico.CLOSE, p.text, size = 24.dp) }
+    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }.appBackground(p), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 600.dp).fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
+            // ---- topo: título, "Ler boleto" (despesa nova) e fechar
+            Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 12.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(if (tx != null) R.string.tx_title_edit else if (isRefund) R.string.tx_title_new_refund else if (isExpense) R.string.tx_title_new_expense else R.string.tx_title_new_income),
-                    Modifier.weight(1f).padding(horizontal = 6.dp).semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Modifier.weight(1f).padding(end = 8.dp).semantics { heading() },
+                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                if (tx == null && isExpense && !isRefund) Row(
-                    Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(p.accent2)
-                        .clickable(role = Role.Button) { leaveThen { nav.open(Sheet.BillImport()) } }.padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AppIcon(Ico.RECEIPT, p.accent, size = 18.dp)
-                    Text(stringResource(R.string.tx_read_bill), Modifier.padding(start = 6.dp), color = p.accent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                TopActions {
+                    if (tx == null && isExpense && !isRefund) TopAction(Ico.BARCODE, stringResource(R.string.tx_read_bill)) { leaveThen { nav.open(Sheet.BillImport()) } }
+                    TopAction(Ico.CLOSE, stringResource(R.string.tx_close), onClick = leave)
                 }
             }
 
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 // ---- Despesa / Receita (segmentado)
                 KindSwitch(kind) { k ->
                     if (k != kind) {
@@ -287,159 +288,86 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
                     }
                 }
 
-                // ---- valor: o herói da tela
-                Text(stringResource(R.string.tx_amount_title), Modifier.fillMaxWidth().padding(top = 16.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge, color = p.muted)
-                AmountEntry(amount, { amount = it }, tone, autoFocus = tx == null)
-                Box(Modifier.fillMaxWidth().heightIn(min = 22.dp), contentAlignment = Alignment.Center) {
+                // ---- valor: o bloco principal da tela
+                Glass(padding = 18.dp, brush = Brush.linearGradient(listOf(washA, washB))) {
+                    Text(stringResource(R.string.tx_amount_title), Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                    AmountEntry(amount, { amount = it }, p.text, autoFocus = tx == null)
                     if (AmountInput.isZeroTyped(amount)) Text(
-                        stringResource(R.string.tx_amount_error), style = MaterialTheme.typography.bodySmall, color = p.red,
-                        modifier = Modifier.semantics { contentDescription = "Erro: valor igual a zero" },
+                        stringResource(R.string.tx_amount_error), style = MaterialTheme.typography.bodySmall, color = p.red, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Erro: valor igual a zero" },
                     )
                 }
 
-                // ---- categoria: chips das mais usadas + "Todas ›"
-                FormLabel(stringResource(R.string.tx_category))
+                // ---- categoria: as quatro mais usadas; "Todas" abre a busca e a criação
                 val chips = remember(s.txs, kind, choices, category) {
                     val recent = TxForm.recentCategories(s.txs, kind, choices, 4)
                     val base = (recent + choices).distinct().take(4)
                     val cur = TxForm.displayCategory(category)
                     if (category.isNotBlank() && cur !in base) listOf(cur) + base.take(3) else base
                 }
-                // REDESENHO.md: as mesmas 4 categorias + "Todas", em quadradinhos com ícone e nome
-                Row(Modifier.fillMaxWidth().testTag(TxTags.CATEGORY_ROW), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    chips.forEach { c ->
-                        val on = category.isNotBlank() && TxForm.displayCategory(category) == c
-                        CategoryTile(Words.ordinal(c), on, TxIcons.forCategory(c), Modifier.weight(1f).testTag(TxTags.chip(c))) { category = c }
+                Glass(padding = 0.dp) {
+                    Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.tx_category), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), fontWeight = FontWeight.SemiBold)
+                        Box(
+                            Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).testTag(TxTags.ALL_CATEGORIES)
+                                .clickable(role = Role.Button) { focus.clearFocus(); keyboard?.hide(); drawer = true }.padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) { Text(stringResource(R.string.tx_all_categories), color = p.accent, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium) }
                     }
-                    CategoryTile(stringResource(R.string.tx_all_categories), false, Ico.NEXT, Modifier.weight(1f).testTag(TxTags.ALL_CATEGORIES)) {
-                        focus.clearFocus(); keyboard?.hide(); drawer = true
-                    }
-                }
-                // dica: criar categoria sem perder o que já foi preenchido
-                Text(stringResource(R.string.tx_category_hint), Modifier.padding(top = 6.dp, start = 2.dp), style = MaterialTheme.typography.bodySmall, color = p.muted)
-
-                // ---- data: Hoje, Ontem, Escolher
-                FormLabel(stringResource(R.string.tx_date))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val yesterday = today.minusDays(1)
-                    fun pick(d: LocalDate) { date = d; if (tx == null && !paidTouched) paid = Ops.defaultPaid(d, today) }
-                    FormChip(stringResource(R.string.tx_today), date == today, null) { pick(today) }
-                    FormChip(stringResource(R.string.tx_yesterday), date == yesterday, null) { pick(yesterday) }
-                    val other = date != null && date != today && date != yesterday
-                    FormChip(if (other) date!!.br() else stringResource(R.string.tx_pick_date), other, Ico.CALENDAR) { focus.clearFocus(); keyboard?.hide(); datePicker = true }
-                }
-
-                // ---- descrição (opcional) e sugestões
-                FormLabel(stringResource(R.string.tx_description_hint))
-                val hint = stringResource(R.string.tx_description_placeholder)
-                TextField(
-                    desc, { desc = it.take(Ops.TX_DESC_MAX) }, Modifier.fillMaxWidth().semantics { contentDescription = hint },
-                    placeholder = { Text(hint) }, singleLine = true, shape = RoundedCornerShape(16.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = p.surface, unfocusedContainerColor = p.surface,
-                        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-                        focusedTextColor = p.text, unfocusedTextColor = p.text, cursorColor = p.accent,
-                        focusedPlaceholderColor = p.muted, unfocusedPlaceholderColor = p.muted,
-                    ),
-                )
-                val suggestions = remember(s.txs, kind) { TxForm.descriptionSuggestions(s.txs, kind) }
-                if (suggestions.isNotEmpty()) {
-                    val sugLabel = stringResource(R.string.tx_description_suggestions)
-                    LazyRow(
-                        Modifier.fillMaxWidth().padding(top = 6.dp).semantics { contentDescription = sugLabel },
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        items(suggestions) { d ->
-                            SuggestionChip(onClick = { desc = d.take(Ops.TX_DESC_MAX) }, label = { Text(Words.ordinal(d), maxLines = 1) })
+                    Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, bottom = 12.dp).testTag(TxTags.CATEGORY_ROW), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        chips.forEach { c ->
+                            val on = category.isNotBlank() && TxForm.displayCategory(category) == c
+                            CategoryTile(Words.ordinal(c), on, TxIcons.forCategory(c), Modifier.weight(1f).testTag(TxTags.chip(c))) { category = c }
                         }
                     }
                 }
-                // Assistente: sugere categoria com base na descrição (como antes)
-                CategoryHint(s, kind, desc, category, enabled = tx == null || desc != tx.desc) { category = it }
 
-                // ---- anotações (opcional): texto livre, várias linhas, fora de qualquer cálculo (ANOTACOES.md)
-                FormLabel(stringResource(R.string.tx_note_label))
-                val noteHint = stringResource(R.string.tx_note_placeholder)
-                val noteLen = note.codePointCount(0, note.length)
-                TextField(
-                    note, { v -> note = if (v.codePointCount(0, v.length) <= Tx.NOTE_MAX) v else v.substring(0, v.offsetByCodePoints(0, Tx.NOTE_MAX)) },
-                    Modifier.fillMaxWidth().semantics { contentDescription = noteHint },
-                    placeholder = { Text(noteHint) }, minLines = 2, maxLines = 8, shape = RoundedCornerShape(16.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = p.surface, unfocusedContainerColor = p.surface,
-                        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-                        focusedTextColor = p.text, unfocusedTextColor = p.text, cursorColor = p.accent,
-                        focusedPlaceholderColor = p.muted, unfocusedPlaceholderColor = p.muted,
-                    ),
-                )
-                // contador só perto do limite, como no web
-                if (noteLen >= Tx.NOTE_MAX * 8 / 10) Text(
-                    stringResource(R.string.tx_note_count, noteLen, Tx.NOTE_MAX),
-                    Modifier.padding(start = 4.dp, top = 4.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
-                    style = MaterialTheme.typography.bodySmall, color = p.muted,
-                )
-
-                // ---- mais opções, recolhido com resumo: forma de pagamento, situação, parcelas e repetição
+                // ---- o resto em um painel: conta ou cartão, data, descrição e mais opções
                 val payName = if (card) s.card(cardId)?.name ?: "" else s.account(accountId)?.name ?: ""
+                val payLabel = stringResource(if (isExpense) R.string.tx_pay_with else R.string.tx_receive_in)
+                val invoiceYm = if (card) s.card(cardId)?.let { c -> invoicePick.takeIf { it.isNotEmpty() }?.let(java.time.YearMonth::parse) ?: date?.let { com.finanplus.core.Finance.invoiceYm(c, it) } } else null
                 val status = when { isRefund -> stringResource(R.string.tx_refund_short); card -> stringResource(R.string.tx_more_card); paid -> stringResource(if (isExpense) R.string.tx_paid else R.string.tx_received); else -> stringResource(if (isExpense) R.string.tx_to_pay else R.string.tx_to_receive) }
-                val parts = (if (reps > 1 && !isRefund) "${reps}x" else stringResource(R.string.tx_single)) +
-                    (if (card && invoicePick.isNotEmpty()) " · fatura de ${java.time.YearMonth.parse(invoicePick).short()}" else "")
-                val rot by androidx.compose.animation.core.animateFloatAsState(if (moreOpen) 180f else 0f, tween(200), label = "mais opções")
-                Glass(Modifier.fillMaxWidth().padding(top = 14.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 0.dp) {
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.Button) { moreOpen = !moreOpen }.padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.tx_more), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                            Text(listOf(payName, status, parts).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        AppIcon(Ico.EXPAND, p.muted, Modifier.graphicsLayer { rotationZ = rot }, size = 22.dp)
+                Panel {
+                    FieldRow(
+                        if (card) Ico.CARD else Ico.BANK, if (card) Tone.CARD else Tone.PRIMARY,
+                        payLabel + (invoiceYm?.let { " · fatura de ${it.short()}" } ?: ""), payName, Modifier.testTag(TxTags.PAY_ROW), first = true,
+                    ) { focus.clearFocus(); keyboard?.hide(); payPicker = true }
+                    val d = date
+                    FieldRow(
+                        Ico.CALENDAR, Tone.PRIMARY,
+                        if (d == null || (d != today && d != today.minusDays(1))) stringResource(R.string.tx_date) else com.finanplus.core.MonthCalendar.dayTitle(d, today),
+                        when (d) { null -> "Sem data"; today -> stringResource(R.string.tx_today); today.minusDays(1) -> stringResource(R.string.tx_yesterday); else -> d.br() },
+                    ) { focus.clearFocus(); keyboard?.hide(); dayPicker = true }
+                    RowRule()
+                    val hint = stringResource(R.string.tx_description_placeholder)
+                    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconTile(Ico.TEXT, p.muted, p.washGray)
+                        TextField(
+                            desc, { desc = it.take(Ops.TX_DESC_MAX) }, Modifier.weight(1f).semantics { contentDescription = hint },
+                            label = { Text(stringResource(R.string.tx_description_hint)) }, placeholder = { Text(hint) }, singleLine = true,
+                            colors = inlineFieldColors(),
+                        )
                     }
-                    AnimatedVisibility(visible = moreOpen) {
-                        Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) {
-                            FieldRow(
-                                icon = if (card) Ico.CARD else Ico.WALLET, tint = if (card) p.card else p.accent, tile = if (card) p.cardContainer else p.accent2,
-                                label = stringResource(if (isExpense) R.string.tx_pay_with else R.string.tx_receive_in), value = payName, chevron = true,
-                                modifier = Modifier.testTag(TxTags.PAY_ROW),
-                            ) { focus.clearFocus(); keyboard?.hide(); payPicker = true }
-                            // estorno no cartão (ESTORNOS.md): valor devolvido na fatura, abate a fatura e o gasto da categoria
-                            if (card) SwitchRow(stringResource(R.string.tx_refund), stringResource(R.string.tx_refund_hint), refund) { refund = it }
-                            // em qual fatura a compra entra (FATURA-DA-COMPRA.md)
-                            val invCard = if (card) s.card(cardId) else null
-                            val invDate = date
-                            if (invCard != null && invDate != null) InvoicePicker(invCard, invDate, invoicePick.takeIf { it.isNotEmpty() }?.let(java.time.YearMonth::parse)) { ym ->
-                                invoicePick = ym?.toString() ?: ""
-                            }
-                            if (!card) {
-                                FormLabel(stringResource(if (isExpense) R.string.tx_status_expense else R.string.tx_status_income))
-                                SegmentedChoice(
-                                    listOf(true to stringResource(if (isExpense) R.string.tx_paid_cap else R.string.tx_received_cap), false to stringResource(if (isExpense) R.string.tx_to_pay_cap else R.string.tx_to_receive_cap)),
-                                    paid,
-                                ) { paid = it; paidTouched = true }
-                            }
-                            if (tx?.scheduledDate != null) Text(
-                                "Data prevista original: ${tx.scheduledDate.br()}. Ela será restaurada se o lançamento voltar a ficar pendente.",
-                                style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 8.dp),
-                            )
-                            if (tx == null && !isRefund) {
-                                Stepper(stringResource(R.string.tx_parcels), reps, 1..48, { reps = it }, Modifier.padding(top = 8.dp)) { if (it == 1) "À vista" else "${it}x" }
-                                if (reps > 1) SegmentedChoice(
-                                    listOf(RepsMode.TOTAL to stringResource(R.string.tx_reps_total), RepsMode.EACH to stringResource(R.string.tx_reps_each)), repsMode,
-                                ) { repsMode = it }
-                                SwitchRow(stringResource(if (kind == Kind.INCOME) R.string.tx_repeat_income else R.string.tx_repeat_expense), null, recurring) { recurring = it }
-                            }
-                        }
+                    val suggestions = remember(s.txs, kind) { TxForm.descriptionSuggestions(s.txs, kind) }
+                    if (suggestions.isNotEmpty()) {
+                        val sugLabel = stringResource(R.string.tx_description_suggestions)
+                        LazyRow(
+                            Modifier.fillMaxWidth().padding(bottom = 6.dp).semantics { contentDescription = sugLabel },
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) { items(suggestions) { x -> Pill(Words.ordinal(x)) { desc = x.take(Ops.TX_DESC_MAX) } } }
                     }
+                    // Assistente: sugere categoria com base na descrição (como antes)
+                    Box(Modifier.padding(horizontal = 18.dp)) { CategoryHint(s, kind, desc, category, enabled = tx == null || desc != tx.desc) { category = it } }
+                    val parts = (if (reps > 1 && !isRefund) "${reps}x" else stringResource(R.string.tx_single)) + (if (recurring && !isRefund) " · repete todo mês" else "") + (if (note.isNotBlank()) " · com anotação" else "")
+                    PanelRow(
+                        stringResource(R.string.tx_more), subtitle = listOf(status, parts).filter { it.isNotBlank() }.joinToString(" · ").replaceFirstChar { it.uppercase() },
+                        icon = Ico.TUNE, tone = Tone.NEUTRAL, chevron = true, onClick = { focus.clearFocus(); keyboard?.hide(); moreOpen = true },
+                    )
                 }
                 // compra parcelada no cartão com parcelas em faturas futuras: antecipar (ANTECIPAR.md)
                 if (tx != null && Ops.futureParcels(s, tx.id, today).isNotEmpty()) {
                     val nav = com.finanplus.ui.LocalNav.current
-                    androidx.compose.material3.OutlinedButton(
-                        onClick = { nav.open(Sheet.AnticipateParcels(tx.id)) },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(52.dp).testTag(TxTags.ANTICIPATE),
-                        shape = RoundedCornerShape(26.dp),
-                    ) { Text(stringResource(R.string.tx_anticipate), fontWeight = FontWeight.Bold) }
+                    BlockButton(stringResource(R.string.tx_anticipate), Modifier.fillMaxWidth().testTag(TxTags.ANTICIPATE), icon = Ico.CARD, quiet = true) { nav.open(Sheet.AnticipateParcels(tx.id)) }
                 }
                 if (tx != null) DeleteButton("Excluir lançamento") {
                     dialogs.confirm("Excluir lançamento", "Excluir este lançamento?", ok = "Excluir", danger = true) {
@@ -457,13 +385,13 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
             // ---- Salvar: botão principal (cor primária), fixo no rodapé; desabilitado até haver valor
             Button(
                 onClick = { save() }, enabled = canSave,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).height(56.dp).testTag(TxTags.SAVE),
-                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 54.dp).testTag(TxTags.SAVE),
+                shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = p.accent, contentColor = p.onAccent,
-                    disabledContainerColor = p.accent.copy(alpha = 0.38f), disabledContentColor = p.onAccent.copy(alpha = 0.7f),
+                    containerColor = p.fab ?: p.accent, contentColor = p.onFab ?: p.onAccent,
+                    disabledContainerColor = p.track, disabledContentColor = p.muted,
                 ),
-            ) { Text(stringResource(if (isRefund) R.string.tx_save_refund else if (isExpense) R.string.tx_save_expense else R.string.tx_save_income), fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium) }
+            ) { Text(stringResource(if (isRefund) R.string.tx_save_refund else if (isExpense) R.string.tx_save_expense else R.string.tx_save_income), fontWeight = FontWeight.SemiBold, fontSize = 16.5.sp) }
         }
     }
 
@@ -485,6 +413,69 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
             }
         },
     )
+    // ---- mais opções: fatura, situação, parcelas, repetição e anotações
+    if (moreOpen) androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = { moreOpen = false }, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = p.sheet, shape = com.finanplus.ui.components.SheetShape, modifier = Modifier.statusBarsPadding(),
+    ) {
+        com.finanplus.ui.components.SheetSurface {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(start = 18.dp, end = 18.dp, bottom = 20.dp)) {
+                Header(stringResource(R.string.tx_more), "")
+                // estorno no cartão (ESTORNOS.md): valor devolvido na fatura, abate a fatura e o gasto da categoria
+                if (card) SwitchRow(stringResource(R.string.tx_refund), stringResource(R.string.tx_refund_hint), refund) { refund = it }
+                // em qual fatura a compra entra (FATURA-DA-COMPRA.md)
+                val invCard = if (card) s.card(cardId) else null
+                val invDate = date
+                if (invCard != null && invDate != null) InvoicePicker(invCard, invDate, invoicePick.takeIf { it.isNotEmpty() }?.let(java.time.YearMonth::parse)) { ym ->
+                    invoicePick = ym?.toString() ?: ""
+                }
+                if (!card) {
+                    FormLabel(stringResource(if (isExpense) R.string.tx_status_expense else R.string.tx_status_income))
+                    SegmentedChoice(
+                        listOf(true to stringResource(if (isExpense) R.string.tx_paid_cap else R.string.tx_received_cap), false to stringResource(if (isExpense) R.string.tx_to_pay_cap else R.string.tx_to_receive_cap)),
+                        paid,
+                    ) { paid = it; paidTouched = true }
+                }
+                if (tx?.scheduledDate != null) Text(
+                    "Data prevista original: ${tx.scheduledDate.br()}. Ela será restaurada se o lançamento voltar a ficar pendente.",
+                    style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 8.dp),
+                )
+                if (tx == null && !isRefund) {
+                    Stepper(stringResource(R.string.tx_parcels), reps, 1..48, { reps = it }, Modifier.padding(top = 8.dp)) { if (it == 1) "À vista" else "${it}x" }
+                    if (reps > 1) SegmentedChoice(
+                        listOf(RepsMode.TOTAL to stringResource(R.string.tx_reps_total), RepsMode.EACH to stringResource(R.string.tx_reps_each)), repsMode,
+                    ) { repsMode = it }
+                    SwitchRow(stringResource(if (kind == Kind.INCOME) R.string.tx_repeat_income else R.string.tx_repeat_expense), null, recurring) { recurring = it }
+                }
+                // anotações (opcional): texto livre, várias linhas, fora de qualquer cálculo (ANOTACOES.md)
+                val noteHint = stringResource(R.string.tx_note_placeholder)
+                val noteLen = note.codePointCount(0, note.length)
+                TextField(
+                    note, { v -> note = if (v.codePointCount(0, v.length) <= Tx.NOTE_MAX) v else v.substring(0, v.offsetByCodePoints(0, Tx.NOTE_MAX)) },
+                    Modifier.fillMaxWidth().padding(top = 10.dp).semantics { contentDescription = noteHint },
+                    label = { Text(stringResource(R.string.tx_note_label)) }, placeholder = { Text(noteHint) }, minLines = 2, maxLines = 8, shape = RoundedCornerShape(20.dp),
+                    colors = inlineFieldColors(Fin.c.surface),
+                )
+                // contador só perto do limite, como no web
+                if (noteLen >= Tx.NOTE_MAX * 8 / 10) Text(
+                    stringResource(R.string.tx_note_count, noteLen, Tx.NOTE_MAX),
+                    Modifier.padding(start = 4.dp, top = 4.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodySmall, color = p.muted,
+                )
+                Spacer(Modifier.height(14.dp))
+                com.finanplus.ui.components.PrimaryButton("Pronto") { moreOpen = false }
+            }
+        }
+    }
+    // ---- data: hoje, ontem ou escolher no calendário
+    if (dayPicker) com.finanplus.ui.components.OptionSheet(
+        stringResource(R.string.tx_date), listOf(0 to stringResource(R.string.tx_today), 1 to stringResource(R.string.tx_yesterday), 2 to "Escolher no calendário"),
+        when (date) { today -> 0; today.minusDays(1) -> 1; else -> 2 }, onClose = { dayPicker = false }, icon = { Ico.CALENDAR },
+    ) { k ->
+        dayPicker = false
+        if (k == 2) datePicker = true
+        else today.minusDays(k.toLong()).let { d -> date = d; if (tx == null && !paidTouched) paid = Ops.defaultPaid(d, today) }
+    }
     // ---- pagar com / receber em
     if (payPicker) PayWithSheet(s, isExpense, canCard, card, cardId, accountId, onClose = { payPicker = false }) { isCard, id ->
         if (isCard) { useCard = true; cardId = id } else { useCard = false; accountId = id }
@@ -510,3 +501,13 @@ fun TxScreen(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
     }
 }
 
+
+/** Campo de texto sem moldura, dentro de uma linha de painel ou sobre um bloco. */
+@Composable
+private fun inlineFieldColors(bg: Color = Color.Transparent) = TextFieldDefaults.colors(
+    focusedContainerColor = bg, unfocusedContainerColor = bg,
+    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+    focusedTextColor = Fin.c.text, unfocusedTextColor = Fin.c.text, cursorColor = Fin.c.accent,
+    focusedLabelColor = Fin.c.muted, unfocusedLabelColor = Fin.c.muted,
+    focusedPlaceholderColor = Fin.c.muted, unfocusedPlaceholderColor = Fin.c.muted,
+)

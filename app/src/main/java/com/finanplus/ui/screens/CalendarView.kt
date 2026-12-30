@@ -98,52 +98,23 @@ private fun markColor(m: DayMark): Color = when (m) {
     DayMark.GOAL -> Fin.c.goal
 }
 
-/** Seletor compacto de ícones no cabeçalho de Lançamentos.
- * Mantém o modo em Nav.movesView e a semântica de abas, mesmo sem texto visível.
- */
+/** Lista | Calendário, no topo de Lançamentos. Mantém o modo em Nav.movesView e a semântica de abas. */
 @Composable
-fun MovesViewSwitch(nav: Nav) {
+fun MovesViewSwitch(nav: Nav, modifier: Modifier = Modifier) {
     val p = Fin.c
-    // pílula com as duas opções (Lançamentos em pílula): a ativa na cor do tema, sem azul fixo
-    Row(
-        Modifier.clip(RoundedCornerShape(50))
-            .background(p.accent2)
-            .padding(horizontal = 4.dp)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for ((view, description, icon) in listOf(
-            Triple(MovesView.LIST, "Visualização em lista", Ico.LIST),
-            Triple(MovesView.CALENDAR, "Visualização em calendário", Ico.CALENDAR),
+    Row(modifier.clip(RoundedCornerShape(50)).background(p.surface).padding(4.dp).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+        for ((view, description, label) in listOf(
+            Triple(MovesView.LIST, "Visualização em lista", "Lista"),
+            Triple(MovesView.CALENDAR, "Visualização em calendário", "Calendário"),
         )) {
             val selected = nav.movesView == view
-            val tileColor by animateColorAsState(
-                targetValue = if (selected) p.selected else Color.Transparent,
-                animationSpec = tween(durationMillis = 150),
-                label = "Fundo do seletor de visualização",
-            )
-            val iconColor by animateColorAsState(
-                targetValue = if (selected) p.onSelected else p.muted,
-                animationSpec = tween(durationMillis = 150),
-                label = "Ícone do seletor de visualização",
-            )
-            // Área de toque de 48 dp, com preenchimento visual de 44 dp.
-            // O recorte arredondado vem antes do selectable: sem ele, o efeito de toque aparecia como um quadrado.
+            val bg by animateColorAsState(if (selected) p.ink else p.ink.copy(alpha = 0f), tween(durationMillis = 150), label = "Fundo do seletor de visualização")
             Box(
-                Modifier.size(width = 48.dp, height = 48.dp)
-                    .clip(RoundedCornerShape(50))
+                Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(bg)
                     .selectable(selected = selected, role = Role.Tab) { nav.movesView = view }
-                    .semantics { contentDescription = description },
+                    .semantics { contentDescription = description }.padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    Modifier.size(width = 48.dp, height = 38.dp).clip(RoundedCornerShape(50)).background(tileColor),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AppIcon(icon, iconColor, size = 21.dp)
-                }
-            }
+            ) { Text(label, color = if (selected) p.onInk else p.muted, fontSize = 14.5.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
         }
     }
 }
@@ -163,17 +134,15 @@ fun LazyListScope.calendarItems(s: AppState, nav: Nav, days: Map<LocalDate, CalD
     }
     val day = days[sel]
     item(key = "cal-day-head") { DayHeader(s, nav, sel, day, today, hide) }
-    if (day == null || day.count == 0) item(key = "cal-day-empty") {
-        Glass(Modifier.fillMaxWidth(), radius = com.finanplus.ui.theme.FinRadius.card, padding = 16.dp) {
-            Text("Nada neste dia", fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally))
-            Text("Use Receita ou Despesa para lançar algo com esta data.", color = Fin.c.muted, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp))
+    if (day != null && day.count > 0) item(key = "cal-day-list") {
+        com.finanplus.ui.components.Panel(Modifier.padding(top = 10.dp)) {
+            day.txs.forEachIndexed { i, t ->
+                androidx.compose.runtime.key(t.id) {
+                    TxRow(t, s, first = i == 0, onToggle = { Repo.update { Ops.togglePaid(it, t.id) } }, onOpen = { nav.open(Sheet.TxEdit(t.kind, t.id)) })
+                }
+            }
+            day.invoices.forEachIndexed { i, inv -> InvoiceRow(inv, first = i == 0 && day.txs.isEmpty()) { nav.open(Sheet.PayInvoice(inv.cardId)) } }
         }
-    } else {
-        items(day.txs, key = { "cal-tx-" + it.id }) { t ->
-            TxRow(t, s, onToggle = { Repo.update { Ops.togglePaid(it, t.id) } }, onOpen = { nav.open(Sheet.TxEdit(t.kind, t.id)) })
-        }
-        items(day.invoices, key = { "cal-inv-" + it.cardId + it.due }) { inv -> InvoiceRow(inv) { nav.open(Sheet.PayInvoice(inv.cardId)) } }
     }
 }
 
@@ -205,7 +174,7 @@ private fun CalendarCard(nav: Nav, days: Map<LocalDate, CalDay>, today: LocalDat
             RoundIconButton(Ico.PREV, "Mês anterior") { go(-1) }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    MonthCalendar.monthTitle(ym), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
+                    MonthCalendar.monthTitle(ym), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
                     modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite },
                 )
                 if (ym != today.ym()) Text(
@@ -258,15 +227,7 @@ private fun CalendarCard(nav: Nav, days: Map<LocalDate, CalDay>, today: LocalDat
 }
 
 @Composable
-internal fun RoundIconButton(icon: Ico, description: String, onClick: () -> Unit) {
-    val p = Fin.c
-    Box(
-        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.size(36.dp).clip(CircleShape).background(p.accent2), contentAlignment = Alignment.Center) { AppIcon(icon, p.accent, size = 22.dp) }
-    }
-}
+internal fun RoundIconButton(icon: Ico, description: String, onClick: () -> Unit) = ArrowButton(icon, description, onClick)
 
 @Composable
 private fun LegendDot(color: Color, label: String) {
@@ -288,14 +249,14 @@ private fun DayCell(d: LocalDate, day: CalDay?, today: LocalDate, selected: Bool
     val shape = RoundedCornerShape(14.dp)
     val isToday = d == today
     val numberColor = when {
-        selected -> p.onAccent
+        selected -> p.onFab ?: p.onAccent
         isToday -> p.accent
         d.isBefore(today) -> p.muted
         else -> p.text
     }
     Box(
         Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(shape)
-            .background(if (selected) p.accent else Color.Transparent)
+            .background(if (selected) p.fab ?: p.accent else Color.Transparent)
             .then(if (isToday && !selected) Modifier.border(1.5.dp, p.accent, shape) else Modifier)
             .combinedClickable(
                 role = Role.Button,
@@ -310,19 +271,19 @@ private fun DayCell(d: LocalDate, day: CalDay?, today: LocalDate, selected: Bool
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                d.dayOfMonth.toString(), color = numberColor, fontSize = 14.sp, maxLines = 1,
-                fontWeight = if (isToday || selected) FontWeight.ExtraBold else if (d.isBefore(today)) FontWeight.Normal else FontWeight.SemiBold,
+                d.dayOfMonth.toString(), color = numberColor, fontSize = 15.sp, maxLines = 1,
+                fontWeight = if (isToday || selected) FontWeight.Bold else FontWeight.Normal,
             )
             // total do dia sem as reservas para meta (como na lista); dia só com reserva: o valor guardado, na cor primária
             if (day != null && !hide && day.hasFlow) {
                 val color = when {
-                    selected -> p.onAccent
+                    selected -> p.onFab ?: p.onAccent
                     day.flowNet >= 0 -> p.green
                     else -> p.red
                 }
                 ShrinkText(MonthCalendar.signed(day.flowNet), color)
             } else if (day != null && !hide && day.goals != 0L) {
-                ShrinkText(MonthCalendar.signed(-day.goals), if (selected) p.onAccent else if (day.goals > 0) p.goal else p.green)
+                ShrinkText(MonthCalendar.signed(-day.goals), if (selected) p.onFab ?: p.onAccent else if (day.goals > 0) p.goal else p.green)
             }
             if (day != null && day.marks.isNotEmpty()) Row(Modifier.padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 day.marks.forEach { m ->
@@ -333,7 +294,7 @@ private fun DayCell(d: LocalDate, day: CalDay?, today: LocalDate, selected: Bool
                 }
             }
         }
-        if (day?.overdue == true) AppIcon(Ico.WARNING, if (selected) p.onAccent else p.red, Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp), size = 11.dp)
+        if (day?.overdue == true) AppIcon(Ico.WARNING, if (selected) p.onFab ?: p.onAccent else p.red, Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp), size = 11.dp)
     }
 }
 
@@ -370,75 +331,46 @@ private fun MonthTotals(s: AppState, ym: java.time.YearMonth, today: LocalDate) 
     )
 }
 
-@Composable
-private fun TotalTile(label: String, value: Long, color: Color, modifier: Modifier) {
-    Glass(modifier, radius = com.finanplus.ui.theme.FinRadius.card, padding = 12.dp) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = Fin.c.muted, maxLines = 1)
-        MoneyText(value, color = color, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold))
-    }
-}
-
 // ------------------------------------------------------------------ dia escolhido
 @Composable
 private fun DayHeader(s: AppState, nav: Nav, d: LocalDate, day: CalDay?, today: LocalDate, hide: Boolean) {
     val p = Fin.c
-    Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.weight(1f)) {
-            Eyebrow(if (d == today) "Hoje" else if (d.isBefore(today)) "Dia escolhido" else "Previsto")
-            Text(MonthCalendar.dayTitle(d, today), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-            val n = day?.count ?: 0
-            val countText = when (n) { 0 -> "Sem lançamentos"; 1 -> "1 lançamento"; else -> "$n lançamentos" }
-            val net = day?.flowNet ?: 0L
-            val netText = if (hide || day == null || !day.hasFlow) "" else
-                " · resultado das movimentações deste dia " + (if (net > 0) "+ " else if (net < 0) "− " else "") + Money.format(kotlin.math.abs(net))
-            Text(countText + netText, style = MaterialTheme.typography.bodySmall, color = p.muted)
-            if (!hide && day != null && day.goals != 0L) Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                val color = if (day.goals > 0) p.goal else p.green
-                AppIcon(Ico.GOAL, color, size = 14.dp)
-                Text(
+    Glass(Modifier.padding(top = 10.dp), padding = 18.dp) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text((if (d == today) "Hoje, " else "") + MonthCalendar.dayTitle(d, today).let { if (d == today) it.replaceFirstChar { c -> c.lowercase() } else it }, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), modifier = Modifier.semantics { heading() })
+                val n = day?.count ?: 0
+                val countText = when (n) { 0 -> "Sem lançamentos"; 1 -> "1 lançamento"; else -> "$n lançamentos" }
+                val net = day?.flowNet ?: 0L
+                val netText = if (hide || day == null || !day.hasFlow) "" else
+                    " · no dia " + (if (net > 0) "+ " else if (net < 0) "− " else "") + Money.format(kotlin.math.abs(net))
+                Text(countText + netText, style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                if (!hide && day != null && day.goals != 0L) Text(
                     androidx.compose.ui.res.stringResource(if (day.goals > 0) com.finanplus.R.string.day_goals_saved else com.finanplus.R.string.day_goals_withdrawn, Money.format(kotlin.math.abs(day.goals))),
-                    Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = color,
+                    style = MaterialTheme.typography.bodyMedium, color = if (day.goals > 0) p.goal else p.green,
                 )
             }
         }
-    }
-    // lançar direto nesta data, já como receita ou despesa
-    Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Pill("Receita", Modifier.weight(1f), icon = Ico.ADD) { nav.open(Sheet.TxEdit(Kind.INCOME, date = d)) }
-        Pill("Despesa", Modifier.weight(1f), icon = Ico.REMOVE) { nav.open(Sheet.TxEdit(Kind.EXPENSE, date = d)) }
-    }
-    // hoje ou depois: quanto deve sobrar nas contas ao fim do dia (mesma conta do "Saldo previsto" do Início)
-    if (!d.isBefore(today)) {
-        val forecast = remember(s, d, today) { com.finanplus.core.Totals.forecastAt(s, d, today) }
-        Glass(Modifier.padding(bottom = 6.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        // hoje ou depois: quanto deve sobrar nas contas ao fim do dia (mesma conta do "Previsto" do Início)
+        if (!d.isBefore(today)) {
+            val forecast = remember(s, d, today) { com.finanplus.core.Totals.forecastAt(s, d, today) }
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Saldo previsto ao fim do dia", Modifier.weight(1f), color = p.muted, style = MaterialTheme.typography.bodyMedium)
-                MoneyText(forecast, color = if (forecast < 0) p.red else p.text, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
+                MoneyText(forecast, color = if (forecast < 0) p.red else p.text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
             }
+        }
+        // lançar direto nesta data, já como receita ou despesa
+        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            com.finanplus.ui.components.BlockButton("Receita", Modifier.weight(1f), icon = Ico.ADD, quiet = true) { nav.open(Sheet.TxEdit(Kind.INCOME, date = d)) }
+            com.finanplus.ui.components.BlockButton("Despesa", Modifier.weight(1f), icon = Ico.REMOVE, quiet = true) { nav.open(Sheet.TxEdit(Kind.EXPENSE, date = d)) }
         }
     }
 }
 
 /** Fatura em aberto que vence no dia. Toque abre "Pagar fatura". */
 @Composable
-private fun InvoiceRow(inv: InvoiceDue, onOpen: () -> Unit) {
-    val p = Fin.c
-    val shape = RoundedCornerShape(20.dp)
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(p.surface).border(1.dp, p.border, shape)
-            .clickable(role = Role.Button, onClick = onOpen).padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(p.accent2), contentAlignment = Alignment.Center) {
-            AppIcon(Ico.CARD, cardColor(), size = 20.dp)
-        }
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text("Fatura ${inv.cardName}", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                if (inv.overdue) "Vencida · em aberto" else "Vence neste dia · toque para pagar",
-                style = MaterialTheme.typography.bodySmall, color = if (inv.overdue) p.red else p.muted, maxLines = 1,
-            )
-        }
-        MoneyText(inv.amount, prefix = "− ", color = p.red, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.ExtraBold))
-    }
-}
+private fun InvoiceRow(inv: InvoiceDue, first: Boolean, onOpen: () -> Unit) = com.finanplus.ui.components.PanelRow(
+    "Fatura ${inv.cardName}", subtitle = if (inv.overdue) "Vencida · em aberto" else "Vence neste dia · toque para pagar",
+    icon = Ico.CARD, tone = com.finanplus.ui.components.Tone.CARD, first = first, onClick = onOpen,
+    trailing = { MoneyText(inv.amount, prefix = "− ", color = if (inv.overdue) Fin.c.red else Fin.c.text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)) },
+)

@@ -3,6 +3,7 @@
 
 package com.finanplus.ui.screens
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -84,16 +85,14 @@ internal fun TransferEditor(s: AppState, transferId: String?, close: () -> Unit)
         stringResource(if (legs == null) R.string.transfer_new else R.string.transfer_edit),
         stringResource(R.string.transfer_subtitle),
     )
-    Glass(Modifier.padding(top = 4.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
-        MoneyField(stringResource(R.string.transfer_value), value, { value = it })
-    }
-    Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 14.dp) {
+    AmountBlock(stringResource(R.string.transfer_value), value, { value = it }, washBrush(com.finanplus.ui.components.Tone.PRIMARY, com.finanplus.ui.components.Tone.POSITIVE))
+    Column {
         // escolher a mesma conta nos dois campos troca as duas de lugar (nunca fica origem = destino)
         SelectField(stringResource(R.string.transfer_from), accounts, fromId, { id -> if (id == toId) toId = fromId; fromId = id })
         val swap = stringResource(R.string.transfer_swap)
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(
-                Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button) { val a = fromId; fromId = toId; toId = a }
+                Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { val a = fromId; fromId = toId; toId = a }
                     .semantics { contentDescription = swap },
                 contentAlignment = Alignment.Center,
             ) { AppIcon(Ico.TRANSFER, Fin.c.accent, size = 22.dp) }
@@ -102,9 +101,7 @@ internal fun TransferEditor(s: AppState, transferId: String?, close: () -> Unit)
         DateField(stringResource(R.string.transfer_date), date, { date = it })
         Field(stringResource(R.string.transfer_desc), desc, { desc = it }, placeholder = stringResource(R.string.transfer_desc_hint), maxLength = Ops.TX_DESC_MAX)
     }
-    Glass(Modifier.padding(top = 10.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 13.dp) {
-        Text(stringResource(R.string.transfer_explain), style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
-    }
+    Text(stringResource(R.string.transfer_explain), style = MaterialTheme.typography.bodySmall, color = Fin.c.muted, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
     Spacer(Modifier.height(12.dp))
     PrimaryButton(stringResource(if (legs == null) R.string.transfer_save else R.string.transfer_save_edit)) {
         apply(Ops.saveTransfer(Repo.state.value, legs?.id, fromId, toId, value, date, desc, LocalDate.now()), dialogs, close)

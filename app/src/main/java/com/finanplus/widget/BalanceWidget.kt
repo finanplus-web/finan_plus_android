@@ -65,21 +65,21 @@ class BalanceWidget : GlanceAppWidget() {
     private fun Content(balance: String, future: String, next: String) {
         val c = GlanceTheme.colors
         Column(
-            modifier = GlanceModifier.fillMaxSize().appWidgetBackground().cornerRadius(24.dp)
-                .background(c.widgetBackground).padding(14.dp)
+            modifier = GlanceModifier.fillMaxSize().appWidgetBackground().cornerRadius(28.dp)
+                .background(c.widgetBackground).padding(18.dp)
                 .clickable(actionStartActivity<MainActivity>()),
         ) {
-            Text("FINAN+", style = TextStyle(color = c.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold))
+            Text("Finan+", style = TextStyle(color = c.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold))
             Spacer(GlanceModifier.height(6.dp))
             Row(GlanceModifier.fillMaxWidth()) {
                 Column(GlanceModifier.defaultWeight()) {
                     Text("Saldo atual", style = TextStyle(color = c.onSurfaceVariant, fontSize = 11.sp))
-                    Text(balance, style = TextStyle(color = c.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                    Text(balance, style = TextStyle(color = c.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold), maxLines = 1)
                 }
                 Spacer(GlanceModifier.width(8.dp))
                 Column(GlanceModifier.defaultWeight()) {
                     Text("Previsto", style = TextStyle(color = c.onSurfaceVariant, fontSize = 11.sp))
-                    Text(future, style = TextStyle(color = c.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                    Text(future, style = TextStyle(color = c.primary, fontSize = 20.sp, fontWeight = FontWeight.Bold), maxLines = 1)
                 }
             }
             Spacer(GlanceModifier.height(8.dp))

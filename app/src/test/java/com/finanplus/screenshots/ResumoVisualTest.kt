@@ -55,7 +55,7 @@ class ResumoVisualTest {
     private fun shot(name: String) { compose.waitForIdle(); captureScreenRoboImage(File(dir, "$name.png").path) }
     private fun has(text: String) = compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
     private fun tab(label: String) {
-        compose.onNode(hasText(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
+        compose.onNode(hasContentDescription(label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
         compose.waitForIdle()
     }
     /** Itens da lista do Resumo (sem saldo acumulado): 0 título, 1 período, 2 selo, 3 resultado, 4 receitas/despesas, 5 fluxo, 6 categorias, 7 evolução. */

@@ -54,7 +54,7 @@ class ExportacoesTest {
             bmp = Bitmap.createBitmap(1190, 1684, Bitmap.Config.ARGB_8888)
             return Canvas(bmp).apply { drawColor(Color.WHITE); scale(2f, 2f) }
         }
-        override fun finish() = save("$prefix-$n", bmp)
+        override fun finish() { save("$prefix-$n", bmp) }
     }
 
     private fun report(name: String, s: AppState, from: LocalDate, to: LocalDate, accumulate: Boolean = false, txs: Boolean = true): Int {
@@ -84,6 +84,17 @@ class ExportacoesTest {
             d.copy(txs = d.txs.map { it.copy(value = it.value * 98_765, desc = it.desc + " com uma descrição bem comprida para não caber", category = if (it.category == "Lazer") "Passeios, viagens e fins de semana com a família" else it.category) })
         }
         assertTrue(report("exporta-relatorio-enorme", s, m.atDay(1), m.atEndOfMonth()) >= 3)
+    }
+
+    /** O arquivo PDF de verdade, quando o Robolectric consegue gravar um. */
+    @Test fun arquivosPdf() {
+        val m = today.ym()
+        val s = DemoData.state()
+        val made = runCatching {
+            File(dir, "exporta-relatorio.pdf").outputStream().use { PdfReport.write(ctx, it, Reports.build(s, m.minusMonths(2).atDay(1), m.atEndOfMonth(), today), s, PdfReport.Options()) }
+            File(dir, "exporta-comprovante.pdf").outputStream().use { SharedPdf.write(ctx, it, open) }
+        }
+        println("PDF no Robolectric: $made")
     }
 
     private val people = listOf("João", "Maria", "Pedro", "Ana").mapIndexed { i, n -> SharedPerson("p$i", n, 30000) }

@@ -402,7 +402,7 @@ fun SharedDetailSheet(s: AppState, id: String, close: () -> Unit) {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
                     val cur = Repo.state.value.shared.first { it.id == id }
-                    ctx.contentResolver.openOutputStream(uri, "wt")!!.use { SharedPdf.write(it, cur, BuildConfig.VERSION_NAME) }
+                    ctx.contentResolver.openOutputStream(uri, "wt")!!.use { SharedPdf.write(ctx, it, cur, BuildConfig.VERSION_NAME) }
                 }.isSuccess
             }
             busy = false
@@ -539,7 +539,7 @@ fun SharedDetailSheet(s: AppState, id: String, close: () -> Unit) {
                     val uri = withContext(Dispatchers.IO) {
                         runCatching {
                             val cur = Repo.state.value.shared.first { it.id == id }
-                            val bytes = java.io.ByteArrayOutputStream().also { SharedPdf.write(it, cur, BuildConfig.VERSION_NAME) }.toByteArray()
+                            val bytes = java.io.ByteArrayOutputStream().also { SharedPdf.write(ctx, it, cur, BuildConfig.VERSION_NAME) }.toByteArray()
                             SharedReceipts.tempUri(ctx, Shared.pdfName(cur), bytes)
                         }.getOrNull()
                     }

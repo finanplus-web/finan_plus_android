@@ -76,6 +76,8 @@ import com.finanplus.ui.components.PrimaryButton
 import com.finanplus.ui.components.SelectField
 import com.finanplus.ui.components.SwitchRow
 import com.finanplus.ui.screenPadding
+import com.finanplus.ui.components.color
+import com.finanplus.ui.components.wash
 import com.finanplus.ui.theme.Fin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -187,8 +189,8 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
     LazyColumn(state = listState, contentPadding = screenPadding(), modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
         if (page.value == null) item {
             BackLink("Início") { nav.tab = com.finanplus.ui.Tab.HOME }
-            Text("Ajustes", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-            Row(Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Ajustes", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 4.dp).semantics { heading() })
+            Row(Modifier.padding(start = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Tudo fica criptografado neste aparelho.", style = MaterialTheme.typography.bodyMedium, color = p.muted)
             }
         }
@@ -358,27 +360,19 @@ fun SettingsScreen(s: AppState, dev: DeviceSettings, activity: MainActivity) {
             }
             val auto by com.finanplus.data.AutoBackup.state.collectAsState()
             Collapsible("Dados e backup", if (auto.enabled) "Backup automático ligado · restauração, CSV e PDF" else "Backup, backup automático, restauração, CSV e PDF") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("Exportar CSV", Modifier.weight(1f)) { AppLock.allowExternalOnce(); exportCsv.launch("lancamentos-${LocalDate.now()}.csv") }
-                    Pill("Backup JSON", Modifier.weight(1f)) { AppLock.allowExternalOnce(); exportJson.launch("backup-finan-plus-${LocalDate.now()}.json") }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("Relatório em PDF", Modifier.weight(1f)) { nav.open(Sheet.ReportPdf()) }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("Restaurar", Modifier.weight(1f)) { AppLock.allowExternalOnce(); importJson.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
-                    Pill("Apagar tudo", Modifier.weight(1f), danger = true) {
-                        dialogs.confirm("Apagar todos os dados", "Apagar TODOS os dados deste aparelho, inclusive o PIN? Faça um backup antes.", ok = "Apagar tudo", danger = true) {
-                            Repo.wipe(); AppLock.unlock()
-                            // desliga o acesso pela rede e apaga a autoridade (CA) deste celular
-                            com.finanplus.lan.Lan.stop(ctx); scope.launch(Dispatchers.IO) { com.finanplus.lan.LanCa.reset(ctx) }
-                        }
+                ActionRow(com.finanplus.ui.components.Ico.SAVE, com.finanplus.ui.components.Tone.PRIMARY, "Backup JSON", "Também abre no Finan+ web e no Linux", first = true) { AppLock.allowExternalOnce(); exportJson.launch("backup-finan-plus-${LocalDate.now()}.json") }
+                ActionRow(com.finanplus.ui.components.Ico.RESTORE, com.finanplus.ui.components.Tone.CARD, "Restaurar", "De um arquivo de backup") { AppLock.allowExternalOnce(); importJson.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+                ActionRow(com.finanplus.ui.components.Ico.TABLE, com.finanplus.ui.components.Tone.POSITIVE, "Exportar CSV", "Para abrir em planilha") { AppLock.allowExternalOnce(); exportCsv.launch("lancamentos-${LocalDate.now()}.csv") }
+                ActionRow(com.finanplus.ui.components.Ico.PDF, com.finanplus.ui.components.Tone.NEGATIVE, "Relatório em PDF", "Do período que você escolher") { nav.open(Sheet.ReportPdf()) }
+                AutoBackupSettings()
+                Spacer(Modifier.height(16.dp))
+                DeleteButton("Apagar tudo") {
+                    dialogs.confirm("Apagar todos os dados", "Apagar TODOS os dados deste aparelho, inclusive o PIN? Faça um backup antes.", ok = "Apagar tudo", danger = true) {
+                        Repo.wipe(); AppLock.unlock()
+                        // desliga o acesso pela rede e apaga a autoridade (CA) deste celular
+                        com.finanplus.lan.Lan.stop(ctx); scope.launch(Dispatchers.IO) { com.finanplus.lan.LanCa.reset(ctx) }
                     }
                 }
-                Text("O backup JSON é compatível com o Finan+ web: dá para levar os dados de um para o outro.", style = MaterialTheme.typography.bodySmall, color = p.muted, modifier = Modifier.padding(top = 8.dp))
-                AutoBackupSettings()
             }
         } }
 
@@ -444,6 +438,20 @@ private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> 
     if (page.value != null) { Column(content = content); return }
     SettingsGroupHeader(title)
     com.finanplus.ui.components.Panel { content() }
+}
+
+/** Ação dentro de uma página de Ajustes, no mesmo desenho das linhas de painel. */
+@Composable
+private fun ActionRow(icon: com.finanplus.ui.components.Ico, tone: com.finanplus.ui.components.Tone, title: String, subtitle: String, first: Boolean = false, onClick: () -> Unit) {
+    if (!first) com.finanplus.ui.components.RowRule(start = 0.dp)
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        com.finanplus.ui.components.IconTile(icon, tone.color(), tone.wash())
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(title)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
+        }
+        com.finanplus.ui.components.AppIcon(com.finanplus.ui.components.Ico.NEXT, Fin.c.muted, size = 18.dp)
+    }
 }
 
 /** Convite discreto para ativar a digital (só quando não há bloqueio e o aparelho tem biometria forte). */

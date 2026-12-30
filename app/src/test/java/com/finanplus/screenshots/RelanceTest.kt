@@ -83,7 +83,7 @@ class RelanceTest {
         tab("Meu dinheiro"); desc("Contas e cartões"); shot("claro-p-contas"); desc("Voltar para Meu dinheiro")
         for (t in listOf("Metas", "Limites", "Dívidas", "Categorias")) { texto(t); shot("claro-p-" + t.lowercase()); desc("Voltar para Meu dinheiro") }
         tab("Início"); desc("Ajustes"); shot("claro-p-ajustes")
-        for (t in listOf("Aparência", "Recursos do app", "Privacidade e segurança", "Dados e backup", "Apoiar o Finan+")) { texto(t); shot("claro-p-aj-" + t.take(6).trim()); desc("Voltar para Ajustes") }
+        for (t in listOf("Aparência", "Recursos do app", "Privacidade e segurança", "Dados e backup", "Apoiar o Finan+")) { com.finanplus.ui.screens.SettingsOpen.page.value = t; compose.waitForIdle(); shot("claro-p-aj-" + t.take(6).trim()); desc("Voltar para Ajustes") }
         com.finanplus.ui.screens.AppShortcuts.pending.value = Sheet.TxEdit(Kind.EXPENSE); compose.waitForIdle()
         texto("Mais opções"); shot("claro-p-mais-opcoes")
     }

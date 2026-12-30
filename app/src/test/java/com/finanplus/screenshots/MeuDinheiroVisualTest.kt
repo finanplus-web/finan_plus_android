@@ -119,7 +119,7 @@ class MeuDinheiroVisualTest {
                 assertTrue("alerta da meta ($tag)", has("A meta Notebook vai passar do prazo") && has("Ajustar contribuição"))
                 assertTrue("cards de navegação ($tag)", hasDesc("Contas e cartões") && has("Nubank") && has("Sofisa 6333") && has("Dívidas") && has("E se…?") && has("Categorias"))
                 assertTrue("dívida montada das parcelas ($tag)", has("1 dívida · parcela de R$ 121,40"))
-                assertTrue("limites ($tag)", has("1 categoria") && has("perto do limite"))
+                assertTrue("limites ($tag)", has("1 categoria") && has("acima do limite"))
                 assertTrue("metas ($tag)", has("Metas") && has("R$ 100,00"))
                 assertFalse("plural antigo ($tag)", has("conta(s)") || has("cartão(ões)"))
                 val suffix = name + if (glass) "-vidro" else ""

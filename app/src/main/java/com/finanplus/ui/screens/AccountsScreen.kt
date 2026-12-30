@@ -368,10 +368,11 @@ private fun CardCard(r: MoneyView.CardRow, onOpen: () -> Unit, onPay: () -> Unit
     Glass(Modifier.testTag("money_card_" + r.card.id), padding = 18.dp, onClick = onOpen, wash = p.washCard) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AppIcon(Ico.CARD, p.card, size = 22.dp, filled = true)
-            Text(r.card.name, Modifier.weight(1f).padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(r.card.name, Modifier.weight(1f).padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium, maxLines = if (com.finanplus.ui.components.bigText()) 3 else 1, overflow = TextOverflow.Ellipsis)
             val d = r.daysToDue
             if (r.invoice != null) Text(
-                when { d == null -> ""; d < 0 -> "venceu em ${MoneyView.dm(r.invoice.due)}"; d == 0L -> "vence hoje"; d == 1L -> "vence amanhã"; else -> "vence em $d dias" },
+                modifier = if (com.finanplus.ui.components.bigText()) Modifier.weight(1f) else Modifier, textAlign = TextAlign.End,
+                text = when { d == null -> ""; d < 0 -> "venceu em ${MoneyView.dm(r.invoice.due)}"; d == 0L -> "vence hoje"; d == 1L -> "vence amanhã"; else -> "vence em $d dias" },
                 style = MaterialTheme.typography.bodySmall, color = if (d != null && d <= 3) p.red else p.muted, fontWeight = if (d != null && d <= 3) FontWeight.SemiBold else FontWeight.Normal,
             )
         }

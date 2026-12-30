@@ -544,9 +544,11 @@ private fun NavItem(t: Tab, nav: Nav, shown: Tab, modifier: Modifier) {
         // temas pastel: a aba ativa usa a cor do texto sobre o fundo suave (navActive)
         val onColor = if (p.navActive != null) p.text else p.accent
         com.finanplus.ui.components.AppIcon(t.icon, if (on) onColor else p.muted, size = 22.dp, filled = on)
+        // a barra tem largura fixa: o nome acompanha a letra do sistema só até onde cabe
+        val cap = 1.1f / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1.1f)
         Text(
             t.short,
-            fontSize = 11.sp, letterSpacing = 0.sp, lineHeight = 14.sp,
+            fontSize = (11f * cap).sp, letterSpacing = 0.sp, lineHeight = (14f * cap).sp,
             color = if (on) onColor else p.muted,
             fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1, softWrap = false,
@@ -591,6 +593,11 @@ fun TxRow(t: Tx, s: AppState, first: Boolean = false, onToggle: () -> Unit, onOp
     // a conta só aparece quando existe mais de uma; o cartão aparece sempre (é a forma de pagamento)
     val where = if (t.isCard) s.card(t.cardId)?.name else if (s.accounts.size > 1) s.account(t.accountId)?.name ?: "Conta" else null
     val category = com.finanplus.core.Words.ordinal(com.finanplus.core.TxForm.displayCategory(t.category))
+    val value: @Composable () -> Unit = {
+        MoneyText(kotlin.math.abs(t.value), prefix = when { t.isRefund -> "+ "; t.kind == Kind.EXPENSE -> "− "; else -> "+ " },
+            color = when { t.isRefund -> p.green; t.isGoal && t.kind == Kind.EXPENSE -> p.goal; t.isTransfer || t.kind == Kind.EXPENSE -> p.text; else -> p.green },
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
+    }
     if (!first) com.finanplus.ui.components.RowRule()
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
@@ -608,13 +615,12 @@ fun TxRow(t: Tx, s: AppState, first: Boolean = false, onToggle: () -> Unit, onOp
                 // anotação (ANOTACOES.md): só a primeira linha com texto, em itálico
                 val noteLine = t.note.lineSequence().firstOrNull { it.isNotBlank() }?.trim()
                 if (noteLine != null) Text(noteLine, style = MaterialTheme.typography.bodySmall.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic), color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (com.finanplus.ui.components.bigText()) value()
             }
             // reserva para meta: sai do saldo ("−"), no âmbar das metas; nunca é chamada de despesa;
             // retirada da meta: volta para a conta, então "+" em verde, como uma entrada
             // estorno no cartão: valor que volta na fatura ("+" em verde; o dado é negativo, ESTORNOS.md)
-            MoneyText(kotlin.math.abs(t.value), prefix = when { t.isRefund -> "+ "; t.kind == Kind.EXPENSE -> "− "; else -> "+ " },
-                color = when { t.isRefund -> p.green; t.isGoal && t.kind == Kind.EXPENSE -> p.goal; t.isTransfer || t.kind == Kind.EXPENSE -> p.text; else -> p.green },
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium))
+            if (!com.finanplus.ui.components.bigText()) value()
         }
         // compra no cartão e pagamento de fatura não alternam pago/pendente (ver Ops.canTogglePaid)
         if (!projected && !t.paid && Ops.canTogglePaid(t)) {

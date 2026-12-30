@@ -243,6 +243,10 @@ fun PanelSlice(first: Boolean = false, last: Boolean = false, content: @Composab
 @Composable
 fun RowRule(start: Dp = 18.dp) = Box(Modifier.fillMaxWidth().padding(start = start, end = 18.dp).height(1.dp).background(Fin.c.border))
 
+/** Letra do sistema bem grande: o que ficaria lado a lado passa para baixo, em vez de ser cortado. */
+@Composable
+fun bigText(): Boolean = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
+
 /** Linha de painel: ícone em círculo, título, apoio e, à direita, valor ou seta. */
 @Composable
 fun PanelRow(
@@ -260,8 +264,9 @@ fun PanelRow(
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = p.muted)
+            if (bigText()) trailing?.invoke()
         }
-        trailing?.invoke()
+        if (!bigText()) trailing?.invoke()
         if (chevron) AppIcon(Ico.NEXT, p.muted, size = 18.dp)
     }
 }

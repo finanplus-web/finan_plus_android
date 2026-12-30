@@ -77,7 +77,7 @@ class RelanceTest {
 
     /** Telas de dentro: calendário, páginas de Meu dinheiro e de Ajustes, e "Mais opções". */
     @Test fun paginas() = open(demo.copy(theme = ThemeId.LIGHT)) {
-        fun desc(d: String) { compose.onNode(hasContentDescription(d) and androidx.compose.ui.test.hasClickAction()).performClick(); compose.waitForIdle() }
+        fun desc(d: String) { compose.onNode(hasContentDescription(d) and androidx.compose.ui.test.hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
         fun texto(t: String) { compose.onNode(androidx.compose.ui.test.hasText(t) and androidx.compose.ui.test.hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
         tab("Lançamentos"); desc("Visualização em calendário"); shot("claro-p-calendario"); desc("Visualização em lista")
         tab("Meu dinheiro"); desc("Contas e cartões"); shot("claro-p-contas"); desc("Voltar para Meu dinheiro")

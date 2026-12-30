@@ -160,7 +160,10 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
                     val cd = if (hide) "Valores ocultos" else "Despesas equivalem a ${"%.1f".format(BR, used)}% das receitas recebidas."
                     Column(Modifier.padding(top = 12.dp).semantics(mergeDescendants = true) { contentDescription = cd }) {
                         Bar(flow.expense.toFloat() / flow.income, if (flow.expense > flow.income) p.red else p.accent, Modifier.sensitive(hide), height = 9.dp)
-                        Row(Modifier.fillMaxWidth().padding(top = 9.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (com.finanplus.ui.components.bigText()) Column(Modifier.padding(top = 9.dp)) {
+                            Text("${money(flow.expense)} gastos", style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                            Text("${money(flow.income)} recebidos", style = MaterialTheme.typography.bodyMedium, color = p.muted)
+                        } else Row(Modifier.fillMaxWidth().padding(top = 9.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("${money(flow.expense)} ${if (flow.expense > 0) "gastos" else "gasto"}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = p.muted)
                             Text("${money(flow.income)} recebidos", style = MaterialTheme.typography.bodyMedium, color = p.muted, textAlign = androidx.compose.ui.text.style.TextAlign.End)
                         }
@@ -324,7 +327,7 @@ private fun AttentionBlock(s: AppState, next: HomeAdvice.DueGroup, groups: List<
         if (after.isNotEmpty()) Column(Modifier.padding(top = 12.dp)) {
             after.forEach { (label, value) ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp), color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp), color = p.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Text(money(value), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.5.sp), color = p.muted)
                 }
             }

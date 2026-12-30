@@ -197,7 +197,7 @@ fun HomeScreen(s: AppState, listState: LazyListState = rememberLazyListState()) 
                 val used = usage[category] ?: 0L
                 val left = limit - used
                 Tile(
-                    Ico.SPEED, if (left < 0) Tone.NEGATIVE else Tone.PRIMARY, "Limite", m, fraction = used.toFloat() / limit,
+                    Ico.SPEED, if (left < 0) Tone.NEGATIVE else Tone.PRIMARY, "Limite", m, fraction = Math.round(used * 100.0 / limit) / 100f,
                     support = if (left < 0) "passou ${money(-left)}" else "${money(left)} livres",
                     onClick = { nav.moneyPage = PAGE_LIMITS; nav.tab = com.finanplus.ui.Tab.ACCOUNTS },
                 ) { Text(category, style = TileMoney.copy(fontSize = 17.sp), maxLines = 1, overflow = TextOverflow.Ellipsis) }

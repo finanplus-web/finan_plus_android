@@ -327,11 +327,16 @@ de Ajustes e as cores reais do Material You. Erros de compilação ou de uso: an
 - Fechar a janela “Permitir” sem querer conta como Recusar: é só digitar o novo código.
 - Cada alteração envia o estado inteiro: com muitos milhares de lançamentos, gravar pode levar um
   instante a mais (limite de 8 MB).
-- **Reservas para meta** (1.7.0): o Finan+ web embutido ainda não as conhece e as mostra como despesas da categoria "Metas". O celular restaura o `goalId` ao gravar e recusa alterar ou excluir uma reserva, ou excluir uma meta com dinheiro guardado pelo Finan+; isso se faz no celular. Ver [METAS.md](METAS.md).
+- **Metas:** pelo navegador dá para criar metas e guardar o valor do mês. Desfazer ou pular um mês, guardar só uma parte, marcar uma meta guardada por fora e excluir uma meta com dinheiro guardado pelo Finan+ são ações do celular (`core/RemoteSave.kt`). Ver [METAS.md](METAS.md).
+- **Estornos no cartão:** o celular não os envia ao navegador, então a fatura aparece lá sem eles. Ver [ESTORNOS.md](ESTORNOS.md).
 - Se a conexão cair, a alteração aparece no navegador mas não é gravada (há aviso); ao reconectar, a
   tela volta aos dados do celular.
 
 ## 11. Histórico
+
+### 1.25.0
+- O Finan+ web embutido passa da 1.9.0 para a 1.10.0. Ele conhece `inTotal`, então gravar pelo navegador não
+  faz mais uma conta isolada voltar ao Saldo atual.
 
 ### 1.2.0 — publicado no app
 - Sai do build `beta` e entra no app normal (F-Droid e APK assinado no GitHub), desligado até o

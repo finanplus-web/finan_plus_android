@@ -14,7 +14,7 @@
 <li>Ler fatura ou boleto: valor e vencimento de PDF (inclusive com senha), da linha digitável ou do Pix copia e cola</li>
 <li>Relatórios com gráficos e exportação de relatório em PDF</li>
 <li>Assistente que funciona no aparelho: sugere a categoria pela descrição, resume o mês, dá dicas de economia e responde perguntas rápidas. Cada resultado explica o porquê</li>
-<li>Widget de saldo e lembretes diários de vencimentos</li>
+<li>Dez widgets (saldo, contas, fatura, metas, limites) e lembretes diários de vencimentos</li>
 <li>11 temas claros e escuros, incluindo OLED e quatro pastel, com efeito vidro opcional</li>
 <li><b>Acesso pela rede (opcional):</b> use o Finan+ no navegador do computador, na mesma rede Wi-Fi, com os dados continuando no celular. Conexão HTTPS com certificado do próprio celular, código e confirmação no celular</li>
 <li>Backup e restauração em JSON (compatível com o Finan+ web e o Finan+ para Linux) e exportação em CSV</li>

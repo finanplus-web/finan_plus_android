@@ -4,11 +4,18 @@
 
 Finan+ is a personal finance app focused on simplicity, privacy, a light footprint and working offline.
 
-This is the native Android version, written in **Kotlin + Jetpack Compose**: data encrypted on the device, balance widget, due-date notifications, PIN and fingerprint unlock, an assistant that works without internet, PDF reports, backups compatible with the other versions and **local network access** (use Finan+ in a computer's browser while the data stays on the phone).
+This is the native Android version, written in **Kotlin + Jetpack Compose**: data encrypted on the device, home screen widgets, due-date notifications, PIN and fingerprint unlock, an assistant that works without internet, PDF reports, backups compatible with the other versions and **local network access** (use Finan+ in a computer's browser while the data stays on the phone).
 
 **Download:** from [F-Droid](https://f-droid.org/packages/com.finanplus/) or the [signed APK on GitHub](../../releases/latest) · **Other versions:** [Finan+ web](https://finanplus-web.github.io/finan_plus/) ([source](https://github.com/finanplus-web/finan_plus)) · [Finan+ for Linux](https://github.com/finanplus-web/finan_plus_linux/releases/latest) ([source](https://github.com/finanplus-web/finan_plus_linux))
 
 The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The detailed feature documents are in Portuguese.
+
+## What's new in 1.25.0
+
+- **Ten home screen widgets:** balance, panel, next bills, card bill, goal, limits, shortcuts to add a transaction and more. They use the app theme and show more when you make them bigger. See [WIDGETS.md](docs/recursos/WIDGETS.md).
+- **Hidden amounts in the widget:** after you remove the PIN or fingerprint, the widget shows amounts again if it did before. If they are hidden, tapping the widget asks whether to show them.
+- **PDF report and shared expenses:** the report, the receipt and the image you send have the new look. See [EXPORTACOES.md](docs/design/EXPORTACOES.md).
+- **Network access:** the page opened in another device's browser is now Finan+ web 1.10.0. Saving from the browser no longer adds an account you left out back to the current balance.
 
 ## What's new in 1.24.0
 
@@ -111,7 +118,7 @@ The app itself is in Brazilian Portuguese and uses the Brazilian real (R$). The 
 | Assistant | On the device, no internet: category suggestion, month summary, tips and quick questions, each with a "Why?" |
 | Settings | 11 themes (System, Light, OLED Gray and the pastel Lavender, Sage, Peach and Sky & Butter, each in a light and an OLED version) with optional glass effect, PIN, biometrics, hide values, auto-lock, screenshot blocking, notifications, widget, CSV, backup, encrypted **automatic backup** to a folder, restore |
 | Network access | Optional: the phone serves Finan+ web to a browser on the same Wi-Fi over HTTPS, with a 6-digit code and approval on the phone; data never leaves the phone |
-| Widget and notifications | Balance, forecast and next due date; a daily reminder of overdue and upcoming bills, discreet when the app is protected |
+| Widgets and notifications | Ten widgets with balance, bills, card bill, goals, limits and shortcuts; a daily reminder of overdue and upcoming bills, discreet when the app is protected |
 
 ## Privacy and security
 

@@ -1,4 +1,4 @@
-# Exportações no visual do app (1.24.0)
+# Exportações no visual do app (1.25.0)
 
 O relatório em PDF, o comprovante e a imagem das despesas compartilhadas seguem o [Saldo gigante](SALDO-GIGANTE.md). Os cálculos são os mesmos de antes.
 

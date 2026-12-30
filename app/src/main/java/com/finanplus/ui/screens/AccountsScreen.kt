@@ -119,17 +119,25 @@ import com.finanplus.ui.theme.Fin
 fun AccountsScreen(s: AppState) {
     val nav = LocalNav.current
     val page = nav.moneyPage
-    androidx.activity.compose.BackHandler(enabled = page != null) { nav.moneyPage = null }
+    androidx.activity.compose.BackHandler(enabled = page != null) { nav.moneyPage = if (page!!.startsWith(PAGE_GOAL) || page == PAGE_WHATIF_SAVE) PAGE_GOALS else null }
     val list = rememberLazyListState()
     androidx.compose.runtime.LaunchedEffect(page) { list.scrollToItem(0) }
     LazyColumn(state = list, contentPadding = screenPadding(), modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
-        when (page) {
+        val goal = page?.takeIf { it.startsWith(PAGE_GOAL) }?.removePrefix(PAGE_GOAL)?.let { id -> s.goals.firstOrNull { it.id == id } }
+        when {
+            goal != null -> item(key = page) { GoalDetailContent(s, goal) }
+            page == PAGE_WHATIF || page == PAGE_WHATIF_SAVE -> item(key = page) {
+                Column { SimulatorSheet(s, Sheet.Simulator(if (page == PAGE_WHATIF_SAVE) "save" else null), close = {}, onExit = { nav.moneyPage = if (page == PAGE_WHATIF_SAVE) PAGE_GOALS else null }) }
+            }
+            // meta excluída com a tela dela aberta: volta para a lista
+            page?.startsWith(PAGE_GOAL) == true || page == PAGE_GOALS -> item { PageHead(stringResource(R.string.money_goals), if (s.goals.isEmpty()) stringResource(R.string.money_goals_empty) else ""); GoalsListContent(s) }
+            else -> when (page) {
             PAGE_ACCOUNTS -> accountsPage(s)
             PAGE_DEBTS -> debtsPage(s)
             PAGE_LIMITS -> item { PageHead(stringResource(R.string.money_limits), stringResource(R.string.limits_sheet_subtitle)); LimitsListContent(s) }
-            PAGE_GOALS -> item { PageHead(stringResource(R.string.money_goals), stringResource(R.string.goals_sheet_subtitle)); GoalsListContent(s) }
             PAGE_CATEGORIES -> item { PageHead(stringResource(R.string.cats_title), stringResource(R.string.cats_subtitle)); CategoriesPage(s) }
             else -> overview(s)
+            }
         }
     }
 }
@@ -138,6 +146,11 @@ internal const val PAGE_ACCOUNTS = "contas"
 internal const val PAGE_DEBTS = "dividas"
 internal const val PAGE_LIMITS = "limites"
 internal const val PAGE_GOALS = "metas"
+/** seguido do id da meta */
+internal const val PAGE_GOAL = "meta:"
+internal const val PAGE_WHATIF = "ese"
+/** "E se eu economizar…" aberto por Metas */
+internal const val PAGE_WHATIF_SAVE = "ese:save"
 internal const val PAGE_CATEGORIES = "categorias"
 
 /** Cabeçalho das telas de Meu dinheiro: "‹ Meu dinheiro", título e linha de apoio. */
@@ -229,7 +242,7 @@ private fun OverviewBlocks(s: AppState) {
             Tile(Ico.GROUP, Tone.POSITIVE, "Compartilhadas", m, support = if (s.shared.isEmpty()) "Divida contas e veja quem já pagou" else sharedCardSubtitle(s, hide), minHeight = 104.dp, onClick = { nav.open(Sheet.SharedList) })
         }
         if (visible(com.finanplus.core.Feature.SIMULATOR)) add { m ->
-            Tile(Ico.SCIENCE, Tone.NEUTRAL, stringResource(R.string.money_whatif), m, support = "teste antes de decidir", minHeight = 104.dp, onClick = { nav.open(Sheet.Simulator()) })
+            Tile(Ico.SCIENCE, Tone.NEUTRAL, stringResource(R.string.money_whatif), m, support = "teste antes de decidir", minHeight = 104.dp, onClick = { nav.moneyPage = PAGE_WHATIF })
         }
         add { m -> Tile(Ico.TAG, Tone.NEUTRAL, stringResource(R.string.cats_title), m, support = "${s.cats.expense.size} de despesa · ${s.cats.income.size} de receita", minHeight = 104.dp, onClick = { nav.moneyPage = PAGE_CATEGORIES }) }
     }
@@ -244,7 +257,7 @@ private fun GoalAlert(s: AppState) {
     val nav = LocalNav.current
     val hide = LocalPrivacy.current
     val today = com.finanplus.ui.components.LocalToday.current
-    val (goal, plan) = s.goals.asSequence().map { it to Finance.goalPlan(it, today) }
+    val (goal, plan) = s.goals.asSequence().map { it to Finance.goalPlan(s, it, today) }
         .filter { (_, pl) -> !pl.done && (pl.late || pl.pastDue) }.minByOrNull { (g, _) -> g.deadline ?: java.time.LocalDate.MAX } ?: return
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(p.warningContainer).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),

@@ -57,6 +57,7 @@ import com.finanplus.core.Outcome
 import com.finanplus.core.RepsMode
 import com.finanplus.core.TxDraft
 import com.finanplus.data.Repo
+import com.finanplus.ui.LocalNav
 import com.finanplus.ui.Sheet
 import androidx.compose.ui.unit.sp
 import com.finanplus.ui.components.DateField
@@ -107,6 +108,7 @@ fun SheetHost(s: AppState, sheet: Sheet, onClose: () -> Unit) {
                 Sheet.AddChoice -> AddChoiceEditor()
                 is Sheet.TxEdit -> TxEditor(s, sheet, onClose)
                 is Sheet.GoalEdit -> GoalEditor(s, sheet, onClose)
+                is Sheet.GoalShort -> GoalShortSheet(s, sheet.id, onClose)
                 is Sheet.AccountEdit -> AccountEditor(s, sheet.id, onClose)
                 is Sheet.CardEdit -> CardEditor(s, sheet.id, onClose)
                 is Sheet.RecurringEdit -> RecurringEditor(s, sheet.id, onClose)
@@ -407,7 +409,7 @@ private fun GoalMoveView(s: AppState, tx: com.finanplus.core.Tx, close: () -> Un
         )
     }
     Spacer(Modifier.height(12.dp))
-    if (goal != null) PrimaryButton("Abrir a meta") { nav.open(Sheet.GoalEdit(goal.id)) }
+    if (goal != null) PrimaryButton("Abrir a meta") { close(); nav.openGoal(goal.id) }
     DeleteButton("Excluir lançamento") {
         val what = if (goal == null) "O saldo da conta volta ao que era antes deste lançamento."
         else if (saved) "O valor guardado na meta diminui ${Money.format(tx.value)} e volta para o saldo da conta."
@@ -428,15 +430,48 @@ private fun GoalEditor(s: AppState, sheet: Sheet.GoalEdit, close: () -> Unit) {
     var deadline by rememberSaveable { mutableStateOf(g?.deadline) }
     var monthly by rememberSaveable { mutableStateOf(g?.monthly?.takeIf { it > 0 }?.let { Money.input(it) } ?: sheet.monthly.takeIf { it > 0 }?.let { Money.input(it) } ?: "") }
     // reserva para meta (1.7.0): o valor guardado sai da conta, sem contar como despesa
-    var fromAccount by rememberSaveable { mutableStateOf(true) }
-    val lastAccount = g?.let { goal -> s.txs.filter { it.goalId == goal.id && it.kind == Kind.EXPENSE }.maxByOrNull { it.date }?.accountId }
-    var goalAccount by rememberSaveable { mutableStateOf(lastAccount?.takeIf { s.account(it) != null } ?: s.accounts[0].id) }
-    Header(if (g == null) "Nova meta" else g.name, if (g == null) "Dê um nome e um valor ao seu objetivo." else "Guardado até agora: ${Money.format(g.saved)}")
+    var fromAccount by rememberSaveable { mutableStateOf(g?.outside != true) }
+    var goalAccount by rememberSaveable { mutableStateOf(g?.let { com.finanplus.core.GoalMonths.account(s, it).id } ?: s.accounts[0].id) }
+    var outside by rememberSaveable { mutableStateOf(g?.outside ?: false) }
+    val today = com.finanplus.ui.components.LocalToday.current
+    val hide = com.finanplus.ui.components.LocalPrivacy.current
+    if (g == null) androidx.compose.runtime.LaunchedEffect(Unit) { if (sheet.start > 0 && move.isEmpty()) move = Money.input(sheet.start) }
+    Header(if (g == null) "Criar meta" else "Editar meta", if (g == null) "" else "Guardado até agora: ${if (hide) "R$ ••••" else Money.format(g.saved)}")
     Field("Nome", name, { name = it }, maxLength = 60)
-    MoneyField("Valor da meta (R$)", target, { target = it })
+    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        MoneyField("Quanto quer juntar", target, { target = it }, Modifier.weight(1f))
+        MoneyField("Por mês", monthly, { monthly = it }, Modifier.weight(1f))
+    }
     DateField("Prazo (opcional)", deadline, { deadline = it }, allowClear = true)
-    MoneyField("Contribuição mensal planejada (opcional)", monthly, { monthly = it })
-    if (g != null) Glass(Modifier.padding(top = 8.dp), padding = 16.dp, brush = washBrush(Tone.GOAL, Tone.NEGATIVE)) {
+    com.finanplus.ui.components.GroupTitle("Onde você guarda")
+    val name1 = s.account(goalAccount)?.name ?: s.accounts[0].name
+    Choice(!outside, if (s.accounts.size > 1) "Sai da conta" else "Sai de $name1", "Ao marcar o mês, o valor sai do saldo.") { outside = false; fromAccount = true }
+    Choice(outside, "Guardo por fora", "Cofrinho ou outro banco. O saldo não muda.") { outside = true; fromAccount = false }
+    if (!outside && s.accounts.size > 1) SelectField("Conta", s.accounts.map { it.id to it.name }, goalAccount, { goalAccount = it })
+    if (g == null) {
+        MoneyField("Começar com (opcional)", move, { move = it })
+        if ((Money.parse(move) ?: 0L) > 0) Text(if (outside) "A meta já começa com esse valor." else "Esse valor sai de $name1 ao criar a meta.",
+            style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted, modifier = Modifier.padding(horizontal = 4.dp))
+    }
+    // quando a meta termina, com o que está no formulário
+    val t = Money.parse(target) ?: 0L; val m = Money.parse(monthly) ?: 0L
+    val begin = if (g == null) (Money.parse(move) ?: 0L).coerceAtLeast(0L) else g.saved
+    if (t > begin && m > 0) {
+        val draft = (g ?: com.finanplus.core.Goal("", "", t, 0, null, m)).copy(target = t, monthly = m, saved = begin, deadline = deadline)
+        // numa meta nova, o valor inicial já conta como guardado neste mês
+        val plan = if (g == null) com.finanplus.core.Finance.goalPlan(draft, today, minOf(maxOf(0L, m - begin), t - begin)) else com.finanplus.core.Finance.goalPlan(s, draft, today)
+        plan.eta?.let { eta ->
+            Glass(Modifier.padding(top = 8.dp), padding = 18.dp, brush = washBrush(Tone.GOAL, Tone.GOAL)) {
+                Text("Termina em", style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted)
+                Text(com.finanplus.core.Simulator.monthYear(eta), style = com.finanplus.ui.theme.MidMoney)
+                Text(
+                    (if (plan.late) "Passa do prazo. " else "") + (if (outside) "Marcar o mês não mexe no saldo." else "Cada mês marcado tira ${Money.format(m)} do saldo."),
+                    style = MaterialTheme.typography.bodyMedium, color = if (plan.late) Fin.c.warning else Fin.c.muted,
+                )
+            }
+        }
+    }
+    if (g != null) Glass(Modifier.padding(top = 8.dp), padding = 16.dp) {
         Text("Guardar ou retirar agora", style = MaterialTheme.typography.titleMedium)
         MoneyField("Valor (R$)", move, { move = it }, placeholder = "Ex.: 100 ou -50")
         val mv = Money.parse(move)
@@ -448,11 +483,19 @@ private fun GoalEditor(s: AppState, sheet: Sheet.GoalEdit, close: () -> Unit) {
                 else "Só o valor guardado na meta muda; o saldo da conta continua igual.",
                 fromAccount,
             ) { fromAccount = it }
-            if (fromAccount) SelectField("Conta", s.accounts.map { it.id to it.name }, goalAccount, { goalAccount = it })
+            if (fromAccount && s.accounts.size > 1 && outside) SelectField("Conta", s.accounts.map { it.id to it.name }, goalAccount, { goalAccount = it })
         }
     }
     Spacer(Modifier.height(14.dp))
-    PrimaryButton("Salvar") { apply(Ops.saveGoal(Repo.state.value, g?.id, name, target, move, deadline, monthly, fromAccount, goalAccount), dialogs, close) }
+    val nav = LocalNav.current
+    PrimaryButton(if (g == null) "Criar meta" else "Salvar") {
+        val before = Repo.state.value
+        apply(Ops.saveGoal(before, g?.id, name, target, move, deadline, monthly, fromAccount, goalAccount, today, outside), dialogs) {
+            close()
+            // meta nova: abre a tela dela, com os meses para marcar
+            if (g == null) Repo.state.value.goals.firstOrNull { n -> before.goals.none { it.id == n.id } }?.let { nav.openGoal(it.id) }
+        }
+    }
     if (g != null) DeleteButton("Excluir meta") {
         val back = Ops.goalFromAccounts(Repo.state.value, g.id)
         val msg = if (back > 0) "Excluir a meta “${g.name}”? ${Money.format(back)} que saíram das contas para ela voltam para a conta." else "Excluir a meta “${g.name}”?"

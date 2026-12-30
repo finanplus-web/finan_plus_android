@@ -129,7 +129,9 @@ sealed interface Sheet : java.io.Serializable {
     /** [refundCard] = abrir já como estorno neste cartão (ESTORNOS.md) */
     data class TxEdit(val kind: Kind, val id: String? = null, val date: LocalDate? = null, val category: String? = null, val refundCard: String? = null) : Sheet
     /** [name]/[target]/[monthly]: valores iniciais de uma meta nova (ex.: vindos do simulador) */
-    data class GoalEdit(val id: String? = null, val name: String = "", val target: Long = 0, val monthly: Long = 0) : Sheet
+    data class GoalEdit(val id: String? = null, val name: String = "", val target: Long = 0, val monthly: Long = 0, val start: Long = 0) : Sheet
+    /** o valor do mês desta meta não cabe na conta: guardar o que cabe, tudo ou pular */
+    data class GoalShort(val id: String) : Sheet
     data class AccountEdit(val id: String? = null) : Sheet
     data class CardEdit(val id: String? = null) : Sheet
     data class RecurringEdit(val id: String? = null) : Sheet
@@ -196,6 +198,8 @@ class Nav {
     /** Meu dinheiro: tela aberta (contas, dividas, limites, metas, categorias; null = visão geral) */
     var moneyPage by mutableStateOf<String?>(null)
     fun open(s: Sheet) { sheet = s }
+    /** Meu dinheiro › Metas › a meta [id], de qualquer tela */
+    fun openGoal(id: String) { moneyPage = com.finanplus.ui.screens.PAGE_GOAL + id; tab = Tab.ACCOUNTS }
 
     companion object {
         /** Aba, folha aberta e filtros sobrevivem a girar a tela, mudar a fonte e ao bloqueio do app. */

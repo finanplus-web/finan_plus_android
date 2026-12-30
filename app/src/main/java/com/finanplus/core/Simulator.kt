@@ -41,6 +41,15 @@ object Simulator {
         return Save(perMonth, months, perMonth * months, newLeft, perMonth > base.left)
     }
 
+    /** O plano salvo ainda cabe no mês? [missing] = quanto falta por mês; [alt]/[altMonths] = o que caberia, em valor redondo. */
+    data class Fit(val ok: Boolean, val spare: Cents, val missing: Cents, val alt: Cents, val altMonths: Int)
+
+    fun fit(base: Base, sim: Simulation): Fit {
+        if (sim.per <= base.left) return Fit(true, base.left, 0, 0, 0)
+        val alt = if (base.left >= 5000) base.left / 5000 * 5000 else 0L
+        return Fit(false, base.left, sim.per - base.left, alt, if (alt > 0) ((maxOf(0L, sim.target - sim.start) + alt - 1) / alt).toInt() else 0)
+    }
+
     // ------------------------------------------------------------------ Quanto tempo para comprar…
     /** [months] meses guardando, a partir do mês que vem; [doneYm] = mês em que o valor fica completo */
     data class Buy(val missing: Cents, val months: Int, val doneYm: YearMonth)

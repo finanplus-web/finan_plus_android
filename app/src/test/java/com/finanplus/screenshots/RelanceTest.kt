@@ -88,6 +88,49 @@ class RelanceTest {
         texto("Mais opções"); shot("claro-p-mais-opcoes")
     }
 
+    /** Metas do mês, meta mês a mês, saldo curto, "E se…?" e simulações salvas: cada passo confere o que mudou nos dados. */
+    private fun metasMes(prefix: String, base: AppState) = open(base) {
+        fun tap(m: SemanticsMatcher) { compose.onNode(m and androidx.compose.ui.test.hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
+        fun desc(d: String) = tap(hasContentDescription(d))
+        fun texto(t: String) = tap(androidx.compose.ui.test.hasText(t))
+        fun g1() = Repo.state.value.goals.first { it.id == "g1" }
+        val before = Repo.state.value
+        tab("Meu dinheiro"); texto("Metas"); shot("$prefix-m-1-metas")
+        desc("Guardar Viagem de férias"); shot("$prefix-m-2-guardado")
+        kotlin.test.assertEquals(before.goals.first { it.id == "g1" }.saved + 60000, g1().saved)
+        tap(androidx.compose.ui.test.hasText("Viagem de férias") and androidx.compose.ui.test.hasText("termina", substring = true)); shot("$prefix-m-3-meta")
+        tap(androidx.compose.ui.test.hasText("guardado · desfazer", substring = true)); shot("$prefix-m-4-desmarcar")
+        texto("Devolver para a conta"); kotlin.test.assertEquals(before.goals, Repo.state.value.goals); kotlin.test.assertEquals(before.txs, Repo.state.value.txs)
+        com.finanplus.ui.screens.AppShortcuts.pending.value = Sheet.GoalEdit("g1"); compose.waitForIdle(); shot("$prefix-m-5-editar")
+        com.finanplus.ui.screens.AppShortcuts.pending.value = Sheet.GoalEdit(name = "Computador", target = 450000, monthly = 25000); compose.waitForIdle(); shot("$prefix-m-6-criar")
+    }
+    @Test fun metasMesClaro() = metasMes("claro", demo.copy(theme = ThemeId.LIGHT))
+    @Test fun metasMesOled() = metasMes("oled", demo.copy(theme = ThemeId.OLED))
+    @Test fun metasMesLetraGrande() { RuntimeEnvironment.setFontScale(2f); metasMes("letra200", demo.copy(theme = ThemeId.LIGHT)); RuntimeEnvironment.setFontScale(1f) }
+
+    /** Conta quase vazia: "Guardar" abre as três saídas, e "Pular" não mexe no dinheiro. */
+    @Test fun saldoCurto() = open(demo.copy(theme = ThemeId.LIGHT, txs = demo.txs.filter { it.isGoal }, accounts = listOf(com.finanplus.core.Account("main", "Conta principal", 38000)), cards = emptyList(), recurring = emptyList())) {
+        fun tap(m: SemanticsMatcher) { compose.onNode(m and androidx.compose.ui.test.hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
+        tab("Meu dinheiro"); tap(androidx.compose.ui.test.hasText("Metas")); tap(hasContentDescription("Guardar Viagem de férias")); shot("claro-m-7-saldocurto")
+        val before = Repo.state.value
+        tap(androidx.compose.ui.test.hasText("Pular", substring = true) and androidx.compose.ui.test.hasText("Nada sai da conta."))
+        tap(androidx.compose.ui.test.hasText("Pular", substring = true) and !androidx.compose.ui.test.hasText("Nada sai da conta."))
+        kotlin.test.assertEquals(before.txs, Repo.state.value.txs); kotlin.test.assertEquals(1, Repo.state.value.goals.first { it.id == "g1" }.closed.size)
+        shot("claro-m-8-pulado")
+    }
+
+    @Test fun simulacoesSalvas() = open(demo.copy(theme = ThemeId.LIGHT)) {
+        fun tap(m: SemanticsMatcher) { compose.onNode(m and androidx.compose.ui.test.hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
+        fun texto(t: String) = tap(androidx.compose.ui.test.hasText(t))
+        val before = Repo.state.value
+        tab("Meu dinheiro"); texto("E se…?"); shot("claro-m-9-ese"); texto("E se eu economizar…"); shot("claro-m-10-economizar")
+        texto("Usar o que está livre"); shot("claro-m-11-livre")
+        texto("Salvar para rever depois"); shot("claro-m-12-salvas")
+        kotlin.test.assertEquals(1, Repo.state.value.sims.size); kotlin.test.assertEquals(before, Repo.state.value.copy(sims = emptyList()))
+        texto("Rever"); shot("claro-m-13-rever"); texto("Salvar mudanças"); kotlin.test.assertEquals(1, Repo.state.value.sims.size)
+        texto("Criar meta"); shot("claro-m-14-criar")
+    }
+
     /** Letra do sistema em 200%: nada pode ser cortado nem sumir. */
     @Test fun letraGrande() { RuntimeEnvironment.setFontScale(2f); abas("letra200", demo.copy(theme = ThemeId.LIGHT)); RuntimeEnvironment.setFontScale(1f) }
 

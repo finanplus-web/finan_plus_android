@@ -147,8 +147,6 @@
     <string name="card_detail_paid">Paga</string>
     <string name="card_detail_open_value">Em aberto: %1$s</string>
     <string name="card_detail_edit">Editar cartão</string>
-    <string name="goals_sheet_subtitle">Toque numa meta para editar, guardar ou retirar.</string>
-    <string name="goals_sheet_new">Criar meta</string>
     <string name="limits_sheet_subtitle">Inclui lançamentos pendentes deste mês.</string>
     <string name="limits_sheet_new">Adicionar limite</string>
 

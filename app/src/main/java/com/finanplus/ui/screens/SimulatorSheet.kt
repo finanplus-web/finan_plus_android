@@ -5,6 +5,7 @@ package com.finanplus.ui.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,10 +42,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.finanplus.core.AppState
 import com.finanplus.core.Cents
 import com.finanplus.core.Finance
 import com.finanplus.core.Money
+import com.finanplus.core.Simulation
 import com.finanplus.core.Simulator
 import com.finanplus.ui.LocalNav
 import com.finanplus.ui.Sheet
@@ -60,9 +63,9 @@ import com.finanplus.ui.components.sensitive
 import com.finanplus.ui.theme.Fin
 
 /*
- * Simulador "E se…?" (Relatórios › E se…?). Só faz contas: nada aqui grava dados.
- * A única saída para os dados reais é "Transformar em meta", que abre o editor de meta já preenchido
- * (e ainda pede para salvar). As contas ficam em core/Simulator.kt; regras e exemplos em SIMULADOR.md.
+ * Simulador "E se…?" (Relatórios › E se…?). Só faz contas: nada aqui muda o seu dinheiro.
+ * Saídas: "Criar meta com isso", que abre o formulário de meta já preenchido (e ainda pede para salvar), e
+ * "Salvar para rever depois", que guarda só a simulação, sem mexer em saldo, metas ou lançamentos. As contas ficam em core/Simulator.kt; regras e exemplos em SIMULADOR.md.
  */
 
 private enum class Scen(val key: String, val title: String, val sub: String, val icon: Ico) {
@@ -73,9 +76,10 @@ private enum class Scen(val key: String, val title: String, val sub: String, val
 }
 
 @Composable
-fun SimulatorSheet(s: AppState, sheet: Sheet.Simulator, close: () -> Unit) {
+fun SimulatorSheet(s: AppState, sheet: Sheet.Simulator, close: () -> Unit, onExit: (() -> Unit)? = null) {
     val p = Fin.c
     val hide = LocalPrivacy.current
+    val nav = LocalNav.current
     val today = com.finanplus.ui.components.LocalToday.current
     val auto = remember(s, today) { Simulator.base(s, today) }
     var scen by rememberSaveable { mutableStateOf(sheet.scenario) }
@@ -85,12 +89,35 @@ fun SimulatorSheet(s: AppState, sheet: Sheet.Simulator, close: () -> Unit) {
     val base = Simulator.Base(Money.parse(incTxt) ?: auto.income, Money.parse(expTxt) ?: auto.expense, auto.months)
     val m: (Cents) -> String = { if (hide) "R$ ••••" else Money.format(it) }
     val current = Scen.entries.firstOrNull { it.key == scen }
-
-    if (current != null) com.finanplus.ui.components.BackLink("E se…?") { scen = null }
-    Text(current?.title?.removeSuffix("…")?.let { if (current == Scen.BUY) "Quanto tempo para comprar?" else "$it…?" } ?: "E se…?",
-        style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-    if (current == null) Text("Teste decisões antes de tomá-las.", color = p.muted)
-    SafeBadge()
+    var saved by rememberSaveable { mutableStateOf(false) }
+    // simulação salva aberta para rever (vazio = nova)
+    var simId by rememberSaveable { mutableStateOf("") }
+    val sim = s.sims.firstOrNull { it.id == simId }
+    // aberto direto em uma pergunta (por Metas), voltar sai; aberto pela lista, volta para ela
+    val direct = onExit != null && sheet.scenario != null
+    val back: (() -> Unit)? = when {
+        saved -> ({ saved = false })
+        current != null && !direct -> ({ scen = null; simId = "" })
+        else -> onExit
+    }
+    androidx.activity.compose.BackHandler(enabled = back != null && (saved || current != null || onExit != null)) { back?.invoke() }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { if (back != null) com.finanplus.ui.components.BackLink(if (saved || !direct && current != null) "E se…?" else if (direct) "Metas" else "Meu dinheiro", onClick = back) }
+        if (s.sims.isNotEmpty() && !saved) com.finanplus.ui.components.Pill("Salvas · ${s.sims.size}") { saved = true }
+    }
+    Text(
+        if (saved) "Simulações salvas" else current?.title?.removeSuffix("…")?.let { if (current == Scen.BUY) "Quanto tempo para comprar?" else "$it…?" } ?: "E se…?",
+        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 25.sp), modifier = Modifier.padding(start = 4.dp, bottom = 2.dp).semantics { heading() },
+    )
+    if (saved) {
+        SavedList(s, base, m, onOpen = { x -> simId = x.id; scen = if (x.buy) "buy" else "save"; saved = false }) { x ->
+            close(); nav.open(Sheet.GoalEdit(name = x.name, target = x.target, monthly = x.per, start = x.start))
+        }
+        return
+    }
+    if (current == null) Text("Teste decisões antes de tomá-las.", color = p.muted, modifier = Modifier.padding(start = 4.dp))
+    if (current != Scen.SAVE) SafeBadge()
+    val onSaved = { id: String -> simId = id; saved = true }
 
     when (current) {
         null -> {
@@ -104,8 +131,8 @@ fun SimulatorSheet(s: AppState, sheet: Sheet.Simulator, close: () -> Unit) {
                 }
             }
         }
-        Scen.SAVE -> SaveScenario(base, m, close)
-        Scen.BUY -> BuyScenario(base, m, today, close)
+        Scen.SAVE -> androidx.compose.runtime.key(simId) { SaveScenario(s, base, sim, m, today, close, onSaved) }
+        Scen.BUY -> androidx.compose.runtime.key(simId) { BuyScenario(base, sim, m, today, close, onSaved) }
         Scen.INCOME -> IncomeScenario(s, base, m)
         Scen.DEBT -> DebtScenario(s, m, today)
     }
@@ -127,8 +154,8 @@ private fun SafeBadge() {
 
 /** Bloco da simulação. A resposta ([answer]) vem colorida; o resto, neutro. */
 @Composable
-private fun Box2(answer: com.finanplus.ui.components.Tone? = null, content: @Composable () -> Unit) = com.finanplus.ui.components.Glass(
-    Modifier.padding(top = 12.dp), padding = 18.dp, brush = answer?.let { washBrush(it, com.finanplus.ui.components.Tone.PRIMARY) },
+private fun Box2(answer: com.finanplus.ui.components.Tone? = null, padding: androidx.compose.ui.unit.Dp = 18.dp, content: @Composable () -> Unit) = com.finanplus.ui.components.Glass(
+    Modifier.padding(top = 10.dp), padding = padding, brush = answer?.let { washBrush(it, com.finanplus.ui.components.Tone.PRIMARY) },
 ) { content() }
 
 @Composable
@@ -188,61 +215,166 @@ private fun Why(text: String) = Text(text, style = MaterialTheme.typography.labe
 private fun plural(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
 
 // ------------------------------------------------------------------ economizar
+/** Linha com um número para digitar ou ajustar no − e no +. */
 @Composable
-private fun SaveScenario(base: Simulator.Base, m: (Cents) -> String, close: () -> Unit) {
+private fun StepRow(label: String, text: String, onText: (String) -> Unit, unit: String?, decimal: Boolean, first: Boolean = false, onLess: () -> Unit, onMore: () -> Unit) {
+    val p = Fin.c
+    if (!first) com.finanplus.ui.components.RowRule()
+    Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = p.muted)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = p.text)
+                if (decimal) Text("R$ ", style = style)
+                androidx.compose.foundation.text.BasicTextField(
+                    text, { v -> onText(v.filter { it.isDigit() || decimal && it in ".," }.take(if (decimal) 15 else 3)) },
+                    (if (decimal) Modifier.weight(1f) else Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Min)).heightIn(min = 30.dp).semantics { contentDescription = label },
+                    textStyle = style, singleLine = true, cursorBrush = androidx.compose.ui.graphics.SolidColor(p.accent),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
+                    decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { inner() } },
+                )
+                if (unit != null) Text(" $unit", style = style)
+            }
+        }
+        StepIcon(Ico.REMOVE, "Diminuir: $label", onLess)
+        StepIcon(Ico.ADD, "Aumentar: $label", onMore)
+    }
+}
+
+@Composable
+private fun StepIcon(icon: Ico, description: String, onClick: () -> Unit) = Box(
+    Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = description },
+    contentAlignment = Alignment.Center,
+) { AppIcon(icon, Fin.c.accent, size = 22.dp) }
+
+@Composable
+private fun SaveScenario(s: AppState, base: Simulator.Base, sim: Simulation?, m: (Cents) -> String, today: java.time.LocalDate, close: () -> Unit, onSaved: (String) -> Unit) {
     val p = Fin.c
     val nav = LocalNav.current
-    var per by rememberSaveable { mutableStateOf("200,00") }
-    var months by rememberSaveable { mutableStateOf(12) }
-    MoneyField("Guardar por mês (R$)", per, { per = it }, Modifier.padding(top = 10.dp))
-    com.finanplus.ui.components.Stepper("Por quantos meses", months, 1..600, { months = it }) { if (it == 1) "1 mês" else "$it meses" }
-    val v = Money.parse(per)?.takeIf { it > 0 }
-    val n = months
-    val r = v?.let { Simulator.save(base, it, n) }
+    val dialogs = com.finanplus.ui.components.LocalDialogs.current
+    var name by rememberSaveable { mutableStateOf(sim?.name ?: "") }
+    var start by rememberSaveable { mutableStateOf(Money.input(sim?.start ?: 0L)) }
+    var per by rememberSaveable { mutableStateOf(Money.input(sim?.per ?: 20000L)) }
+    var months by rememberSaveable { mutableStateOf((sim?.months ?: 12).toString()) }
+    val st = (Money.parse(start) ?: 0L).coerceAtLeast(0L)
+    val v = (Money.parse(per) ?: 0L).coerceAtLeast(0L)
+    val n = (months.toIntOrNull() ?: 0).coerceIn(0, 600)
+    val total = st + v * n
+    val balance = remember(s) { Finance.currentBalance(Finance.homeView(s)) }
+    val free = remember(s, today) { com.finanplus.core.GoalMonths.freeTotal(s, today) }
+
+    Field("Para quê? (opcional)", name, { name = it }, Modifier.padding(top = 6.dp), placeholder = "Ex.: Computador", maxLength = 40)
+    Box2(padding = 0.dp) {
+        fun money(x: Cents) = Money.input(x.coerceIn(0L, Money.MAX_ABS))
+        StepRow("Começar com", start, { start = it }, null, true, first = true, { start = money(st - 10000) }) { start = money(st + 10000) }
+        StepRow("Guardar por mês", per, { per = it }, null, true, onLess = { per = money(maxOf(v - 5000, minOf(v, 5000L))) }) { per = money(v + 5000) }
+        StepRow("Por quanto tempo", months, { months = it }, if (n == 1) "mês" else "meses", false, onLess = { months = maxOf(1, n - 1).toString() }) { months = minOf(600, n + 1).toString() }
+    }
+    // o saldo de hoje sem o que ainda vai sair neste mês: dá para usar sem faltar para as contas
+    val on = free > 0 && st == free
+    val shape = RoundedCornerShape(26.dp)
+    if (free > 0) Row(
+        Modifier.fillMaxWidth().padding(top = 10.dp).clip(shape).background(if (on) p.washBlue else p.surface).then(if (on) Modifier.border(2.dp, p.accent, shape) else Modifier)
+            .clickable(role = Role.Button) { start = Money.input(if (on) 0L else free) }.semantics { selected = on }.padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text("Usar o que está livre", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Text(if (balance > free) "Saldo de ${m(balance)} menos ${m(balance - free)} de contas a pagar" else "Seu saldo de hoje, sem contas a pagar neste mês", style = MaterialTheme.typography.bodyMedium, color = p.muted)
+        }
+        MoneyText(free, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
+    } else Text("As contas deste mês usam todo o saldo de hoje.", Modifier.padding(start = 6.dp, top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = p.muted)
     Box2(com.finanplus.ui.components.Tone.POSITIVE) {
-        if (v == null || r == null) { Text("Informe quanto guardar por mês.", color = p.muted); return@Box2 }
-        Eyebrow("Em ${plural(n, "mês", "meses")} você juntaria")
-        Text(m(r.total), style = com.finanplus.ui.theme.BigMoney)
-        listOf(6, 12, 24).filter { it != n }.forEach { k -> Line("Em $k meses", m(v * k)) }
-        Line("Sobra por mês guardando", m(r.newLeft), if (r.newLeft < 0) p.red else Color.Unspecified)
-        if (r.overLeft) Row(
-            Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(16.dp)).background(p.warningContainer).padding(12.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            AppIcon(Ico.WARNING, p.warning, size = 20.dp)
-            Text(
-                (if (base.left < 0) "Hoje já sai mais do que entra. " else "Esse valor é maior do que sobra por mês. ") +
-                    "Para guardar ${m(v)}, seria preciso reduzir ${m(v - base.left)} nas saídas do mês.",
-                Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodyMedium, color = p.text,
-            )
-        }
-        Why("Não considera rendimento do dinheiro guardado.")
+        if (v <= 0 || n <= 0) { Text("Informe quanto guardar por mês e por quantos meses.", color = p.muted); return@Box2 }
+        Eyebrow("Em ${plural(n, "mês", "meses")} você teria")
+        Text(m(total), style = com.finanplus.ui.theme.BigMoney.copy(fontSize = 35.sp))
+        FitText(base, v, m)
     }
-    if (v != null && r != null) {
-        if (r.overLeft) {
-            // plano que não fecha: a ação principal é testar outro valor; virar meta fica como ação secundária
-            PrimaryButton("Testar outro valor", Modifier.padding(top = 12.dp)) { per = Money.input(maxOf(0L, base.left).coerceAtLeast(0L)).takeIf { base.left > 0 } ?: "" }
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                androidx.compose.material3.TextButton(onClick = { close(); nav.open(Sheet.GoalEdit(name = "Reserva", target = v * n, monthly = v)) }, Modifier.heightIn(min = 48.dp)) {
-                    Text("Transformar em meta mesmo assim", color = p.accent, fontWeight = FontWeight.SemiBold)
+    Text("É só uma simulação: seu dinheiro continua onde está. Não considera rendimento.", Modifier.padding(horizontal = 6.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+    if (v > 0 && n > 0) {
+        PrimaryButton("Criar meta com isso") { close(); nav.open(Sheet.GoalEdit(name = name.trim(), target = total, monthly = v, start = st)) }
+        SaveSim(sim, dialogs, onSaved) { id -> com.finanplus.core.Ops.saveSimulation(com.finanplus.data.Repo.state.value, id, name, st, v, n, total, false, today) }
+    }
+}
+
+/** Diz se o valor cabe no que sobra em um mês típico. */
+@Composable
+private fun FitText(base: Simulator.Base, per: Cents, m: (Cents) -> String) {
+    val p = Fin.c
+    val none = base.income == 0L && base.expense == 0L
+    val ok = per <= base.left
+    Text(
+        when { none -> "Ainda não há um mês completo para dizer se cabe."; ok -> "Cabe no seu mês: ainda sobram ${m(base.left - per)}."; else -> "Não cabe no seu mês: faltam ${m(per - base.left)}." },
+        Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), fontWeight = if (none || ok) FontWeight.Normal else FontWeight.SemiBold, color = if (none) p.muted else if (ok) p.text else p.warning,
+    )
+}
+
+/** "Salvar para rever depois": cria a simulação salva ou atualiza a que está aberta. */
+@Composable
+private fun SaveSim(sim: Simulation?, dialogs: com.finanplus.ui.components.Dialogs, onSaved: (String) -> Unit, build: (String?) -> com.finanplus.core.Outcome) {
+    com.finanplus.ui.components.BlockButton(if (sim == null) "Salvar para rever depois" else "Salvar mudanças", Modifier.fillMaxWidth().padding(top = 8.dp), quiet = true) {
+        val err = com.finanplus.data.Repo.commit(build(sim?.id))
+        if (err != null) dialogs.notice(err.title, err.message) else onSaved("")
+    }
+}
+
+/** Simulações salvas: cada uma diz se ainda cabe no mês de hoje. */
+@Composable
+private fun SavedList(s: AppState, base: Simulator.Base, m: (Cents) -> String, onOpen: (Simulation) -> Unit, onGoal: (Simulation) -> Unit) {
+    val p = Fin.c
+    val dialogs = com.finanplus.ui.components.LocalDialogs.current
+    Text("O app confere se cada plano ainda cabe no seu mês.", Modifier.padding(start = 4.dp), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+    s.sims.forEach { x ->
+        val f = Simulator.fit(base, x)
+        val none = base.income == 0L && base.expense == 0L
+        Box2 {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(x.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                    Text("${x.created.dayOfMonth} de ${com.finanplus.core.MonthCalendar.monthName(java.time.YearMonth.from(x.created))} de ${x.created.year}", style = MaterialTheme.typography.bodySmall, color = p.muted)
                 }
+                Box(
+                    Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable(role = Role.Button) {
+                        dialogs.confirm("Excluir esta simulação?", "${x.name}: some da lista e não dá para desfazer. Seu saldo, suas metas e seus lançamentos continuam iguais.", ok = "Excluir", danger = true) {
+                            com.finanplus.data.Repo.replace(com.finanplus.core.Ops.deleteSimulation(com.finanplus.data.Repo.state.value, x.id))
+                        }
+                    }.semantics { contentDescription = "Excluir a simulação ${x.name}" },
+                    contentAlignment = Alignment.Center,
+                ) { AppIcon(Ico.TRASH, p.muted, size = 20.dp) }
             }
-        } else PrimaryButton("Transformar em meta", Modifier.padding(top = 12.dp)) {
-            close(); nav.open(Sheet.GoalEdit(name = "Reserva", target = v * n, monthly = v))
+            Text(m(x.target), style = com.finanplus.ui.theme.MidMoney)
+            Text("${m(x.per)} por mês, por ${plural(x.months, "mês", "meses")}" + if (x.start > 0) ", começando com ${m(x.start)}" else "", style = MaterialTheme.typography.bodyMedium, color = p.muted)
+            val ok = f.ok || none
+            Text(
+                when {
+                    none -> "Ainda não há um mês completo para dizer se cabe."
+                    f.ok -> "Cabe no seu mês. Hoje sobram ${m(f.spare)} por mês."
+                    f.alt > 0 -> "Não cabe no seu mês de hoje: faltam ${m(f.missing)}. Com ${m(f.alt)} por mês, leva ${plural(f.altMonths, "mês", "meses")}."
+                    else -> "Não cabe no seu mês de hoje: faltam ${m(f.missing)}."
+                },
+                Modifier.fillMaxWidth().padding(vertical = 10.dp).clip(RoundedCornerShape(18.dp)).background(if (none) p.washGray else if (ok) p.washGreen else p.warningContainer).padding(horizontal = 14.dp, vertical = 10.dp),
+                style = MaterialTheme.typography.bodyMedium, color = if (none) p.text else if (ok) p.green else p.warning,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.finanplus.ui.components.BlockButton("Rever", Modifier.weight(1f), quiet = true) { onOpen(x) }
+                com.finanplus.ui.components.BlockButton("Criar meta", Modifier.weight(1f)) { onGoal(x) }
+            }
         }
     }
+    if (s.sims.isEmpty()) Box2 { Text("Nenhuma simulação salva.", color = p.muted) }
 }
 
 // ------------------------------------------------------------------ comprar
 @Composable
-private fun BuyScenario(base: Simulator.Base, m: (Cents) -> String, today: java.time.LocalDate, close: () -> Unit) {
+private fun BuyScenario(base: Simulator.Base, sim: Simulation?, m: (Cents) -> String, today: java.time.LocalDate, close: () -> Unit, onSaved: (String) -> Unit) {
+    val dialogs = com.finanplus.ui.components.LocalDialogs.current
     val p = Fin.c
     val nav = LocalNav.current
     val hide = LocalPrivacy.current
-    var what by rememberSaveable { mutableStateOf("") }
-    var price by rememberSaveable { mutableStateOf("") }
-    var have by rememberSaveable { mutableStateOf("") }
-    var per by rememberSaveable { mutableStateOf("") }
+    var what by rememberSaveable { mutableStateOf(sim?.name ?: "") }
+    var price by rememberSaveable { mutableStateOf(sim?.let { Money.input(it.target) } ?: "") }
+    var have by rememberSaveable { mutableStateOf(sim?.start?.takeIf { it > 0 }?.let { Money.input(it) } ?: "") }
+    var per by rememberSaveable { mutableStateOf(sim?.let { Money.input(it.per) } ?: "") }
     Field("O que", what, { what = it }, Modifier.padding(top = 10.dp), placeholder = "Ex.: Computador", maxLength = 40)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MoneyField("Preço (R$)", price, { price = it }, Modifier.weight(1f))
@@ -274,8 +406,10 @@ private fun BuyScenario(base: Simulator.Base, m: (Cents) -> String, today: java.
         }
         Why("Conta: falta ${m(r.missing)} ÷ ${m(pm)} por mês = ${plural(r.months, "mês", "meses")} (arredondado para cima), começando no mês que vem. Não considera rendimento nem mudança de preço.")
     }
-    if (pr != null && pm > 0) PrimaryButton("Transformar em meta", Modifier.padding(top = 12.dp)) {
-        close(); nav.open(Sheet.GoalEdit(name = what.trim().ifEmpty { "Compra" }, target = pr, monthly = pm))
+    if (pr != null && pm > 0) {
+        PrimaryButton("Criar meta com isso", Modifier.padding(top = 12.dp)) { close(); nav.open(Sheet.GoalEdit(name = what.trim().ifEmpty { "Compra" }, target = pr, monthly = pm, start = hv.takeIf { it < pr } ?: 0L)) }
+        val months = Simulator.buy(pr, hv, pm, today)?.months ?: 0
+        if (months in 1..600) SaveSim(sim, dialogs, onSaved) { id -> com.finanplus.core.Ops.saveSimulation(com.finanplus.data.Repo.state.value, id, what, hv, pm, months, pr, true, today) }
     }
 }
 

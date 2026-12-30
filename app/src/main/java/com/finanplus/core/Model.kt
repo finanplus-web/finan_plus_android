@@ -109,6 +109,22 @@ data class Goal(
     val saved: Cents,
     val deadline: LocalDate?,
     val monthly: Cents,
+    /** conta de onde sai o valor de cada mês (vazio = a do último depósito ou a primeira) */
+    val account: String = "",
+    /** guardada por fora (cofrinho, outro banco): marcar um mês não mexe no saldo */
+    val outside: Boolean = false,
+    /** o que foi guardado sem sair de uma conta, por mês */
+    val marks: Map<YearMonth, Cents> = emptyMap(),
+    /** meses resolvidos com menos do que o combinado: pulados ou guardados em parte */
+    val closed: Set<YearMonth> = emptySet(),
+)
+
+/**
+ * Simulação "E se eu economizar…" ou "Quanto tempo para comprar…" ([buy]) salva para rever. Não mexe em nada:
+ * começar com [start], guardar [per] por [months] meses e chegar em [target].
+ */
+data class Simulation(
+    val id: String, val name: String, val start: Cents, val per: Cents, val months: Int, val target: Cents, val created: LocalDate, val buy: Boolean = false,
 )
 
 data class Recurring(
@@ -149,6 +165,8 @@ data class AppState(
     val shared: List<SharedExpense> = emptyList(),
     /** recursos ocultos pelo usuário (core/Features.kt, RECURSOS.md): só esconde da tela, não apaga nada */
     val hiddenFeatures: Set<String> = emptySet(),
+    /** simulações salvas (SIMULADOR.md) */
+    val sims: List<Simulation> = emptyList(),
 ) {
     fun account(id: String) = accounts.firstOrNull { it.id == id }
     fun card(id: String) = cards.firstOrNull { it.id == id }
@@ -165,7 +183,7 @@ data class AppState(
             return total <= cap
         }
         return txs.all { add(it.value) } && accounts.all { add(it.initial) } && cards.all { add(it.limit) } &&
-            goals.all { add(it.target) && add(it.saved) && add(it.monthly) } &&
+            goals.all { add(it.target) && add(it.saved) && add(it.monthly) } && sims.all { add(it.target) && add(it.per) && add(it.start) } &&
             recurring.all { add(it.value) } && limits.values.all(::add)
     }
 
@@ -180,6 +198,7 @@ data class AppState(
             grew(recurring.size, next.recurring.size, Limits.RECURRING) -> "Limite de ${Limits.RECURRING} recorrências atingido."
             grew(goals.size, next.goals.size, Limits.GOALS) -> "Limite de ${Limits.GOALS} metas atingido."
             grew(shared.size, next.shared.size, Limits.SHARED) -> "Limite de ${Limits.SHARED} despesas compartilhadas atingido."
+            grew(sims.size, next.sims.size, Limits.SIMS) -> "Limite de ${Limits.SIMS} simulações salvas atingido."
             Kind.entries.any { grew(cats.of(it).size, next.cats.of(it).size, Limits.CATEGORIES_PER_KIND) } ->
                 "Limite de ${Limits.CATEGORIES_PER_KIND} categorias atingido."
             else -> null
@@ -195,6 +214,7 @@ data class AppState(
         const val RECURRING = 1_000
         const val GOALS = 1_000
         const val SHARED = 1_000
+        const val SIMS = 200
         const val CATEGORIES_PER_KIND = 500
     }
 

@@ -92,6 +92,7 @@ internal fun CardDetailSheet(s: AppState, id: String, close: () -> Unit) {
             RoundIconButton(Ico.NEXT, "Próxima fatura") { shownKey = shownYm.plusMonths(1).toString(); openId = "" }
         }
     }
+    status.invoices.firstOrNull { it.ym == shownYm }?.let { inv -> InvoiceState(s, card, inv, isCurrent = inv.ym == r.invoice?.ym) { nav.open(Sheet.PayInvoice(card.id, inv.due)) } }
     val purchases = s.txs
         .filter { it.cardId == card.id && it.kind == com.finanplus.core.Kind.EXPENSE && Finance.txInvoiceYm(card, it) == shownYm }
         .sortedByDescending { it.date }
@@ -160,6 +161,40 @@ internal fun CardDetailSheet(s: AppState, id: String, close: () -> Unit) {
         }
     }
     com.finanplus.ui.components.BlockButton(stringResource(R.string.card_detail_edit), Modifier.fillMaxWidth().padding(top = 16.dp), icon = Ico.EDIT, quiet = true) { nav.open(Sheet.CardEdit(card.id)) }
+}
+
+/** Situação da fatura mostrada: paga, ou o que falta com **Adiantar** (ou **Pagar**, se já fechou). Ver ADIANTAR-FATURA.md. */
+@Composable
+private fun InvoiceState(s: AppState, card: com.finanplus.core.Card, inv: com.finanplus.core.Invoice, isCurrent: Boolean, onPay: () -> Unit) {
+    val p = Fin.c
+    val fmt = rememberMoneyFmt()
+    // a fatura que já abre a folha, sem nenhum pagamento, tem o valor e o botão lá em cima
+    if (inv.total <= 0 || (isCurrent && inv.paid == 0L)) return
+    val on = Finance.paidOn(s, card, inv)?.br()
+    val paid = if (on != null) stringResource(R.string.card_detail_paid_on, fmt(inv.paid), on) else fmt(inv.paid)
+    if (inv.open <= 0) Glass(Modifier.fillMaxWidth().padding(top = 6.dp), padding = 16.dp, wash = p.washGreen) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            com.finanplus.ui.components.AppIcon(Ico.CHECK_CIRCLE, p.green, size = 26.dp, filled = true)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.card_detail_invoice_paid), style = MaterialTheme.typography.titleMedium)
+                Text(paid, style = MaterialTheme.typography.bodySmall, color = p.muted)
+            }
+        }
+    } else Glass(Modifier.fillMaxWidth().padding(top = 6.dp), padding = 16.dp, wash = p.washCard) {
+        val info: @Composable (Modifier) -> Unit = { m ->
+            Column(m) {
+                Text(stringResource(R.string.card_detail_invoice_open), style = MaterialTheme.typography.bodySmall, color = p.muted)
+                MoneyText(inv.open, style = com.finanplus.ui.theme.TileMoney)
+                if (inv.paid > 0) Text(stringResource(R.string.card_detail_already_paid, paid), style = MaterialTheme.typography.bodySmall, color = p.muted)
+            }
+        }
+        val label = stringResource(if (inv.closed) R.string.card_detail_pay else R.string.card_detail_advance)
+        if (com.finanplus.ui.components.bigText()) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            info(Modifier); com.finanplus.ui.components.BlockButton(label, Modifier.fillMaxWidth(), onClick = onPay)
+        } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            info(Modifier.weight(1f)); com.finanplus.ui.components.BlockButton(label, onClick = onPay)
+        }
+    }
 }
 
 /** Meu dinheiro › Limites mensais. */

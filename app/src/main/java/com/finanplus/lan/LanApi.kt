@@ -265,7 +265,7 @@ class LanRoutes(
                 // nem estorno no cartão (valor negativo, ESTORNOS.md): o celular mantém os estornos que tem
                 when (val o = RemoteSave.keepCardRefunds(s, st)) {
                     is Outcome.Err -> return@apply o
-                    is Outcome.Ok -> RemoteSave.keepPlans(s, o.state, data.containsKey("sims"))
+                    is Outcome.Ok -> RemoteSave.keepPaymentInvoices(s, RemoteSave.keepPlans(s, o.state, data.containsKey("sims")), data.containsKey("paymentInvoices"))
                 }
             }
             s.growthError(next)?.let { Outcome.Err("Limite atingido", "$it Exclua itens antigos antes de criar novos.") }

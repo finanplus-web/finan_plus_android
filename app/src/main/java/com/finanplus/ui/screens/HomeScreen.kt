@@ -278,7 +278,7 @@ private fun AttentionBlock(s: AppState, next: HomeAdvice.DueGroup) {
     val day = "${next.date.dayOfMonth} de ${MonthCalendar.monthName(YearMonth.from(next.date))}"
     val days = java.time.temporal.ChronoUnit.DAYS.between(today, next.date)
     val urgent = days <= 0
-    val open = { if (due.invoice) nav.open(Sheet.PayInvoice(due.refId)) else if (tx != null) nav.open(Sheet.TxEdit(tx.kind, tx.id)) }
+    val open = { if (due.invoice) nav.open(Sheet.PayInvoice(due.refId, due.date)) else if (tx != null) nav.open(Sheet.TxEdit(tx.kind, tx.id)) }
     Glass(padding = 16.dp) {
         val info: @Composable (Modifier) -> Unit = { m ->
             Column(m.clickable(role = Role.Button, onClick = open).padding(start = 2.dp)) {
@@ -327,7 +327,7 @@ private fun UpcomingCard(s: AppState, dues: List<Pair<com.finanplus.core.Due, Ho
                     icon = if (due.invoice) Ico.CARD else com.finanplus.ui.components.categoryIcon(due.category) ?: Ico.OTHER,
                     tone = when { due.invoice -> Tone.CARD; g.overdue -> Tone.NEGATIVE; else -> com.finanplus.ui.components.categoryTone(due.category) },
                     onClick = {
-                        if (due.invoice) nav.open(Sheet.PayInvoice(due.refId))
+                        if (due.invoice) nav.open(Sheet.PayInvoice(due.refId, due.date))
                         else s.txs.firstOrNull { it.id == due.refId }?.let { nav.open(Sheet.TxEdit(it.kind, it.id)) }
                     },
                     trailing = { MoneyText(due.amount, color = if (g.overdue) p.red else p.text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)) },

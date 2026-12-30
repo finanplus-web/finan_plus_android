@@ -9,7 +9,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performTextInput
@@ -175,6 +177,30 @@ class RelanceTest {
             com.finanplus.ui.screens.AppShortcuts.pending.value = Sheet.SharedDetail("sh1"); compose.waitForIdle(); shot("claro-f-dividida")
         }
     }
+
+    /** Adiantar fatura (ADIANTAR-FATURA.md): escolher a fatura, outro valor, a fatura já paga e o pagamento aberto para editar. */
+    private fun adiantar(prefix: String, base: AppState) {
+        val today = java.time.LocalDate.now()
+        val s0 = base.copy(accounts = base.accounts.map { if (it.id == "main") it.copy(initial = it.initial + 300000) else it })
+        val open = com.finanplus.core.Finance.cardStatus(s0, s0.cards[0], today).invoices.filter { it.open > 0 }
+        val last = open.last()
+        val s = (com.finanplus.core.Ops.payInvoice(s0, "nu", com.finanplus.core.Money.input(last.open), "main", today, last.ym) as com.finanplus.core.Outcome.Ok).state
+        fun sheet(sh: Sheet, name: String) { com.finanplus.ui.screens.AppShortcuts.pending.value = sh; compose.waitForIdle(); shot("$prefix-adiantar-$name") }
+        open(s0) {
+            sheet(Sheet.PayInvoice("nu", open[1].due), "1-escolher")
+            compose.onNodeWithText("Outro valor").performScrollTo().performClick(); compose.waitForIdle(); shot("$prefix-adiantar-2-outro-valor")
+        }
+        open(s) {
+            sheet(Sheet.CardDetail("nu"), "3-cartao")
+            repeat(open.size - 1) { compose.onNode(hasContentDescription("Próxima fatura")).performScrollTo().performClick(); compose.waitForIdle() }
+            shot("$prefix-adiantar-4-paga")
+            compose.onNode(hasContentDescription("Fatura anterior")).performScrollTo().performClick(); compose.waitForIdle(); shot("$prefix-adiantar-5-adiantar")
+            sheet(Sheet.TxEdit(Kind.EXPENSE, s.txs.last().id), "6-editar")
+        }
+    }
+    @Test fun adiantarClaro() = adiantar("claro", demo.copy(theme = ThemeId.LIGHT))
+    @Test fun adiantarOled() = adiantar("oled", demo.copy(theme = ThemeId.OLED))
+    @Test fun adiantarLetraGrande() { RuntimeEnvironment.setFontScale(2f); adiantar("letra200", demo.copy(theme = ThemeId.LIGHT)); RuntimeEnvironment.setFontScale(1f) }
 
     @Test fun folhasClaro() = folhas("claro", demo.copy(theme = ThemeId.LIGHT))
     @Test fun folhasOled() = folhas("oled", demo.copy(theme = ThemeId.OLED))

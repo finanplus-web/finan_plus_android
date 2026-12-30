@@ -135,7 +135,8 @@ sealed interface Sheet : java.io.Serializable {
     data class CardEdit(val id: String? = null) : Sheet
     data class RecurringEdit(val id: String? = null) : Sheet
     data class LimitEdit(val category: String? = null) : Sheet
-    data class PayInvoice(val cardId: String) : Sheet
+    /** [due]: vencimento da fatura que já vem escolhida (null = a que vence primeiro; ADIANTAR-FATURA.md) */
+    data class PayInvoice(val cardId: String, val due: LocalDate? = null) : Sheet
     /** antecipar parcelas de uma compra no cartão ([txId] = qualquer parcela da compra; ANTECIPAR.md) */
     data class AnticipateParcels(val txId: String) : Sheet
     /** transferência entre contas: [id] = transferId (null = nova) */

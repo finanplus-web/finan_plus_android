@@ -44,6 +44,7 @@ O formato é o mesmo nos dois sentidos. Itens inválidos são ignorados e inform
 - Início: saldo e previsto num cartão, aviso de risco do Assistente e próximos vencimentos agrupados: [INICIO.md](recursos/INICIO.md)
 - Resumo: resultado com previsto, fluxo "Entrou/Saiu", categorias e evolução: [RESUMO.md](recursos/RESUMO.md)
 - Nova tela de lançamento (Receita e Despesa): [LANCAMENTO.md](recursos/LANCAMENTO.md)
+- Adiantar fatura: escolher a fatura e o valor do pagamento: [ADIANTAR-FATURA.md](recursos/ADIANTAR-FATURA.md)
 - Meu dinheiro: visão geral, cartões com fatura e seções recolhíveis: [MEU-DINHEIRO.md](recursos/MEU-DINHEIRO.md)
 - Redesign premium e coerente (glossário único de valores, ícones, cores e componentes): [REDESIGN-COERENCIA.md](design/REDESIGN-COERENCIA.md)
 - Despesas compartilhadas (divisão, quem deve a quem, pagamentos e comprovante em PDF): [DESPESAS-COMPARTILHADAS.md](recursos/DESPESAS-COMPARTILHADAS.md)

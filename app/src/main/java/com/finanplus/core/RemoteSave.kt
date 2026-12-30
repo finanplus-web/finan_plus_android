@@ -119,6 +119,20 @@ object RemoteSave {
         )
     }
 
+    /**
+     * Fatura escolhida num pagamento (ADIANTAR-FATURA.md): o Finan+ web anterior à 1.11 não conhece essa escolha e
+     * devolve o pagamento sem ela. Sem o campo "paymentInvoices" ([hasField] = false), o celular mantém a que tinha.
+     */
+    fun keepPaymentInvoices(current: AppState, incoming: AppState, hasField: Boolean): AppState {
+        if (hasField) return incoming
+        val byId = current.txs.filter { it.cardPayment.isNotEmpty() && it.invoice != null }.associateBy { it.id }
+        if (byId.isEmpty()) return incoming
+        return incoming.copy(txs = incoming.txs.map { t ->
+            val old = byId[t.id]
+            if (old != null && t.invoice == null && t.cardPayment == old.cardPayment) t.copy(invoice = old.invoice) else t
+        })
+    }
+
     private const val TITLE = "Reserva para meta"
     private const val TRANSFER_TITLE = "Transferência entre contas"
     private const val REFUND_TITLE = "Estorno no cartão"

@@ -177,8 +177,8 @@ object Backup {
                 parcelN = if (okParcel) pN else 0, parcelTotal = if (okParcel) pTotal else 0,
                 scheduledDate = scheduledDate, goalId = goalId, transferId = transferId,
                 note = Tx.cleanNote(o["note"]),
-                // fatura escolhida à mão (FATURA-DA-COMPRA.md): só em compra no cartão
-                invoice = if (cardId.isNotEmpty()) parseYm(o["invoice"]) else null,
+                // fatura escolhida: da compra no cartão (FATURA-DA-COMPRA.md) ou do pagamento de fatura (ADIANTAR-FATURA.md)
+                invoice = if (cardId.isNotEmpty() || cardPayment.isNotEmpty()) parseYm(o["invoice"]) else null,
             ))
         }
 
@@ -282,7 +282,7 @@ object Backup {
                 if (t.goalId.isNotEmpty()) put("goalId", t.goalId)
                 if (t.transferId.isNotEmpty()) put("transferId", t.transferId)
                 if (t.note.isNotEmpty()) put("note", t.note)
-                if (t.invoice != null && t.cardId.isNotEmpty()) put("invoice", t.invoice.toString())
+                if (t.invoice != null && (t.cardId.isNotEmpty() || t.cardPayment.isNotEmpty())) put("invoice", t.invoice.toString())
             }
         }
         m["goals"] = s.goals.map { linkedMapOf<String, Any?>("id" to it.id, "name" to it.name, "target" to Money.toReaisJson(it.target), "saved" to Money.toReaisJson(it.saved), "deadline" to (it.deadline?.toString() ?: ""), "monthly" to Money.toReaisJson(it.monthly)).apply {

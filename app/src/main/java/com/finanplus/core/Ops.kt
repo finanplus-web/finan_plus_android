@@ -42,6 +42,7 @@ data class TxDraft(
      * Fatura escolhida à mão para a compra no cartão (FATURA-DA-COMPRA.md), valendo só com [invoiceSet].
      * null com [invoiceSet] = automática pela data. Sem [invoiceSet], um lançamento editado mantém a escolha que tinha.
      * Numa compra parcelada nova, vale para a primeira parcela e as outras seguem uma por mês.
+     * Num pagamento de fatura, é a fatura paga (null = a mais antiga em aberto).
      */
     val invoice: java.time.YearMonth? = null,
     val invoiceSet: Boolean = false,
@@ -90,7 +91,8 @@ object Ops {
             if (t.isGoal) return err("Este lançamento é de uma meta. Para mudar o valor, guarde ou retire pela meta; ou exclua o lançamento.", "Lançamento de meta")
             if (t.isTransfer) return err("Este lançamento é uma transferência entre contas. Edite pela própria transferência.", "Transferência")
             val upd = if (t.cardPayment.isNotEmpty()) {
-                t.copy(desc = desc, value = value, category = category, date = date, accountId = accountId, paid = true, note = d.note?.let(Tx::cleanNote) ?: t.note)
+                t.copy(desc = desc, value = value, category = category, date = date, accountId = accountId, paid = true, note = d.note?.let(Tx::cleanNote) ?: t.note,
+                    invoice = if (d.invoiceSet) d.invoice else t.invoice)
             } else {
                 val (entryDate, scheduledDate) = transactionDates(t, date, paid, card, today)
                 val cardObj = if (card) s.card(cardId) else null
@@ -242,6 +244,8 @@ object Ops {
                 Ids.new(), Kind.EXPENSE, sum - off, today,
                 ("Antecipação · $name").take(TX_DESC_MAX).trimEnd(),
                 AppState.CARD_PAYMENT_CAT, true, acc, cardPayment = first.cardId,
+                // paga as parcelas que acabaram de entrar na fatura aberta, e não uma fatura anterior
+                invoice = s.card(first.cardId)?.let { Finance.invoiceYm(it, today) },
             ))
         } else emptyList()
         return ok(s, s.copy(txs = moved + refund + payment))
@@ -431,13 +435,14 @@ object Ops {
         return ok(s.copy(cards = s.cards.filterNot { it.id == id }))
     }
 
-    fun payInvoice(s: AppState, cardId: String, value: String, accountId: String, date: LocalDate?): Outcome {
+    /** [invoice]: a fatura paga, que pode ser uma futura (ADIANTAR-FATURA.md); null = a mais antiga em aberto. */
+    fun payInvoice(s: AppState, cardId: String, value: String, accountId: String, date: LocalDate?, invoice: java.time.YearMonth? = null): Outcome {
         val c = s.card(cardId) ?: return err("Cartão não encontrado.")
         val v = Money.parse(value)
         if (v == null || v <= 0) return err("Informe um valor maior que zero.")
         if (date == null) return err("Informe uma data válida.")
         val acc = if (s.account(accountId) != null) accountId else s.accounts[0].id
-        return ok(s, s.copy(txs = s.txs + Tx(Ids.new(), Kind.EXPENSE, v, date, "Pagamento fatura ${c.name}", AppState.CARD_PAYMENT_CAT, true, acc, cardPayment = c.id)))
+        return ok(s, s.copy(txs = s.txs + Tx(Ids.new(), Kind.EXPENSE, v, date, "Pagamento fatura ${c.name}", AppState.CARD_PAYMENT_CAT, true, acc, cardPayment = c.id, invoice = invoice)))
     }
 
     // ---------------- recorrências ----------------

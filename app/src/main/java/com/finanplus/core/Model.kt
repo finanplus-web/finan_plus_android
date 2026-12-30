@@ -70,6 +70,7 @@ data class Tx(
     /**
      * Fatura escolhida à mão para uma compra no cartão (FATURA-DA-COMPRA.md). null = automática, pela data e pelo
      * dia de fechamento. Serve para quando o banco fecha em outro dia, no meio do dia ou lança a compra com atraso.
+     * Num pagamento de fatura ([cardPayment]), é a fatura paga (ADIANTAR-FATURA.md); null = a mais antiga em aberto.
      */
     val invoice: java.time.YearMonth? = null,
 ) {

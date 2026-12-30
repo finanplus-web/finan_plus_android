@@ -168,6 +168,14 @@ class RelanceTest {
             }
         }
     }
+    /** Uma conta dividida com alguém que ainda deve: também é a imagem do README. */
+    @Test fun dividida() {
+        val people = listOf(com.finanplus.core.SharedPerson("me", "Eu", 6250), com.finanplus.core.SharedPerson("amor", "Amor", 6250))
+        open(demo.copy(theme = ThemeId.LIGHT, shared = listOf(com.finanplus.core.SharedExpense("sh1", "Lanche", 12500, java.time.LocalDate.now(), "me", people)))) {
+            com.finanplus.ui.screens.AppShortcuts.pending.value = Sheet.SharedDetail("sh1"); compose.waitForIdle(); shot("claro-f-dividida")
+        }
+    }
+
     @Test fun folhasClaro() = folhas("claro", demo.copy(theme = ThemeId.LIGHT))
     @Test fun folhasOled() = folhas("oled", demo.copy(theme = ThemeId.OLED))
     @Test fun folhasVidro() { DevicePrefs.get(ApplicationProvider.getApplicationContext<Application>()).update { it.copy(glass = true) }; folhas("vidro", demo.copy(theme = ThemeId.LIGHT)) }

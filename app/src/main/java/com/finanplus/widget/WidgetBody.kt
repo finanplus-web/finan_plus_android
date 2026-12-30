@@ -89,9 +89,16 @@ private fun link(v: WidgetView, target: WidgetLink.Target, id: String = "") = if
 private fun T(text: String, color: ColorProvider, sp: Float, weight: FontWeight = FontWeight.Normal, m: GlanceModifier = GlanceModifier, lines: Int = 1, align: TextAlign = TextAlign.Start) =
     Text(text, m, TextStyle(color = color, fontSize = sp.sp, fontWeight = weight, textAlign = align), lines)
 
-/** O número do widget: encolhe até caber. */
+/** O número do widget: encolhe até caber na largura e, com [tall], também na altura. */
 @Composable
-private fun Money(text: String, k: Look, room: Float, max: Float, color: ColorProvider = k.on { this.text }) = T(text, color, k.fit(text, room, max), FontWeight.Bold)
+private fun Money(text: String, k: Look, room: Float, max: Float, tall: Float = Float.MAX_VALUE) =
+    T(text, k.on { this.text }, k.fit(text, room, minOf(max, tall / k.fontScale / LINE).coerceAtLeast(12f)), FontWeight.Bold)
+
+/** altura de uma linha para cada sp de letra, com folga */
+private const val LINE = 1.25f
+
+/** Altura que sobra para o número em um widget baixo, depois da margem e do rótulo de 13 sp. */
+private fun under(h: Float, k: Look, pad: Float) = h - 2 * pad - 13 * LINE * k.fontScale
 
 @Composable
 private fun Glyph(@DrawableRes res: Int, color: ColorProvider, size: Dp) =
@@ -120,13 +127,15 @@ private fun Balance(v: WidgetView, k: Look, w: Float, h: Float) {
     val text = k.on { this.text }
     val soft = k.on { muted }
     when {
-        eh < 104 -> Frame(k, Ground.BASE, w, h, 14.dp, open) {
+        eh < 104 -> Frame(k, Ground.BASE, w, h, (if (h < 76) 10 else 14).dp, open) {
             Row(GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 val wide = ew >= 230
                 val room = if (wide) (w - 40) * 0.6f else w - 28
                 Column(GlanceModifier.defaultWeight()) {
-                    if (eh >= 56) T("Saldo atual", soft, 13f, FontWeight.Medium)
-                    Money(v.balance, k, room, 28f)
+                    val pad = if (h < 76) 10f else 14f
+                    val label = under(h, k, pad) >= 13 * LINE * k.fontScale
+                    if (label) T("Saldo atual", soft, 13f, FontWeight.Medium)
+                    Money(v.balance, k, room, 28f, if (label) under(h, k, pad) else h - 2 * pad)
                 }
                 if (wide) {
                     Side(8)
@@ -156,14 +165,14 @@ private fun Balance(v: WidgetView, k: Look, w: Float, h: Float) {
                 Row(GlanceModifier.fillMaxWidth()) {
                     Column(GlanceModifier.defaultWeight()) {
                         T("Saldo atual", soft, 14f, FontWeight.Medium)
-                        Money(v.balance, k, w - 2 * pad - (if (panel) 60 else 0), if (tight) 32f else 40f)
+                        Money(v.balance, k, w - 2 * pad - (if (panel) 60 else 0), if (tight) 28f else 40f)
                         Forecast(v, k, w - 2 * pad - (if (panel) 60 else 0))
                     }
                     if (panel) AddButton(k)
                 }
                 if (eh >= 150) {
                     if (panel) Gap(14) else Push()
-                    if (v.hidden) Hint(k) else InOut(v, k, w - 2 * pad)
+                    if (v.hidden) Hint(k, tight) else InOut(v, k, w - 2 * pad, tight)
                 }
                 if (panel) {
                     Push()
@@ -198,16 +207,16 @@ private fun AddButton(k: Look) {
 }
 
 @Composable
-private fun InOut(v: WidgetView, k: Look, room: Float) = Row(GlanceModifier.fillMaxWidth()) {
+private fun InOut(v: WidgetView, k: Look, room: Float, tight: Boolean) = Row(GlanceModifier.fillMaxWidth()) {
     val each = (room - 10) / 2 - 24 - 27
-    Stat(k, Ico.UP, k.on { green }, "Recebidos", v.income, each, GlanceModifier.defaultWeight())
+    Stat(k, Ico.UP, k.on { green }, "Recebidos", v.income, each, tight, GlanceModifier.defaultWeight())
     Side(10)
-    Stat(k, Ico.DOWN, k.on { red }, "Gastos", v.expense, each, GlanceModifier.defaultWeight())
+    Stat(k, Ico.DOWN, k.on { red }, "Gastos", v.expense, each, tight, GlanceModifier.defaultWeight())
 }
 
 @Composable
-private fun Stat(k: Look, icon: Ico, color: ColorProvider, label: String, value: String, room: Float, m: GlanceModifier) =
-    Row(m.background(ImageProvider(k.inset)).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun Stat(k: Look, icon: Ico, color: ColorProvider, label: String, value: String, room: Float, tight: Boolean, m: GlanceModifier) =
+    Row(m.background(ImageProvider(k.inset)).padding(horizontal = 12.dp, vertical = if (tight) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Glyph(icon.res, color, 18.dp)
         Side(9)
         Column { T(label, k.on { muted }, 12f); T(value, k.on { text }, k.fit(value, room, 15f, 10f), FontWeight.Bold) }
@@ -215,8 +224,8 @@ private fun Stat(k: Look, icon: Ico, color: ColorProvider, label: String, value:
 
 /** Diz por que os valores não aparecem e o que fazer. */
 @Composable
-private fun Hint(k: Look) = Row(
-    GlanceModifier.fillMaxWidth().background(ImageProvider(k.inset)).padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
+private fun Hint(k: Look, tight: Boolean) = Row(
+    GlanceModifier.fillMaxWidth().background(ImageProvider(k.inset)).padding(horizontal = 14.dp, vertical = if (tight) 4.dp else 9.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
     Glyph(Ico.EYE_OFF.res, k.on { accent }, 20.dp)
     Side(10)
@@ -282,7 +291,7 @@ private fun Next(v: WidgetView, k: Look, w: Float, h: Float) {
         }
         Push()
         T(if (eh >= 130) b.title else "${b.title} · ${b.whenShort}", k.on { muted }, 13f, FontWeight.Medium)
-        Money(b.amount, k, w - 32, 28f)
+        Money(b.amount, k, w - 32, 28f, if (eh < 104) under(h, k, if (eh < 90) 12f else 16f) else Float.MAX_VALUE)
         if (eh >= 104) { Gap(2); T(if (v.hidden) "Toque para mostrar" else b.whenFull, k.on { muted }, 12f) }
         if (eh < 104) Push()
     }
@@ -307,7 +316,7 @@ private fun Ringed(v: WidgetView, k: Look, w: Float, h: Float, b: WidgetView.Blo
         }
         Push()
         T(b.title, k.on { muted }, 13f, FontWeight.Medium)
-        Money(b.amount, k, w - 32, 26f)
+        Money(b.amount, k, w - 32, 26f, if (eh < 104) under(h, k, if (eh < 90) 12f else 16f) else Float.MAX_VALUE)
         if (eh >= 104) { Gap(2); T(if (v.hidden) "Toque para mostrar" else b.support, k.on { muted }, 12f) } else Push()
     }
 }
@@ -322,19 +331,20 @@ private fun Limits(v: WidgetView, k: Look, w: Float, h: Float) {
     val n = ((eh - 2 * pad - 60) / 25).toInt().coerceIn(0, l.rows.size)
     Frame(k, Ground.BLUE, w, h, pad.dp, link(v, WidgetLink.Target.LIMITS)) {
         T(if (l.over) "Passou neste mês" else "Livres neste mês", k.on { if (l.over) red else muted }, 13f, FontWeight.Medium)
-        Money(l.free, k, w - 2 * pad, 32f)
+        Money(l.free, k, w - 2 * pad, 32f, under(h, k, pad.toFloat()))
         Push()
-        if (v.hidden && eh >= 130) Hint(k)
+        if (v.hidden && eh >= 130) Hint(k, eh < 181)
         // coluna própria: o Glance aceita até 10 itens em cada uma
         if (n > 0) Column(GlanceModifier.fillMaxWidth()) { l.rows.take(n).forEach { r ->
             val room = w - 2 * pad
             val name = room * 0.3f
             val value = room * 0.26f
-            val bar = room - 25 - name - value - 8
+            val bar = room - 25 - name - value - 14
             Row(GlanceModifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Glyph(res(categoryIcon(r.category) ?: Ico.TAG), k.on { if (r.over) red else accent }, 17.dp)
                 Side(8)
                 T(r.category, k.on { text }, 13f, FontWeight.Medium, GlanceModifier.width(name.dp))
+                Side(6)
                 AndroidRemoteViews(k.bar(r.pct, r.over, bar), GlanceModifier.width(bar.dp).height(8.dp))
                 Side(8)
                 val left = if (r.over) "+ ${r.left}" else r.left

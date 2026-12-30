@@ -615,7 +615,7 @@ fun TxRow(t: Tx, s: AppState, first: Boolean = false, onToggle: () -> Unit, onOp
                 // anotação (ANOTACOES.md): só a primeira linha com texto, em itálico
                 val noteLine = t.note.lineSequence().firstOrNull { it.isNotBlank() }?.trim()
                 if (noteLine != null) Text(noteLine, style = MaterialTheme.typography.bodySmall.copy(fontStyle = androidx.compose.ui.text.font.FontStyle.Italic), color = p.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (com.finanplus.ui.components.bigText()) value()
+                if (com.finanplus.ui.components.bigText()) value()
             }
             // reserva para meta: sai do saldo ("−"), no âmbar das metas; nunca é chamada de despesa;
             // retirada da meta: volta para a conta, então "+" em verde, como uma entrada

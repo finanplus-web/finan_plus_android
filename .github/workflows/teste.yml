@@ -104,6 +104,8 @@ jobs:
         id: telas
         env:
           FOTOS: ${{ github.workspace }}/fotos
+          # o mesmo espelho do Maven Central de tools/ci-maven-mirror.gradle, para o arquivo grande do Robolectric
+          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2 -Drobolectric.dependency.repo.id=espelho
         run: |
           set -o pipefail
           tools/gradle-retry.sh testDebugUnitTest -PfinanScreenshots=true --continue || {
@@ -115,7 +117,7 @@ jobs:
         env:
           RAMO: ${{ github.ref_name }}
         run: |
-          [ -d fotos ] || { echo "Nenhuma foto."; exit 0; }
+          ls fotos/*.png >/dev/null 2>&1 || { echo "Nenhuma foto."; exit 0; }
           cd fotos
           { echo "# Fotos de \`$RAMO\`"; echo; for f in *.png; do echo "![${f%.png}]($f)"; done; } > README.md
           git init -q -b fotos-de-teste

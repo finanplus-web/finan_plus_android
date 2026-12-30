@@ -303,7 +303,7 @@ private fun AttentionBlock(s: AppState, next: HomeAdvice.DueGroup) {
 
 /** Próximos vencimentos em um painel só, do mais urgente ao mais distante. Contas de meses seguintes ficam em cor neutra. */
 @Composable
-private fun UpcomingCard(s: AppState, dues: List<Pair<HomeAdvice.Due, HomeAdvice.DueGroup>>, goalsPlanned: Long, monthEnd: LocalDate, onAll: () -> Unit) {
+private fun UpcomingCard(s: AppState, dues: List<Pair<com.finanplus.core.Due, HomeAdvice.DueGroup>>, goalsPlanned: Long, monthEnd: LocalDate, onAll: () -> Unit) {
     val p = Fin.c
     val nav = LocalNav.current
     Panel {
@@ -313,10 +313,9 @@ private fun UpcomingCard(s: AppState, dues: List<Pair<HomeAdvice.Due, HomeAdvice
                 Text(stringResource(R.string.home_see_all), color = p.accent, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             }
         }
-        var n = 0
         // o que falta guardar nas metas entra na ordem do dia, no fim do mês
         val before = dues.filter { !it.second.nextMonth }; val after = dues.filter { it.second.nextMonth }
-        val row: @Composable (HomeAdvice.Due, HomeAdvice.DueGroup) -> Unit = { due, g ->
+        val row: @Composable (com.finanplus.core.Due, HomeAdvice.DueGroup, Boolean) -> Unit = { due, g, first ->
             val day = "${g.date.dayOfMonth} de ${MonthCalendar.monthName(YearMonth.from(g.date))}"
             val label = when {
                 g.nextMonth -> stringResource(R.string.home_next_month_group, day)
@@ -324,7 +323,7 @@ private fun UpcomingCard(s: AppState, dues: List<Pair<HomeAdvice.Due, HomeAdvice
                 else -> MonthCalendar.dayTitle(g.date, LocalToday.current)
             }
             PanelRow(
-                    due.title, subtitle = label, first = n++ == 0,
+                    due.title, subtitle = label, first = first,
                     icon = if (due.invoice) Ico.CARD else com.finanplus.ui.components.categoryIcon(due.category) ?: Ico.OTHER,
                     tone = when { due.invoice -> Tone.CARD; g.overdue -> Tone.NEGATIVE; else -> com.finanplus.ui.components.categoryTone(due.category) },
                     onClick = {
@@ -334,13 +333,13 @@ private fun UpcomingCard(s: AppState, dues: List<Pair<HomeAdvice.Due, HomeAdvice
                     trailing = { MoneyText(due.amount, color = if (g.overdue) p.red else p.text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)) },
                 )
         }
-        before.forEach { (due, g) -> row(due, g) }
+        before.forEachIndexed { i, (due, g) -> row(due, g, i == 0) }
         if (goalsPlanned > 0) PanelRow(
-            "Guardar nas metas", subtitle = MonthCalendar.dayTitle(monthEnd, LocalToday.current), icon = Ico.GOAL, tone = Tone.GOAL, first = n++ == 0,
+            "Guardar nas metas", subtitle = MonthCalendar.dayTitle(monthEnd, LocalToday.current), icon = Ico.GOAL, tone = Tone.GOAL, first = before.isEmpty(),
             onClick = { nav.moneyPage = PAGE_GOALS; nav.tab = com.finanplus.ui.Tab.ACCOUNTS },
             trailing = { MoneyText(goalsPlanned, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)) },
         )
-        after.forEach { (due, g) -> row(due, g) }
+        after.forEachIndexed { i, (due, g) -> row(due, g, i == 0 && before.isEmpty() && goalsPlanned <= 0) }
     }
 }
 

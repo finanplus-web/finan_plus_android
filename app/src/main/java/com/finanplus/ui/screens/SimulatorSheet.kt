@@ -65,6 +65,8 @@ import com.finanplus.ui.components.Giant
 import com.finanplus.ui.components.GiantWord
 import com.finanplus.ui.components.InsetStat
 import com.finanplus.ui.components.TilePair
+import com.finanplus.ui.components.color
+import com.finanplus.ui.components.wash
 
 /*
  * Simulador "E se…?" (Relatórios › E se…?). Só faz contas: nada aqui muda o seu dinheiro.

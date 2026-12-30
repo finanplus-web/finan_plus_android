@@ -71,6 +71,8 @@ class RelanceTest {
 
     @Test fun claro() = abas("claro", demo.copy(theme = ThemeId.LIGHT))
     @Test fun oled() = abas("oled", demo.copy(theme = ThemeId.OLED))
+    @Test fun salvia() = abas("salvia", demo.copy(theme = ThemeId.SALVIA))
+    @Test fun pessegoOled() = abas("pessegooled", demo.copy(theme = ThemeId.PESSEGO_OLED))
     @Test fun lavanda() = abas("lavanda", demo.copy(theme = ThemeId.LAVANDA))
     @Test fun ceuOled() = abas("ceuoled", demo.copy(theme = ThemeId.CEU_OLED))
     @Test fun oculto() = abas("oculto", demo.copy(theme = ThemeId.LIGHT, privacy = true))
@@ -164,4 +166,5 @@ class RelanceTest {
     }
     @Test fun folhasClaro() = folhas("claro", demo.copy(theme = ThemeId.LIGHT))
     @Test fun folhasOled() = folhas("oled", demo.copy(theme = ThemeId.OLED))
+    @Test fun folhasVidro() { DevicePrefs.get(ApplicationProvider.getApplicationContext<Application>()).update { it.copy(glass = true) }; folhas("vidro", demo.copy(theme = ThemeId.LIGHT)) }
 }

@@ -143,4 +143,21 @@ class MoneyViewTest {
         assertTrue(MoneyView.cards(low, d("2026-11-08")).first { it.card.id == "sofisa" }.alert)
         assertEquals("Sofisa 6333 · vence 15/11", MoneyView.alertLine(MoneyView.cards(low, d("2026-11-08")).first { it.card.id == "sofisa" }, false))
     }
+
+    /** O total de Limites soma só as categorias com limite; passando do teto, o que está livre fica negativo. */
+    @Test fun totalDosLimitesDoMes() {
+        val s = AppState(
+            limits = mapOf("Lazer" to 20000L, "Transporte" to 10000L),
+            txs = listOf(
+                Tx("a", Kind.EXPENSE, 5000, d("2026-11-02"), "Cinema", "Lazer", true, "main"),
+                Tx("b", Kind.EXPENSE, 7000, d("2026-11-02"), "Mercado", "Outros", true, "main"),
+                Tx("c", Kind.EXPENSE, 3000, d("2026-10-02"), "Show", "Lazer", true, "main"),
+            ),
+        )
+        assertEquals(MoneyView.LimitsTotal(30000, 5000), MoneyView.limitsTotal(s, today))
+        assertEquals(25000L, MoneyView.limitsTotal(s, today).free)
+        val over = s.copy(limits = mapOf("Lazer" to 4000L))
+        assertEquals(-1000L, MoneyView.limitsTotal(over, today).free)
+        assertEquals(0L, MoneyView.limitsTotal(AppState(), today).free)
+    }
 }

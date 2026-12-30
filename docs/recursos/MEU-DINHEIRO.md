@@ -1,6 +1,6 @@
 # Meu dinheiro: visão geral, cartões com fatura e seções recolhíveis
 
-> **Desde a 1.24.0 o visual é outro:** veja [Hoje em um relance](../design/HOJE-EM-UM-RELANCE.md). As regras e as contas abaixo continuam valendo; as partes sobre posição, cores e formato contam como era antes.
+> **Desde a 1.24.0 o visual é outro:** veja [Hoje em um relance](../design/HOJE-EM-UM-RELANCE.md) e, em teste, [Saldo gigante](../design/SALDO-GIGANTE.md). As regras e as contas abaixo continuam valendo; as partes sobre posição, cores e formato contam como era antes.
 
 Mudança de organização visual. **Nenhuma regra de cálculo mudou**: a tela só reorganiza números que o app já calcula (`core/MoneyView.kt`).
 

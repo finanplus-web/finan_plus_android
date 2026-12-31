@@ -117,7 +117,7 @@ internal fun CumeScreen(s: AppState) = Column(verticalArrangement = Arrangement.
                 hide -> null
                 next == null -> "Você chegou ao topo da montanha."
                 now.phase == 0 -> Cume.PHASES[0].say
-                else -> "Faltam ${Cume.points(next.from - now.factor, up = true)} para ${next.name}"
+                else -> "Faltam ${Cume.points(next.from - now.factor, up = true)} para chegar em ${next.name}"
             },
         ) { GiantWord(if (hide) "••" else Cume.points(now.factor) + if (now.factor == 1.0) " ponto" else " pontos") }
         if (now.phase > 0 && next != null) Bar(now.inPhase, p.accent, Modifier.padding(horizontal = 4.dp, vertical = 6.dp).sensitive(hide))
@@ -133,7 +133,7 @@ internal fun CumeScreen(s: AppState) = Column(verticalArrangement = Arrangement.
             now.rate <= 0 -> "Diga quanto rende" to "É o rendimento do seu investimento, já sem a inflação."
             now.invest <= 0 -> "Comece a investir" to "Qualquer valor já tira você do zero. Se você já investe, confira em \"Onde entra cada coisa\"."
             next == null -> "Continue assim" to Cume.PHASES.last().say
-            need != null && need <= now.income -> "Investir ${money(need)} por mês" to "Hoje são ${money(now.invest)} por mês, em média. ${Cume.PHASES[now.phase].say}"
+            need != null && need <= now.income -> "Investir ${money(need)} por mês" to "Hoje são ${money(now.invest)} por mês${if (s.cume.invest == null) ", em média" else ""}. ${Cume.PHASES[now.phase].say}"
             else -> "Ganhar mais" to "Só com a renda de hoje não dá para chegar na próxima fase. O caminho é aumentar a renda e investir a diferença."
         }
         Text(big, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.titleLarge)
@@ -284,6 +284,9 @@ internal fun CumeNumbers(s: AppState) = Column {
 
 // ------------------------------------------------------------------ montanha
 private const val W = 360f
+// iguais em todos os temas: o sol e a barraca não dizem nada sobre o dinheiro
+private val SUN = Color(0xFFFFCB62)
+private val TENT = Color(0xFFEE7F45)
 private const val TRAIL = "M40 187C90 179 150 185 178 171S232 151 198 141 140 129 158 115 222 105 214 91 182 79 190 67 206 53 200 40"
 private fun shape(d: String): Path = PathParser().parsePathString(d).toPath()
 
@@ -306,7 +309,7 @@ private fun Mountain(now: Cume.Now, hide: Boolean) {
     ) {
         val k = size.width / W
         withTransform({ scale(k, k, Offset.Zero) }) {
-            drawCircle(p.goal.copy(alpha = if (p.dark) 0.7f else 0.45f), 19f, Offset(304f, 46f))
+            drawCircle(SUN, 19f, Offset(304f, 46f))
             drawPath(far, lerp(p.washBlue, p.accent, 0.22f))
             drawPath(mount, rock)
             drawPath(shade, lerp(rock, if (p.dark) p.washBlue else p.text, 0.28f))
@@ -318,15 +321,15 @@ private fun Mountain(now: Cume.Now, hide: Boolean) {
             if (at > 0f) drawPath(climbed, light, style = Stroke(3.6f, cap = StrokeCap.Round))
             drawLine(p.text, Offset(200f, 28f), Offset(200f, 6f), 2.4f, StrokeCap.Round)
             drawPath(flag, p.red)
-            drawPath(tent, p.goal)
+            drawPath(tent, TENT)
             // a pessoa: um selo claro com a figura, apoiado na trilha
             val o = m.getPosition(at) + Offset(0f, -17f)
             val ink = p.text
             drawCircle(if (p.dark) Color.Black else Color.White, 15f, o)
-            drawCircle(p.goal, 15f, o, style = Stroke(2.6f))
+            drawCircle(TENT, 15f, o, style = Stroke(2.6f))
             fun line(ax: Float, ay: Float, bx: Float, by: Float, w: Float = 2.4f, c: Color = ink) = drawLine(c, o + Offset(ax, ay), o + Offset(bx, by), w, StrokeCap.Round)
             drawCircle(ink, 3.2f, o + Offset(0f, -7f))
-            line(0f, -2.5f, 0f, 3f, 4.6f, p.goal)
+            line(0f, -2.5f, 0f, 3f, 4.6f, TENT)
             line(-0.5f, 3.5f, -3f, 9f); line(0.5f, 3.5f, 3.4f, 9f)
             line(0f, -1f, 6f, 1.5f, 1.8f); line(6.4f, -2.5f, 7f, 9f, 1.5f)
         }

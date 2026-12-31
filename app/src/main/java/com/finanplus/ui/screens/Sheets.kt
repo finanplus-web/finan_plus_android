@@ -37,12 +37,15 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -50,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.finanplus.R
 import com.finanplus.core.AppState
 import com.finanplus.core.Finance
 import com.finanplus.core.Kind
@@ -116,7 +120,7 @@ fun SheetHost(s: AppState, sheet: Sheet, onClose: () -> Unit) {
                 is Sheet.CardEdit -> CardEditor(s, sheet.id, onClose)
                 is Sheet.RecurringEdit -> RecurringEditor(s, sheet.id, onClose)
                 is Sheet.LimitEdit -> LimitEditor(s, sheet.category, onClose)
-                is Sheet.PayInvoice -> PayInvoiceEditor(s, sheet.cardId, onClose)
+                is Sheet.PayInvoice -> PayInvoiceEditor(s, sheet.cardId, sheet.due, onClose)
                 is Sheet.AnticipateParcels -> AnticipateParcelsEditor(s, sheet.txId, onClose)
                 is Sheet.TransferEdit -> TransferEditor(s, sheet.id, onClose)
                 is Sheet.CardDetail -> CardDetailSheet(s, sheet.id, onClose)
@@ -273,12 +277,14 @@ private fun TxEditor(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
     val initialAccountId = tx?.accountId ?: s.accounts[0].id
     val initialCardId = tx?.cardId?.ifEmpty { null } ?: s.cards.firstOrNull()?.id ?: ""
     val initialUseCard = tx?.isCard == true
+    val initialInvoice = tx?.invoice?.toString() ?: ""
+    var paidInvoice by rememberSaveable { mutableStateOf(initialInvoice) }
     val initialCategory = tx?.category ?: s.cats.of(kind)[0]
     val guard = LocalSheetGuard.current
     SideEffect {
         guard.dirty = kind != initialKind || desc != (tx?.desc ?: "") ||
             value != (tx?.let { Money.input(it.value) } ?: "") || category != initialCategory || date != initialDate ||
-            paid != initialPaid || useCard != initialUseCard || accountId != initialAccountId || cardId != initialCardId ||
+            paid != initialPaid || useCard != initialUseCard || accountId != initialAccountId || cardId != initialCardId || paidInvoice != initialInvoice ||
             (tx == null && (reps != "1" || repsMode != RepsMode.TOTAL || recurring))
     }
 
@@ -308,6 +314,16 @@ private fun TxEditor(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
     if (isPayment) {
         Glass(Modifier.padding(top = 4.dp), radius = com.finanplus.ui.theme.FinRadius.card, padding = 13.dp) {
             Text("Este pagamento abate o valor da fatura e da conta, sem registrar uma nova despesa.", style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
+        }
+        // qual fatura este pagamento abate (ADIANTAR-FATURA.md); os antigos ficam na automática
+        s.card(tx!!.cardPayment)?.let { paidCard ->
+            val months = Finance.cardStatus(s, paidCard, today).invoices.map { it.ym }.toMutableList()
+            tx.invoice?.let { if (it !in months) months.add(it) }
+            SelectField(
+                stringResource(R.string.pay_edit_invoice),
+                listOf("" to stringResource(R.string.pay_edit_auto)) + months.sortedDescending().map { it.toString() to "${monthAndYear(it)} · vence ${Finance.invoiceDue(paidCard, it).br()}" },
+                paidInvoice, { paidInvoice = it },
+            )
         }
     } else {
         Segmented(listOf(Kind.EXPENSE to "Despesa", Kind.INCOME to "Receita"), kind) { k ->
@@ -376,7 +392,8 @@ private fun TxEditor(s: AppState, sheet: Sheet.TxEdit, close: () -> Unit) {
 
     Spacer(Modifier.height(12.dp))
     PrimaryButton(when { isPayment -> "Registrar pagamento"; kind == Kind.INCOME -> "Salvar receita"; else -> "Salvar despesa" }) {
-        val draft = TxDraft(kind, desc, value, category, date, paid, accountId, if (card) cardId else "", reps.toIntOrNull() ?: 1, repsMode, recurring)
+        val draft = TxDraft(kind, desc, value, category, date, paid, accountId, if (card) cardId else "", reps.toIntOrNull() ?: 1, repsMode, recurring,
+            invoice = paidInvoice.takeIf { isPayment && it.isNotEmpty() }?.let(java.time.YearMonth::parse), invoiceSet = isPayment)
         apply(Ops.saveTx(Repo.state.value, tx?.id, draft), dialogs, close)
     }
     if (tx != null) DeleteButton("Excluir lançamento") {
@@ -610,22 +627,119 @@ private fun CardEditor(s: AppState, id: String?, close: () -> Unit) {
 
 // ------------------------------------------------------------------ fatura
 @Composable
-private fun PayInvoiceEditor(s: AppState, cardId: String, close: () -> Unit) {
+private fun PayInvoiceEditor(s: AppState, cardId: String, due: LocalDate?, close: () -> Unit) {
     val dialogs = LocalDialogs.current
+    val today = com.finanplus.ui.components.LocalToday.current
+    val fmt = rememberMoneyFmt()
     val c = s.card(cardId)
-    val cur = c?.let { Finance.cardStatus(s, it, LocalDate.now()).current }
-    if (c == null || cur == null) { Header("Fatura", "Não há fatura em aberto neste cartão."); PrimaryButton("Fechar", onClick = close); return }
-    var value by rememberSaveable { mutableStateOf(Money.input(cur.open)) }
+    val status = c?.let { Finance.cardStatus(s, it, today) }
+    val opened = status?.invoices.orEmpty().filter { it.open > 0 }
+    val first = opened.firstOrNull { it.due == due } ?: status?.current
+    if (c == null || first == null) { Header("Fatura", "Não há fatura em aberto neste cartão."); PrimaryButton("Fechar", onClick = close); return }
+    var pick by rememberSaveable { mutableStateOf(first.ym.toString()) }
+    val inv = opened.firstOrNull { it.ym.toString() == pick } ?: first
+    var whole by rememberSaveable { mutableStateOf(true) }
+    var typed by rememberSaveable { mutableStateOf("") }
+    var all by rememberSaveable { mutableStateOf(false) }
     var acc by rememberSaveable { mutableStateOf(s.accounts[0].id) }
-    var date by rememberSaveable { mutableStateOf<LocalDate?>(LocalDate.now()) }
-    Header("Pagar fatura", "${c.name} · fatura de ${cur.ym.label()} · vence ${cur.due.br()} · em aberto ${Money.format(cur.open)}")
-    AmountBlock("Valor pago", value, { value = it })
+    var date by rememberSaveable { mutableStateOf<LocalDate?>(today) }
+    val value = if (whole) Money.input(inv.open) else typed
+    val several = opened.size > 1
+    Header("Pagar fatura", if (several) c.name else "${c.name} · fatura de ${inv.ym.label()} · vence ${inv.due.br()} · em aberto ${fmt(inv.open)}")
+
+    // qual fatura: a mais próxima ou uma dos próximos meses (ADIANTAR-FATURA.md)
+    if (several) {
+        PayTitle(stringResource(R.string.pay_which))
+        val shown = if (all || opened.size <= PAY_SHOWN + 1) opened else opened.filterIndexed { i, o -> i < PAY_SHOWN || o.ym == inv.ym }
+        Glass(padding = 6.dp) {
+            Column(Modifier.selectableGroup()) { shown.forEach { o -> InvoiceChoice(o, o.ym == inv.ym) { pick = o.ym.toString() } } }
+        }
+        if (shown.size < opened.size) com.finanplus.ui.components.Pill(stringResource(R.string.pay_show_all, opened.size), Modifier.fillMaxWidth().padding(top = 8.dp)) { all = true }
+    }
+
+    // quanto: o que está em aberto na fatura ou um valor digitado
+    PayTitle(stringResource(R.string.pay_how_much))
+    com.finanplus.ui.components.SegmentedChoice(listOf(true to stringResource(R.string.pay_whole), false to stringResource(R.string.pay_other)), whole) {
+        if (it != whole) { whole = it; if (!it) typed = "" }
+    }
+    AmountBlock("Valor pago", value, { typed = it; whole = false })
+
+    val before = opened.filter { it.ym < inv.ym }
+    if (before.isNotEmpty()) Glass(padding = 14.dp, wash = Tone.CARD.wash()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            com.finanplus.ui.components.AppIcon(Ico.WARNING, Tone.CARD.color(), size = 20.dp, filled = true)
+            Text(
+                if (before.size == 1) stringResource(R.string.pay_before_one, com.finanplus.core.MonthCalendar.monthName(before[0].ym), fmt(before[0].open), com.finanplus.core.MoneyView.dm(before[0].due))
+                else stringResource(R.string.pay_before_many, fmt(before.sumOf { it.open })),
+                Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
     SelectField("Pago com a conta", s.accounts.map { it.id to it.name }, acc, { acc = it })
     DateField("Data do pagamento", date, { date = it })
-    Text("Abate o valor da fatura e da conta, sem registrar uma nova despesa.", Modifier.padding(horizontal = 4.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
+
+    val cents = Money.parse(value)?.takeIf { it > 0 }
+    if (cents != null) {
+        val after = remember(s, inv.ym, cents, today) { Finance.payPreview(s, c, inv.ym, cents, today) }
+        val month = com.finanplus.core.MonthCalendar.monthName(inv.ym)
+        Glass(Modifier.padding(top = 10.dp), padding = 16.dp) {
+            PayLine(stringResource(R.string.pay_leaves), cents)
+            if (c.limit > 0) PayLine(stringResource(R.string.pay_limit_after), after.available, color = Fin.c.green)
+            PayLine(stringResource(R.string.pay_invoice_after, month), after.open, strong = true)
+        }
+        Text(
+            when {
+                cents > inv.open -> stringResource(R.string.pay_note_over)
+                after.open > 0 -> stringResource(R.string.pay_note_part, month)
+                inv.closed -> stringResource(R.string.pay_note)
+                else -> stringResource(R.string.pay_note_whole)
+            },
+            Modifier.padding(horizontal = 4.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = Fin.c.muted,
+        )
+    }
     Spacer(Modifier.height(8.dp))
-    PrimaryButton("Registrar pagamento") { apply(Ops.payInvoice(Repo.state.value, c.id, value, acc, date), dialogs, close) }
+    PrimaryButton("Registrar pagamento") { apply(Ops.payInvoice(Repo.state.value, c.id, value, acc, date, inv.ym), dialogs, close) }
 }
+
+/** Faturas mostradas de início em "Qual fatura?"; o resto abre em "Mostrar todas". */
+private const val PAY_SHOWN = 3
+
+@Composable
+private fun PayTitle(text: String) =
+    Text(text, Modifier.padding(start = 6.dp, top = 8.dp, bottom = 6.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+
+@Composable
+private fun PayLine(label: String, value: Long, strong: Boolean = false, color: androidx.compose.ui.graphics.Color = Fin.c.text) =
+    com.finanplus.ui.components.KeyValue(label, strong = strong) {
+        com.finanplus.ui.components.MoneyText(value, color = color, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (strong) FontWeight.Bold else FontWeight.Medium))
+    }
+
+/** Uma fatura em "Qual fatura?": mês, vencimento e fechamento, e quanto está em aberto. */
+@Composable
+private fun InvoiceChoice(inv: com.finanplus.core.Invoice, on: Boolean, onPick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    val money: @Composable () -> Unit = { com.finanplus.ui.components.MoneyText(inv.open, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)) }
+    val big = com.finanplus.ui.components.bigText()
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(if (on) Tone.CARD.wash() else androidx.compose.ui.graphics.Color.Transparent)
+            .selectable(selected = on, role = Role.RadioButton, onClick = onPick).heightIn(min = 62.dp).padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RadioButton(selected = on, onClick = null, colors = androidx.compose.material3.RadioButtonDefaults.colors(selectedColor = Tone.CARD.color(), unselectedColor = Fin.c.muted))
+        Column(Modifier.weight(1f)) {
+            Text(monthAndYear(inv.ym), style = MaterialTheme.typography.bodyLarge, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
+            Text(
+                stringResource(if (inv.closed) R.string.pay_choice_closed else R.string.pay_choice_open, com.finanplus.core.MoneyView.dm(inv.due), com.finanplus.core.MoneyView.dm(inv.closeDate)),
+                style = MaterialTheme.typography.bodySmall, color = Fin.c.muted,
+            )
+            if (big) money()
+        }
+        if (!big) money()
+    }
+}
+
+/** "Fevereiro de 2027" */
+private fun monthAndYear(ym: java.time.YearMonth) = "${com.finanplus.core.MonthCalendar.monthName(ym).replaceFirstChar { it.uppercase() }} de ${ym.year}"
 
 // ------------------------------------------------------------------ antecipar parcelas (ANTECIPAR.md)
 @Composable

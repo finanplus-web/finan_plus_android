@@ -145,7 +145,7 @@ fun LazyListScope.calendarItems(s: AppState, nav: Nav, days: Map<LocalDate, CalD
                     TxRow(t, s, first = i == 0, onToggle = { Repo.update { Ops.togglePaid(it, t.id) } }, onOpen = { nav.open(Sheet.TxEdit(t.kind, t.id)) })
                 }
             }
-            day.invoices.forEachIndexed { i, inv -> InvoiceRow(inv, first = i == 0 && day.txs.isEmpty()) { nav.open(Sheet.PayInvoice(inv.cardId)) } }
+            day.invoices.forEachIndexed { i, inv -> InvoiceRow(inv, first = i == 0 && day.txs.isEmpty()) { nav.open(Sheet.PayInvoice(inv.cardId, inv.due)) } }
         }
     }
 }

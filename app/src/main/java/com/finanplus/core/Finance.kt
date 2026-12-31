@@ -62,26 +62,46 @@ object Finance {
 
     fun invoiceClose(card: Card, ym: YearMonth): LocalDate = ym.dayClamped(card.close)
 
-    /** Limite usado inclui parcelas futuras; pagamentos abatem da fatura mais antiga. */
+    /**
+     * Limite usado inclui parcelas futuras. Um pagamento com fatura escolhida ([Tx.invoice], ADIANTAR-FATURA.md) abate
+     * primeiro dela; o que passar do total dela e os pagamentos sem fatura escolhida abatem da mais antiga em aberto.
+     */
     fun cardStatus(s: AppState, card: Card, today: LocalDate): CardStatus {
         val purchases = s.txs.filter { it.cardId == card.id && it.kind == Kind.EXPENSE }
-        val paid = s.txs.filter { it.cardPayment == card.id && it.paid }.totalOf()
+        val payments = s.txs.filter { it.cardPayment == card.id && it.paid }
+        val paid = payments.totalOf()
         val byYm = sortedMapOf<YearMonth, Long>()
         for (p in purchases) { val k = txInvoiceYm(card, p); byYm[k] = (byYm[k] ?: 0L) + p.value }
-        var left = paid
+        val chosen = HashMap<YearMonth, Long>()
+        for (p in payments) p.invoice?.let { chosen[it] = (chosen[it] ?: 0L) + p.value }
         // estorno maior que as compras da fatura: o crédito que sobra passa para a fatura seguinte, como no banco
         var carry = 0L
-        val invoices = byYm.map { (ym, sum) ->
-            val total = maxOf(0L, sum + carry); carry = minOf(0L, sum + carry)
-            val pay = minOf(left, total); left -= pay
+        val totals = byYm.map { (ym, sum) -> val n = sum + carry; carry = minOf(0L, n); ym to maxOf(0L, n) }
+        val own = totals.map { (ym, total) -> minOf(chosen[ym] ?: 0L, total) }
+        var left = paid - own.sum()
+        val invoices = totals.mapIndexed { i, (ym, total) ->
+            val extra = minOf(left, total - own[i]); left -= extra
             val close = invoiceClose(card, ym)
-            Invoice(ym, total, pay, close, invoiceDue(card, ym), today.isAfter(close))
+            Invoice(ym, total, own[i] + extra, close, invoiceDue(card, ym), today.isAfter(close))
         }
         val spent = purchases.totalOf()
         val used = maxOf(0L, spent - paid)
         val current = invoices.firstOrNull { it.open > 0 && it.closed } ?: invoices.firstOrNull { it.open > 0 && !it.closed }
         return CardStatus(used, maxOf(0L, card.limit - used), maxOf(0L, paid - spent), invoices, current)
     }
+
+    /** Como o cartão e a fatura [ym] ficam depois de pagar [value] dela: o que a folha mostra antes de confirmar. */
+    data class PayPreview(val available: Cents, val open: Cents)
+
+    fun payPreview(s: AppState, card: Card, ym: YearMonth, value: Cents, today: LocalDate): PayPreview {
+        val pay = Tx("", Kind.EXPENSE, value, today, "", AppState.CARD_PAYMENT_CAT, true, "", cardPayment = card.id, invoice = ym)
+        val st = cardStatus(s.copy(txs = s.txs + pay), card, today)
+        return PayPreview(st.available, st.invoices.firstOrNull { it.ym == ym }?.open ?: 0L)
+    }
+
+    /** Data do pagamento, quando um só pagamento escolhido para a fatura [inv] é tudo o que foi pago dela. */
+    fun paidOn(s: AppState, card: Card, inv: Invoice): LocalDate? =
+        s.txs.filter { it.cardPayment == card.id && it.paid && it.invoice == inv.ym }.singleOrNull()?.takeIf { it.value == inv.paid }?.date
 
     // ---------------- saldos ----------------
     fun accountBalance(s: AppState, a: Account): Cents = a.initial + s.txs

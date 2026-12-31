@@ -5,20 +5,36 @@ package com.finanplus.ui.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -31,8 +47,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,6 +65,8 @@ import com.finanplus.core.MonthCalendar
 import com.finanplus.core.ym
 import com.finanplus.data.Repo
 import com.finanplus.ui.LocalNav
+import com.finanplus.ui.LocalTxSnackbar
+import com.finanplus.ui.components.AppIcon
 import com.finanplus.ui.components.BackLink
 import com.finanplus.ui.components.Bar
 import com.finanplus.ui.components.BlockButton
@@ -64,6 +85,8 @@ import com.finanplus.ui.components.OptionSheet
 import com.finanplus.ui.components.Panel
 import com.finanplus.ui.components.PanelRow
 import com.finanplus.ui.components.PrimaryButton
+import com.finanplus.ui.components.SheetShape
+import com.finanplus.ui.components.SheetSurface
 import com.finanplus.ui.components.Stepper
 import com.finanplus.ui.components.Tile
 import com.finanplus.ui.components.TilePair
@@ -74,7 +97,9 @@ import com.finanplus.ui.components.color
 import com.finanplus.ui.components.sensitive
 import com.finanplus.ui.theme.BigMoney
 import com.finanplus.ui.theme.Fin
+import com.finanplus.ui.theme.Ground
 import com.finanplus.ui.theme.TileMoney
+import kotlinx.coroutines.launch
 
 /* Cume (CUME.md): fase, próximo passo e divisão do mês. As contas ficam em core/Cume.kt. */
 
@@ -141,6 +166,8 @@ internal fun CumeScreen(s: AppState) = Column(verticalArrangement = Arrangement.
         if (now.income <= 0 || now.rate <= 0) BlockButton("Informar", Modifier.fillMaxWidth().padding(top = 12.dp)) { nav.moneyPage = PAGE_CUME_NUMBERS }
         else if (now.invest <= 0) BlockButton("Onde entra cada coisa", Modifier.fillMaxWidth().padding(top = 12.dp)) { nav.moneyPage = PAGE_CUME_PARTS }
     }
+    MonthBlock(s, hide)
+    GroupTitle("Seu ritmo")
     TilePair(
         { m -> Tile(Ico.SALARY, Tone.POSITIVE, "Ganho por mês", m, minHeight = 124.dp, onClick = { nav.moneyPage = PAGE_CUME_NUMBERS }) { MoneyText(now.income, style = TileMoney) } },
         { m -> Tile(Ico.TREND, Tone.GOAL, "Rende por ano", m, support = "acima da inflação", minHeight = 124.dp, onClick = { nav.moneyPage = PAGE_CUME_NUMBERS }) { Text(if (now.rate > 0) Cume.rateText(now.rate) + "%" else "Informar", style = TileMoney) } },
@@ -150,8 +177,6 @@ internal fun CumeScreen(s: AppState) = Column(verticalArrangement = Arrangement.
         MoneyText(Cume.after(now.invest, now.rate, 10), style = BigMoney)
         Text("Só com o que você investir daqui em diante, em dinheiro de hoje. O rendimento pode mudar, e impostos ficam de fora.", style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
     }
-
-    SplitBlock(s, hide)
 
     Panel {
         PanelRow("Onde entra cada coisa", subtitle = "Categorias, metas e contas de cada parte", icon = Ico.TAG, tone = Tone.NEUTRAL, first = true, chevron = true, onClick = { nav.moneyPage = PAGE_CUME_PARTS })
@@ -163,33 +188,96 @@ internal fun CumeScreen(s: AppState) = Column(verticalArrangement = Arrangement.
     )
 }
 
-/** Divisão do mês em seis partes, com o que já foi para cada uma. */
+/** O mês inteiro, um de cada vez: o que entra, o que sai e o que alocar em cada uma das seis partes. */
 @Composable
-private fun SplitBlock(s: AppState, hide: Boolean) {
+private fun MonthBlock(s: AppState, hide: Boolean) {
     val today = LocalToday.current
-    val slices = remember(s, today) { Cume.split(s, today) }
-    val income = remember(s, today) { Cume.monthIncome(s, today) }
+    val snackbar = LocalTxSnackbar.current
+    val scope = rememberCoroutineScope()
+    // passo a partir do mês atual: na virada do mês, a tela acompanha
+    var step by rememberSaveable { mutableStateOf(0) }
+    val ym = today.ym().plusMonths(step.toLong())
+    val m = remember(s, today, step) { Cume.month(s, ym, today) }
     var pick by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val plan = s.cume
-    Column {
-        GroupTitle("Divisão de ${MonthCalendar.monthName(today.ym())}")
-        Panel {
-            PanelRow(plan.level.title, subtitle = if (income > 0) "Sobre ${if (hide) "R$ ••••" else Money.format(income)} do mês" else "Lance a renda do mês para ver os valores", icon = Ico.STACK, tone = Tone.PRIMARY, first = true, chevron = true, onClick = { pick = true })
-            slices.forEach { x ->
-                PanelRow(
-                    x.part.title, icon = x.part.icon, tone = x.part.tone,
-                    subtitle = (if (x.part == Cume.Part.BILLS) "Até " else "Separar ") + (if (hide) "R$ ••••" else Money.format(x.target)) + " · ${x.pct}%",
-                    trailing = { MoneyText(x.done, color = if (x.over > 0) Fin.c.red else Fin.c.text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)) },
+    val planned = ym in plan.alloc
+    fun money(v: Long) = if (hide) "R$ ••••" else Money.format(v)
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Arrow(Ico.PREV, "Mês anterior", step > 0) { step-- }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    MonthCalendar.monthName(ym).replaceFirstChar { it.uppercase() } + if (ym.year != today.year) " de ${ym.year}" else "",
+                    Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleLarge,
                 )
-                if (x.target > 0) Bar(x.done.toFloat() / x.target, if (x.over > 0) Fin.c.red else x.part.tone.color(), Modifier.padding(start = 70.dp, end = 18.dp, bottom = 10.dp).sensitive(hide), height = 6.dp)
-                if (x.over > 0 && !hide) Text("Passou ${Money.format(x.over)} do teto", Modifier.padding(start = 70.dp, end = 18.dp, bottom = 10.dp), style = MaterialTheme.typography.bodySmall, color = Fin.c.red)
+                Text(if (step == 0) "Mês atual" else if (planned) "Planejado" else "Previsão", style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
+            }
+            Arrow(Ico.NEXT, "Próximo mês", step < MAX_AHEAD) { step++ }
+        }
+        TilePair(
+            { mod -> Tile(Ico.INCOME, Tone.POSITIVE, "Entra no mês", mod, minHeight = 124.dp, support = when { m.estimated -> "estimado: nada previsto"; m.toReceive > 0 -> "${money(m.toReceive)} a receber"; else -> "tudo recebido" }) { MoneyText(m.income, style = TileMoney) } },
+            { mod -> Tile(Ico.EXPENSE, Tone.NEGATIVE, "Sai no mês", mod, minHeight = 124.dp, support = if (m.ahead > 0) "${money(m.ahead)} por sair" else "nada por sair") { MoneyText(m.done + m.ahead, style = TileMoney) } },
+        )
+        if (m.estimated) Text(
+            "Não há entrada lançada neste mês. Usei a sua renda de costume. Salário cadastrado como recorrente aparece aqui sozinho.",
+            Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted,
+        )
+        val idea = remember(m) { Cume.suggest(m) }
+        Glass(padding = 18.dp) {
+            Text(if (m.left < 0) "Falta dinheiro no mês" else if (m.left == 0L && m.income > 0) "Tudo alocado" else "Falta alocar", style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted)
+            MoneyText(kotlin.math.abs(m.left), color = if (m.left < 0) Fin.c.red else Fin.c.text, style = BigMoney)
+            Text(
+                when {
+                    m.income <= 0 -> "Lance ou digite a sua renda para calcular a divisão."
+                    m.free < 0 -> "O que sai já passa do que entra. Comece cortando ou adiando alguma conta."
+                    m.left < 0 -> "Você alocou mais do que entra. Diminua alguma parte."
+                    m.left == 0L -> "Cada real deste mês já tem destino."
+                    idea != null && m.slices.sumOf { maxOf(0L, it.target - it.committed) } > m.free -> "Não cobre tudo o que o cálculo pede. Posso dividir o que sobra na mesma proporção."
+                    else -> "É o que entra menos o que já saiu, vai sair ou foi alocado."
+                },
+                Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted,
+            )
+            if (idea != null && idea != plan.alloc[ym]) BlockButton(if (planned) "Refazer pelo cálculo" else "Alocar pelo cálculo", Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                val before = plan.alloc[ym].orEmpty()
+                save { Cume.allocate(it, ym, idea) }
+                scope.launch {
+                    if (snackbar.showSnackbar("Mês alocado pelo cálculo.", actionLabel = "Desfazer", withDismissAction = true) == SnackbarResult.ActionPerformed) save { Cume.allocate(it, ym, before) }
+                }
+            }
+            if (planned) BlockButton("Limpar alocação", Modifier.fillMaxWidth().padding(top = 8.dp), quiet = true) {
+                val before = plan.alloc[ym].orEmpty()
+                save { Cume.allocate(it, ym, emptyMap()) }
+                scope.launch {
+                    if (snackbar.showSnackbar("Alocação do mês apagada.", actionLabel = "Desfazer", withDismissAction = true) == SnackbarResult.ActionPerformed) save { Cume.allocate(it, ym, before) }
+                }
             }
         }
-        if (plan.level == Cume.Level.STARTER && slices.any { it.over > 0 }) Text(
+        Panel {
+            PanelRow("Divisão: ${plan.level.title}", subtitle = "Vale para todos os meses", icon = Ico.STACK, tone = Tone.PRIMARY, first = true, chevron = true, onClick = { pick = true })
+            m.slices.forEach { x ->
+                val red = x.over > 0
+                PanelRow(
+                    x.part.title, icon = x.part.icon, tone = x.part.tone, onClick = { editing = x.part.id },
+                    subtitle = (if (x.part == Cume.Part.BILLS) "Até " else "Cálculo: ") + money(x.target) + " · ${x.pct}%",
+                    trailing = { MoneyText(x.set, color = if (red) Fin.c.red else Fin.c.text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)) },
+                )
+                Column(Modifier.padding(start = 70.dp, end = 18.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (x.target > 0) Bar(x.set.toFloat() / x.target, if (red) Fin.c.red else x.part.tone.color(), Modifier.sensitive(hide), height = 6.dp)
+                    val detail = listOfNotNull(
+                        x.done.takeIf { it > 0 }?.let { "já saiu ${money(it)}" }, x.ahead.takeIf { it > 0 }?.let { "vai sair ${money(it)}" }, x.reserved.takeIf { it > 0 }?.let { "alocado a usar ${money(it)}" },
+                    ).joinToString(" · ").replaceFirstChar { it.uppercase() }
+                    if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall, color = Fin.c.muted)
+                    if (red && !hide) Text("Passou ${Money.format(x.over)} do teto", style = MaterialTheme.typography.bodySmall, color = Fin.c.red)
+                }
+            }
+        }
+        if (plan.level == Cume.Level.STARTER && m.slices.any { it.over > 0 }) Text(
             "Se 60% ainda não cabe para as contas, escolha Sob medida e vá baixando aos poucos.",
-            Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted,
+            Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted,
         )
-        if (plan.level == Cume.Level.CUSTOM) Glass(Modifier.padding(top = 10.dp), padding = 18.dp) {
+        if (plan.level == Cume.Level.CUSTOM) Glass(padding = 18.dp) {
             Cume.Part.entries.forEachIndexed { i, part ->
                 Stepper(part.title, plan.custom[i] / 5, 0..20, { v -> save { c -> c.copy(custom = c.custom.toMutableList().also { it[i] = v * 5 }) } }) { "${it * 5}%" }
             }
@@ -201,6 +289,63 @@ private fun SplitBlock(s: AppState, hide: Boolean) {
         }
     }
     if (pick) OptionSheet("Divisão do mês", Cume.Level.entries.map { l -> l to if (l.pct.isEmpty()) l.title else "${l.title}: ${l.pct[2]}% contas, ${l.pct[3]}% investir" }, plan.level, onClose = { pick = false }) { l -> save { it.copy(level = l) }; pick = false }
+    m.slices.firstOrNull { it.part.id == editing }?.let { x ->
+        AllocSheet(x, m, hide, onClose = { editing = null }) { v ->
+            save { c -> Cume.allocate(c, ym, c.alloc[ym].orEmpty().let { if (v == null) it - x.part else it + (x.part to v) }) }; editing = null
+        }
+    }
+}
+
+/** até onde dá para olhar para a frente */
+private const val MAX_AHEAD = 12
+
+@Composable
+private fun Arrow(icon: Ico, label: String, on: Boolean, onClick: () -> Unit) = Box(
+    Modifier.size(48.dp).clip(CircleShape).then(if (on) Modifier.background(Fin.c.inset).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label } else Modifier),
+    contentAlignment = Alignment.Center,
+) { if (on) AppIcon(icon, Fin.c.text, size = 20.dp) }
+
+/** Quanto alocar em uma parte do mês. [onSave] com null tira a alocação. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AllocSheet(x: Cume.Slice, m: Cume.Month, hide: Boolean, onClose: () -> Unit, onSave: (Long?) -> Unit) {
+    val dialogs = LocalDialogs.current
+    var text by rememberSaveable(x.part, m.ym) { mutableStateOf(x.alloc?.let { Money.input(it) } ?: "") }
+    fun money(v: Long) = if (hide) "R$ ••••" else Money.format(v)
+    // o que dá para pôr aqui sem faltar nas outras partes
+    val room = x.set + m.left
+    ModalBottomSheet(
+        onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Fin.c.sheet,
+        shape = SheetShape, modifier = Modifier.statusBarsPadding(), dragHandle = null,
+    ) { SheetSurface(Ground.BLUE) {
+        Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                Text(x.part.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                Text(x.part.hint, style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted)
+            }
+            Panel {
+                @Composable fun line(t: String, v: Long, first: Boolean = false) = PanelRow(t, first = first, trailing = { MoneyText(v, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)) })
+                line("O cálculo pede (${x.pct}%)", x.target, first = true)
+                line("Já saiu", x.done)
+                line("Previsto para sair", x.ahead)
+            }
+            MoneyField("Alocar neste mês (R$)", text, { text = it }, placeholder = if (hide) "••••" else Money.input(x.set))
+            if (x.target > 0) BlockButton("Usar ${money(x.target)}", Modifier.fillMaxWidth(), quiet = true) { text = Money.input(x.target) }
+            Text(
+                (if (room > 0) "Dá para alocar até ${money(room)} aqui sem tirar das outras partes. " else "") + "É só o plano: o dinheiro continua na conta até você pagar, guardar na meta ou transferir.",
+                Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = Fin.c.muted,
+            )
+            PrimaryButton("Alocar") {
+                val v = Money.parse(text)
+                when {
+                    text.isBlank() -> onSave(null)
+                    v == null || v < 0 -> dialogs.notice("Confira o valor", "Digite um valor ou deixe em branco para tirar a alocação.")
+                    v < x.committed -> dialogs.notice("Valor abaixo do previsto", "${x.part.title} já tem ${money(x.committed)} entre o que saiu e o que vai sair neste mês.")
+                    else -> onSave(v)
+                }
+            }
+        }
+    } }
 }
 
 /** Em qual das seis partes entra cada categoria, meta e conta de guardar. */

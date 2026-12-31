@@ -60,9 +60,68 @@ class CumeTest {
         val d = Cume.done(s, YearMonth.of(2026, 12))
         assertEquals(207000L, d[Cume.Part.BILLS]); assertEquals(30000L, d[Cume.Part.GIVE]); assertEquals(60000L, d[Cume.Part.INVEST])
         assertEquals(10000L + 15000 + 5000, d[Cume.Part.DREAMS]); assertEquals(0L, d[Cume.Part.SELF]); assertEquals(0L, d[Cume.Part.FREE])
-        val split = Cume.split(s, today)
+        val split = Cume.month(s, YearMonth.of(2026, 12), today).slices
         assertEquals(listOf(25000L, 50000L, 300000L, 50000L, 50000L, 25000L), split.map { it.target })
         assertEquals(0L, split[2].over)
+    }
+
+    /** dezembro com salário a receber, conta pendente, atrasada, parcela no cartão e meta; janeiro com as recorrências */
+    private fun mesCheio() = AppState(
+        cards = listOf(Card("nu", "Roxinho", 500000, close = 5, due = 12)),
+        goals = listOf(Goal("g", "Viagem", 100000, 70000, null, 20000)),
+        recurring = listOf(
+            Recurring("r1", Kind.INCOME, "Salário", 400000, "Salário", "main", "", 5, true, LocalDate.parse("2026-12-05"), YearMonth.of(2026, 12)),
+            Recurring("r2", Kind.EXPENSE, "Aluguel", 150000, "Moradia", "main", "", 10, true, LocalDate.parse("2026-12-10"), YearMonth.of(2026, 12)),
+        ),
+        txs = listOf(
+            tx(Kind.INCOME, 300000, "2026-12-05", "Salário"), tx(Kind.INCOME, 100000, "2026-12-28", "Extra").copy(paid = false),
+            tx(Kind.EXPENSE, 150000, "2026-12-10", "Moradia"), tx(Kind.EXPENSE, 20000, "2026-12-26", "Moradia").copy(paid = false),
+            tx(Kind.EXPENSE, 5000, "2026-11-26", "Moradia").copy(paid = false), // atrasada: ainda vai sair
+            tx(Kind.EXPENSE, 10000, "2026-12-22", "Lazer", card = "nu"), tx(Kind.EXPENSE, 10000, "2027-01-22", "Lazer", card = "nu"),
+            tx(Kind.EXPENSE, 90000, "2026-12-12", AppState.CARD_PAYMENT_CAT).copy(cardPayment = "nu"), // fatura não conta de novo
+        ),
+    )
+
+    @Test fun mesInteiroComPrevistos() {
+        val m = Cume.month(mesCheio(), YearMonth.of(2026, 12), today)
+        assertEquals(300000L, m.received); assertEquals(100000L, m.toReceive); assertFalse(m.estimated)
+        val b = m.slices.associateBy { it.part }
+        assertEquals(150000L, b.getValue(Cume.Part.BILLS).done); assertEquals(25000L, b.getValue(Cume.Part.BILLS).ahead)
+        assertEquals(10000L, b.getValue(Cume.Part.FREE).ahead); assertEquals(20000L, b.getValue(Cume.Part.DREAMS).ahead)
+        assertEquals(400000L - 205000, m.free); assertEquals(m.free, m.left)
+    }
+
+    @Test fun cadaMesSeguinteTemOsProprios() {
+        val s = mesCheio()
+        val jan = Cume.month(s, YearMonth.of(2027, 1), today)
+        assertEquals(400000L, jan.toReceive); assertEquals(0L, jan.done)
+        // aluguel + parcela + os R$ 100 que faltam na meta (dezembro guarda 200 dos 300)
+        assertEquals(150000L + 10000 + 10000, jan.ahead)
+        assertEquals(150000L, Cume.month(s, YearMonth.of(2027, 2), today).ahead)
+        val a = s.copy(cume = Cume.allocate(s.cume, jan.ym, mapOf(Cume.Part.INVEST to 30000L)))
+        assertEquals(jan.left - 30000, Cume.month(a, jan.ym, today).left)
+        assertEquals(400000L - 150000, Cume.month(a, YearMonth.of(2027, 2), today).left)
+        assertTrue(Cume.allocate(a.cume, jan.ym, emptyMap()).alloc.isEmpty())
+    }
+
+    @Test fun semEntradaUsaARendaDeCostume() {
+        val m = Cume.month(AppState(cume = CumePlan(income = 350000)), YearMonth.of(2027, 3), today)
+        assertTrue(m.estimated); assertEquals(350000L, m.income)
+        assertFalse(Cume.month(AppState(), YearMonth.of(2027, 3), today).estimated)
+    }
+
+    @Test fun alocarPeloCalculo() {
+        fun s(bills: Long) = AppState(txs = listOf(tx(Kind.INCOME, 500000, "2026-12-05", "Salário"), tx(Kind.EXPENSE, bills, "2026-12-06", "Moradia")))
+        fun run(bills: Long): Pair<Cume.Month, Map<Cume.Part, Long>?> { val m = Cume.month(s(bills), YearMonth.of(2026, 12), today); return m to Cume.suggest(m) }
+        // cabe: cada parte recebe exatamente o que o cálculo pede
+        run(200000).let { (m, a) -> assertEquals(m.slices.map { it.target }, a!!.values.toList()) }
+        // contas acima do teto: o que sobra é dividido na proporção, sem passar um centavo
+        run(400001).let { (m, a) ->
+            assertEquals(500000L, a!!.values.sum()); assertEquals(400001L, a[Cume.Part.BILLS])
+            assertEquals(a.getValue(Cume.Part.SELF) * 2.0, a.getValue(Cume.Part.INVEST).toDouble(), 5.0)
+            assertEquals(0L, m.copy(slices = m.slices.map { it.copy(alloc = a[it.part]) }).left)
+        }
+        assertNull(run(500000).second); assertNull(run(600000).second)
     }
 
     @Test fun mediaDosMesesCompletos() {
@@ -87,7 +146,7 @@ class CumeTest {
     }
 
     @Test fun backupDevolveAsEscolhas() {
-        val plan = CumePlan(true, 425, 350000, 70000, Cume.Level.CUSTOM, listOf(5, 5, 70, 10, 5, 5), mapOf(Cume.catKey("Lazer") to Cume.Part.DREAMS))
+        val plan = CumePlan(true, 425, 350000, 70000, Cume.Level.CUSTOM, listOf(5, 5, 70, 10, 5, 5), mapOf(Cume.catKey("Lazer") to Cume.Part.DREAMS), mapOf(YearMonth.of(2027, 1) to mapOf(Cume.Part.INVEST to 50000L, Cume.Part.FREE to 0L)))
         assertEquals(plan, Backup.parse(Backup.toJson(AppState(cume = plan))).state.cume)
         assertFalse("cume" in Backup.toJson(AppState()))
         assertEquals(CumePlan(on = true), Backup.parse("""{"txs":[],"cume":{"on":true,"rate":-5,"level":"outro","custom":[1,2],"parts":{"cat:X":"nada"}}}""").state.cume)

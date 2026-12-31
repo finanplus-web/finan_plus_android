@@ -233,6 +233,11 @@ object Backup {
             income = o["income"]?.let { cents(it) }?.takeIf { it > 0 },
             invest = o["invest"]?.let { cents(it) }?.takeIf { it >= 0 },
             level = Cume.Level.of(o["level"]), custom = custom ?: Cume.CUSTOM,
+            alloc = obj(o["alloc"]).orEmpty().entries.take(600).mapNotNull { (k, v) ->
+                val ym = parseYm(k) ?: return@mapNotNull null
+                val m = obj(v).orEmpty().mapNotNull { (id, x) -> Cume.Part.of(id)?.let { it to cents(x) }?.takeIf { it.second >= 0 } }.toMap()
+                if (m.isEmpty()) null else ym to m
+            }.toMap(),
             parts = obj(o["parts"]).orEmpty().entries.take(1000).mapNotNull { (k, v) -> Cume.Part.of(v)?.let { k.take(60) to it } }.toMap(),
         )
     }
@@ -240,6 +245,7 @@ object Backup {
         put("on", c.on); put("level", c.level.id)
         c.rate?.let { put("rate", it) }; c.income?.let { put("income", Money.toReaisJson(it)) }; c.invest?.let { put("invest", Money.toReaisJson(it)) }
         if (c.custom != Cume.CUSTOM) put("custom", c.custom)
+        if (c.alloc.isNotEmpty()) put("alloc", c.alloc.toSortedMap().entries.associate { (k, v) -> k.toString() to v.toSortedMap().entries.associate { (p, x) -> p.id to Money.toReaisJson(x) } })
         if (c.parts.isNotEmpty()) put("parts", c.parts.toSortedMap().mapValues { it.value.id })
     }
 

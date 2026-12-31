@@ -41,11 +41,25 @@ A renda aparece nos dois primeiros termos, então a conta é o mesmo que `valor 
 | Rico | 0 | 15 | 35 | 50 | 0 | 0 |
 | Sob medida | a pessoa escolhe, de 5 em 5% | | | | | |
 
-O que já foi para cada parte sai dos lançamentos **realizados** do mês:
+## O mês inteiro, um de cada vez
+
+As setas passam do mês atual até 12 meses à frente. Cada mês tem os próprios valores:
+
+- **Entra no mês:** o que já foi recebido, o que está a receber e as recorrências previstas. Sem nenhuma entrada no mês, usa a renda digitada ou a de um mês típico, e a tela avisa.
+- **Sai no mês:** o que já saiu, as contas pendentes, as parcelas, as recorrências previstas e o que falta guardar nas metas. No mês atual, também as contas atrasadas.
+- **Compra no cartão** conta no mês da compra, pela categoria. O pagamento da fatura não conta de novo. Por isso o "Sai no mês" pode ser diferente do que o Resumo mostra.
+
+Cada valor vai para uma parte assim:
 
 - **despesas**, pela categoria. O Cume sugere a parte pelo nome, e a pessoa troca em "Onde entra cada coisa";
-- **metas**, pelo que foi guardado menos o que foi retirado. Entram em Sonhos, até a pessoa trocar;
+- **metas** entram em Sonhos, até a pessoa trocar;
 - **transferências** para uma conta marcada (corretora, poupança). O que sai dessa conta depois não conta de novo.
+
+## Alocar
+
+**Alocar pelo cálculo** dá a cada parte o que falta para o valor dela. Se o que está livre não cobre tudo, divide na mesma proporção. Tocar em uma parte permite escolher outro valor.
+
+A alocação é um plano do mês. O dinheiro continua na conta até a pessoa pagar, guardar na meta ou transferir. Quando ela lança, o valor passa de "alocado a usar" para "já saiu".
 
 ## O que muda nos dados
 

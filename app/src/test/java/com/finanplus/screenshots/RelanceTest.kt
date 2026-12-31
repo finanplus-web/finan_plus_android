@@ -104,7 +104,13 @@ class RelanceTest {
         fun texto(t: String) = tap(androidx.compose.ui.test.hasText(t, substring = true))
         fun ate(t: String) { compose.onNode(androidx.compose.ui.test.hasText(t, substring = true)).performScrollTo(); compose.waitForIdle() }
         tab("Meu dinheiro"); ate("Cume"); shot("$prefix-c-0-dinheiro"); texto("Cume"); shot("$prefix-c-1-cume")
-        ate("Pagar as contas"); shot("$prefix-c-2-divisao"); ate("Paulo Vieira"); shot("$prefix-c-3-creditos")
+        ate("Entra no mês"); shot("$prefix-c-2-mes"); ate("Pagar as contas"); shot("$prefix-c-2-partes")
+        tap(hasContentDescription("Próximo mês")); ate("Entra no mês"); shot("$prefix-c-6-proximo")
+        if (base.txs.isNotEmpty()) {
+            texto("Alocar pelo cálculo"); kotlin.test.assertEquals(1, Repo.state.value.cume.alloc.size); shot("$prefix-c-7-alocado"); ate("Livre"); shot("$prefix-c-8-alocado")
+            texto("Pagar a si mesmo"); shot("$prefix-c-9-folha"); tap(androidx.compose.ui.test.hasText("Alocar")); ate("Limpar"); texto("Limpar alocação")
+        }
+        ate("Paulo Vieira"); shot("$prefix-c-3-creditos")
         texto("Onde entra cada coisa"); shot("$prefix-c-4-partes"); tap(hasContentDescription("Voltar para Cume"))
         texto("Ajustar números"); shot("$prefix-c-5-numeros"); texto("Salvar")
         kotlin.test.assertEquals(base.cume, Repo.state.value.cume)

@@ -10,6 +10,7 @@ import java.time.YearMonth
  * O que a pessoa escolheu no Cume (CUME.md). [on] = recurso ligado em Ajustes › Recursos do app (começa desligado).
  * [rate] = rendimento ao ano acima da inflação, em centésimos de % (400 = 4%). [income] e [invest] = números digitados
  * no lugar da média (null = usa os lançamentos). [parts] = em qual parte entra cada categoria, conta ou meta.
+ * [alloc] = quanto a pessoa alocou em cada parte, mês a mês: é só um plano, não mexe no saldo.
  */
 data class CumePlan(
     val on: Boolean = false,
@@ -19,6 +20,7 @@ data class CumePlan(
     val level: Cume.Level = Cume.Level.STARTER,
     val custom: List<Int> = Cume.CUSTOM,
     val parts: Map<String, Cume.Part> = emptyMap(),
+    val alloc: Map<YearMonth, Map<Cume.Part, Cents>> = emptyMap(),
 )
 
 /**
@@ -107,23 +109,26 @@ object Cume {
     /** Conta que recebe dinheiro guardado (corretora, poupança). null = conta comum, a transferência não conta. */
     fun partOfAccount(s: AppState, id: String): Part? = s.cume.parts[accKey(id)]
 
-    /**
-     * Quanto foi para cada parte no mês, só com o realizado: despesas pela categoria, metas pelo que foi guardado menos
-     * o retirado e transferências para as contas marcadas. O que sai de uma conta marcada não conta de novo como gasto.
-     */
-    fun done(s: AppState, ym: YearMonth): Map<Part, Cents> {
+    /** Soma os lançamentos de [list] em cada parte: despesas pela categoria, metas e transferências para contas marcadas. */
+    private fun byPart(s: AppState, list: List<Tx>): MutableMap<Part, Cents> {
         val out = LinkedHashMap<Part, Cents>(); Part.entries.forEach { out[it] = 0L }
-        fun add(p: Part?, v: Cents) { if (p != null) out[p] = out.getValue(p) + v }
-        for (t in s.txs) {
-            if (!t.paid || t.date.ym() != ym) continue
+        for (t in list) {
             val v = if (t.kind == Kind.EXPENSE) t.value else -t.value
             when {
-                t.isGoal -> add(partOfGoal(s, t.goalId), v)
-                t.isTransfer -> add(partOfAccount(s, t.accountId), -v)
-                t.isFlow && t.kind == Kind.EXPENSE && (t.isCard || partOfAccount(s, t.accountId) == null) -> add(partOfCategory(s, t.category), v)
+                t.isGoal -> out.plus(partOfGoal(s, t.goalId), v)
+                t.isTransfer -> out.plus(partOfAccount(s, t.accountId), -v)
+                // o que sai de uma conta marcada já contou quando entrou nela
+                t.isFlow && t.kind == Kind.EXPENSE && (t.isCard || partOfAccount(s, t.accountId) == null) -> out.plus(partOfCategory(s, t.category), v)
             }
         }
-        for (g in s.goals) g.marks[ym]?.let { add(partOfGoal(s, g.id), it) }
+        return out
+    }
+    private fun MutableMap<Part, Cents>.plus(p: Part?, v: Cents) { if (p != null) this[p] = (this[p] ?: 0L) + v }
+
+    /** Quanto foi para cada parte no mês, só com o realizado (base da média). */
+    fun done(s: AppState, ym: YearMonth): Map<Part, Cents> {
+        val out = byPart(s, s.txs.filter { it.paid && it.date.ym() == ym })
+        for (g in s.goals) g.marks[ym]?.let { out.plus(partOfGoal(s, g.id), it) }
         return out.mapValues { maxOf(0L, it.value) }
     }
 
@@ -138,20 +143,92 @@ object Cume {
         return Now(income, if (income > 0) minOf(invest, income) else 0L, s.cume.rate ?: 0, base.months)
     }
 
-    /** O que entra no mês (recebido e a receber); sem nada lançado, a renda de um mês típico. */
-    fun monthIncome(s: AppState, today: LocalDate): Cents =
-        s.cume.income ?: s.txs.filter { it.kind == Kind.INCOME && it.isFlow && it.date.ym() == today.ym() }.sumOf { it.value }.takeIf { it > 0 } ?: Simulator.base(s, today).income
-
     fun pct(plan: CumePlan): List<Int> = if (plan.level == Level.CUSTOM) plan.custom else plan.level.pct
 
-    data class Slice(val part: Part, val pct: Int, val target: Cents, val done: Cents) {
+    /**
+     * Uma parte no mês. [target] = o que o cálculo pede; [done] = já saiu; [ahead] = previsto que ainda vai sair;
+     * [alloc] = o que a pessoa alocou (null = nada).
+     */
+    data class Slice(val part: Part, val pct: Int, val target: Cents, val done: Cents, val ahead: Cents, val alloc: Cents?) {
+        val committed: Cents get() = done + ahead
+        /** o que a parte ocupa no mês: o alocado, ou o que já saiu e vai sair, se passar dele */
+        val set: Cents get() = maxOf(committed, alloc ?: 0L)
+        /** alocado que ainda não tem lançamento */
+        val reserved: Cents get() = set - committed
         /** só as contas têm teto; nas outras partes, passar é bom */
-        val over: Cents get() = if (part == Part.BILLS) maxOf(0L, done - target) else 0L
+        val over: Cents get() = if (part == Part.BILLS) maxOf(0L, set - target) else 0L
     }
-    fun split(s: AppState, today: LocalDate): List<Slice> {
-        val income = monthIncome(s, today); val d = done(s, today.ym())
-        return Part.entries.zip(pct(s.cume)) { p, n -> Slice(p, n, Math.round(income * n / 100.0), d.getValue(p)) }
+
+    /** O mês inteiro. [estimated] = não há entrada lançada nem prevista, e a renda é a digitada ou a de um mês típico. */
+    data class Month(val ym: YearMonth, val received: Cents, val toReceive: Cents, val estimated: Boolean, val slices: List<Slice>) {
+        val income: Cents get() = received + toReceive
+        val done: Cents get() = slices.sumOf { it.done }
+        val ahead: Cents get() = slices.sumOf { it.ahead }
+        /** entradas menos tudo o que já saiu e vai sair (negativo = o mês não fecha) */
+        val free: Cents get() = income - done - ahead
+        /** o que ainda não tem destino, contando o alocado */
+        val left: Cents get() = income - slices.sumOf { it.set }
     }
+
+    /**
+     * Tudo o que entra e sai em [ym] (o mês de [today] ou um futuro): pago, pendente, parcelas e recorrências previstas.
+     * No mês atual entram também as pendências atrasadas, como em [Totals]. Compra no cartão conta na data da compra, pela
+     * categoria; o pagamento da fatura não conta de novo. As metas entram com o que falta guardar no mês.
+     */
+    fun month(s: AppState, ym: YearMonth, today: LocalDate): Month {
+        val current = ym == today.ym(); val end = ym.atEndOfMonth()
+        val real = { t: Tx -> t.paid && !t.date.isAfter(today) }
+        val all = s.txs.filter { t -> t.date.ym() == ym || (current && !t.paid && !t.isCard && t.date.isBefore(ym.atDay(1))) } +
+            Projection.between(s, ym.atDay(1), end, today)
+        val (past, next) = all.partition { real(it) && it.date.ym() == ym }
+        val done = byPart(s, past); val ahead = byPart(s, next)
+        for (g in s.goals) {
+            g.marks[ym]?.let { done.plus(partOfGoal(s, g.id), it) }
+            ahead.plus(partOfGoal(s, g.id), goalAhead(s, g, ym, today))
+        }
+        fun income(l: List<Tx>) = l.filter { it.kind == Kind.INCOME && it.isFlow }.sumOf { it.value }
+        val got = income(past); val coming = income(next)
+        val none = got + coming <= 0
+        val expected = if (none) s.cume.income ?: Simulator.base(s, today).income else coming
+        val total = if (none) expected else got + coming
+        val alloc = s.cume.alloc[ym].orEmpty()
+        return Month(ym, if (none) 0L else got, expected, none && expected > 0, Part.entries.zip(pct(s.cume)) { p, n ->
+            Slice(p, n, Math.round(total * n / 100.0), maxOf(0L, done.getValue(p)), maxOf(0L, ahead.getValue(p)), alloc[p])
+        })
+    }
+
+    /** Quanto a meta ainda pede em [ym], parando quando ela fica completa (mesma regra de [Totals.goalsPlanned]). */
+    private fun goalAhead(s: AppState, g: Goal, ym: YearMonth, today: LocalDate): Cents {
+        var left = maxOf(0L, g.target - g.saved)
+        if (g.monthly <= 0) return 0L
+        var m = today.ym()
+        while (left > 0) {
+            val take = minOf(if (m == today.ym()) GoalMonths.want(s, g, today) else g.monthly, left)
+            if (m >= ym) return take
+            left -= take; m = m.plusMonths(1)
+        }
+        return 0L
+    }
+
+    /**
+     * Alocação pelo cálculo: cada parte recebe o que falta para o seu valor. Se o que está livre não cobre tudo, é dividido
+     * na mesma proporção, sem passar do que existe. null = não há nada livre para alocar.
+     */
+    fun suggest(m: Month): Map<Part, Cents>? {
+        val free = m.free
+        if (free <= 0) return null
+        val lack = m.slices.associate { it.part to maxOf(0L, it.target - it.committed) }
+        val total = lack.values.sum()
+        if (total <= 0) return null
+        val give = lack.mapValues { (_, v) -> if (total <= free) v else java.math.BigInteger.valueOf(v).multiply(java.math.BigInteger.valueOf(free)).divide(java.math.BigInteger.valueOf(total)).toLong() }.toMutableMap()
+        // os centavos da divisão ficam com a parte que mais precisa
+        if (total > free) lack.maxByOrNull { it.value }!!.key.let { give[it] = give.getValue(it) + free - give.values.sum() }
+        return m.slices.associate { it.part to it.committed + give.getValue(it.part) }
+    }
+
+    /** Troca a alocação de um mês; vazia = tira o mês do plano. */
+    fun allocate(plan: CumePlan, ym: YearMonth, alloc: Map<Part, Cents>): CumePlan =
+        plan.copy(alloc = if (alloc.isEmpty()) plan.alloc - ym else plan.alloc + (ym to alloc))
 
     /** Investindo [perMonth] por [years] anos, em dinheiro de hoje ([rate] já sem a inflação). */
     fun after(perMonth: Cents, rate: Int, years: Int): Cents {

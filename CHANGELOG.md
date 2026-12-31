@@ -1,8 +1,12 @@
 # Changelog
 
-## 1.25.0 — Widgets e exportações no visual novo (30/12/2026)
+## Não lançado
 
 - **Adiantar fatura** ([ADIANTAR-FATURA.md](docs/recursos/ADIANTAR-FATURA.md)): em **Pagar fatura**, agora dá para escolher a fatura, inclusive a dos próximos meses, e pagar o valor integral ou outro valor. O valor sai da conta, o limite volta na hora e o fechamento não muda. O pagamento fica na fatura escolhida: uma compra nova em janeiro não reabre a de fevereiro que já foi paga. O detalhe do cartão mostra quando a fatura está paga, e editar um pagamento permite trocar a fatura.
+- **Acesso pela rede com o Finan+ web 1.11.0** ([ACESSO-PELA-REDE.md](docs/recursos/ACESSO-PELA-REDE.md)): a página que o celular abre no navegador também deixa adiantar fatura.
+
+## 1.25.0 — Widgets e exportações no visual novo (30/12/2026)
+
 - **Dez widgets no visual novo** ([WIDGETS.md](docs/recursos/WIDGETS.md)): Saldo, Saldo em linha, Saldo e mês, Painel, Próximas contas, Próxima conta, Fatura, Meta, Limites e Lançar. Eles usam o tema escolhido no app e mostram mais conteúdo quando você aumenta o tamanho.
 - **Widget com "R$ ••••" mesmo sem senha:** ao tirar o PIN ou a digital, o widget volta a mostrar os valores, se já mostrava antes. Com os valores ocultos, tocar no widget pergunta se você quer mostrar.
 - **Widget com dados antigos:** duas mudanças seguidas no app podiam deixar o widget com o valor da primeira.

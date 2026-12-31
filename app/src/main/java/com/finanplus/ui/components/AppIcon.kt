@@ -34,6 +34,8 @@ enum class Ico(@DrawableRes val res: Int, @DrawableRes val filled: Int = 0) {
     ADD(R.drawable.ph_plus, filled = R.drawable.ph_plus_fill),
     REMOVE(R.drawable.ph_minus, filled = R.drawable.ph_minus_fill),
     GOAL(R.drawable.ph_flag, filled = R.drawable.ph_flag_fill),
+    /** Cume (CUME.md) */
+    PEAK(R.drawable.ph_mountains, filled = R.drawable.ph_mountains_fill),
     CHECK(R.drawable.ph_check, filled = R.drawable.ph_check_fill),
     CARD(R.drawable.ph_credit_card, filled = R.drawable.ph_credit_card_fill),
     INFO(R.drawable.ph_info, filled = R.drawable.ph_info_fill),

@@ -121,7 +121,7 @@ import com.finanplus.ui.theme.Fin
 fun AccountsScreen(s: AppState) {
     val nav = LocalNav.current
     val page = nav.moneyPage
-    androidx.activity.compose.BackHandler(enabled = page != null) { nav.moneyPage = if (page!!.startsWith(PAGE_GOAL) || page == PAGE_WHATIF_SAVE) PAGE_GOALS else null }
+    androidx.activity.compose.BackHandler(enabled = page != null) { nav.moneyPage = if (page!!.startsWith(PAGE_CUME + ":")) PAGE_CUME else if (page.startsWith(PAGE_GOAL) || page == PAGE_WHATIF_SAVE) PAGE_GOALS else null }
     val list = rememberLazyListState()
     androidx.compose.runtime.LaunchedEffect(page) { list.scrollToItem(0) }
     LazyColumn(state = list, contentPadding = screenPadding(), modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
@@ -136,6 +136,9 @@ fun AccountsScreen(s: AppState) {
             else -> when (page) {
             PAGE_ACCOUNTS -> accountsPage(s)
             PAGE_DEBTS -> debtsPage(s)
+            PAGE_CUME -> item(key = page) { CumeScreen(s) }
+            PAGE_CUME_PARTS -> item(key = page) { CumeParts(s) }
+            PAGE_CUME_NUMBERS -> item(key = page) { CumeNumbers(s) }
             PAGE_LIMITS -> item { PageHead(stringResource(R.string.money_limits), stringResource(R.string.limits_sheet_subtitle)); LimitsListContent(s) }
             PAGE_CATEGORIES -> item { PageHead(stringResource(R.string.cats_title), stringResource(R.string.cats_subtitle)); CategoriesPage(s) }
             else -> overview(s)
@@ -146,7 +149,7 @@ fun AccountsScreen(s: AppState) {
 
 /** O fundo de cada página de Meu dinheiro, na cor do assunto. */
 internal fun moneyGround(page: String?): Ground = when {
-    page == null || page == PAGE_ACCOUNTS || page == PAGE_LIMITS -> Ground.BLUE
+    page == null || page == PAGE_ACCOUNTS || page == PAGE_LIMITS || page.startsWith(PAGE_CUME) -> Ground.BLUE
     page.startsWith(PAGE_GOAL) || page == PAGE_GOALS -> Ground.GOAL
     page == PAGE_DEBTS -> Ground.RED
     page == PAGE_WHATIF || page == PAGE_WHATIF_SAVE -> SimulatorShown.ground.value
@@ -163,6 +166,9 @@ internal const val PAGE_WHATIF = "ese"
 /** "E se eu economizar…" aberto por Metas */
 internal const val PAGE_WHATIF_SAVE = "ese:save"
 internal const val PAGE_CATEGORIES = "categorias"
+internal const val PAGE_CUME = "cume"
+internal const val PAGE_CUME_PARTS = "cume:partes"
+internal const val PAGE_CUME_NUMBERS = "cume:numeros"
 
 /** Cabeçalho das telas de Meu dinheiro: "‹ Meu dinheiro", título e linha de apoio. */
 @Composable
@@ -246,6 +252,11 @@ private fun OverviewBlocks(s: AppState) {
         }
         if (visible(com.finanplus.core.Feature.SHARED)) add { m ->
             Tile(Ico.GROUP, Tone.POSITIVE, "Compartilhadas", m, support = if (s.shared.isEmpty()) "Divida contas e veja quem já pagou" else sharedCardSubtitle(s, hide), minHeight = 124.dp, onClick = { nav.open(Sheet.SharedList) })
+        }
+        if (visible(com.finanplus.core.Feature.CUME)) add { m ->
+            val c = remember(s, today) { com.finanplus.core.Cume.now(s, today) }
+            Tile(Ico.PEAK, Tone.PRIMARY, "Cume", m, support = if (c.phase == 0) "veja em que fase está" else if (hide) "fase oculta" else com.finanplus.core.Cume.PHASES[c.phase].name, minHeight = 124.dp,
+                onClick = { nav.moneyPage = PAGE_CUME }, value = { Text(if (hide) "••" else com.finanplus.core.Cume.points(c.factor), style = TileMoney) })
         }
         if (visible(com.finanplus.core.Feature.SIMULATOR)) add { m ->
             Tile(Ico.SCIENCE, Tone.NEUTRAL, stringResource(R.string.money_whatif), m, support = "antes de decidir", minHeight = 124.dp, onClick = { nav.moneyPage = PAGE_WHATIF }, value = { Text("Testar", style = TileMoney) })

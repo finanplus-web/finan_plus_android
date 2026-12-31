@@ -16,6 +16,8 @@ enum class Feature(val id: String, val title: String, val desc: String, val grou
     LIMITS("limites", "Limites por categoria", "Avisos quando um gasto passa do limite", PLANNING),
     RECURRING("recorrencias", "Recorrências", "Contas e receitas que se repetem todo mês", PLANNING),
     DEBTS("dividas", "Dívidas", "Empréstimos e financiamentos em Meu dinheiro", PLANNING),
+    /** o único que começa desligado: a escolha fica em [CumePlan.on], não em hiddenFeatures */
+    CUME("cume", "Cume", "Em que fase está o seu dinheiro e como dividir o mês", PLANNING),
     CARDS("cartoes", "Cartões de crédito", "Cartões, faturas, limite e estorno", MONEY),
     SHARED("compartilhadas", "Despesas compartilhadas", "Dividir uma conta e ver quem já pagou", MONEY),
     ASSISTANT("assistente", "Assistente", "Resumo do mês e dicas no Início", EXTRAS),
@@ -37,14 +39,14 @@ private const val MONEY = "Cartões e contas"
 private const val EXTRAS = "Extras"
 
 object Features {
-    /** O recurso aparece? (padrão: tudo visível) */
-    fun visible(s: AppState, f: Feature) = f.id !in s.hiddenFeatures
+    /** O recurso aparece? (padrão: tudo visível, menos o Cume, que a pessoa liga) */
+    fun visible(s: AppState, f: Feature) = if (f == Feature.CUME) s.cume.on else f.id !in s.hiddenFeatures
 
-    fun hidden(s: AppState) = Feature.entries.filter { it.id in s.hiddenFeatures }
+    fun hidden(s: AppState) = Feature.entries.filter { it != Feature.CUME && it.id in s.hiddenFeatures }
 
     /** Mostra ou oculta. Ocultar não mexe em mais nada do estado. */
     fun set(s: AppState, f: Feature, visible: Boolean): AppState =
-        s.copy(hiddenFeatures = if (visible) s.hiddenFeatures - f.id else s.hiddenFeatures + f.id)
+        if (f == Feature.CUME) s.copy(cume = s.cume.copy(on = visible)) else s.copy(hiddenFeatures = if (visible) s.hiddenFeatures - f.id else s.hiddenFeatures + f.id)
 
     /** Só os ids conhecidos (backup de uma versão mais nova pode trazer outros). */
     fun sanitize(ids: Collection<String>): Set<String> = ids.filterTo(LinkedHashSet()) { it in Feature.ids }
@@ -72,6 +74,7 @@ object Features {
         Feature.LIMITS -> s.limits.takeIf { it.isNotEmpty() }?.let { "Os limites cadastrados ficam guardados, mas os avisos de limite deixam de aparecer." }
         Feature.SHARED -> s.shared.takeIf { it.isNotEmpty() }?.let { "Suas despesas compartilhadas continuam guardadas; só saem da tela." }
         Feature.DEBTS -> null
+        Feature.CUME -> null
         Feature.ASSISTANT, Feature.CALENDAR, Feature.SIMULATOR, Feature.LAN -> null
     }
 }

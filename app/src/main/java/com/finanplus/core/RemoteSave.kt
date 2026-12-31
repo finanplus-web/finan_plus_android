@@ -109,13 +109,14 @@ object RemoteSave {
     /**
      * Metas mês a mês e simulações salvas (METAS.md, SIMULADOR.md): o Finan+ web não conhece esses campos. O celular
      * devolve a cada meta a conta, o "por fora" e os meses que ela já tinha, e mantém as simulações quando a gravação
-     * vem sem elas.
+     * vem sem elas. O mesmo vale para as escolhas do Cume (CUME.md).
      */
-    fun keepPlans(current: AppState, incoming: AppState, hasSims: Boolean): AppState {
+    fun keepPlans(current: AppState, incoming: AppState, hasSims: Boolean, hasCume: Boolean = false): AppState {
         val byId = current.goals.associateBy { it.id }
         return incoming.copy(
             goals = incoming.goals.map { g -> byId[g.id]?.let { g.copy(account = it.account, outside = it.outside, marks = it.marks, closed = it.closed) } ?: g },
             sims = if (hasSims) incoming.sims else current.sims,
+            cume = if (hasCume) incoming.cume else current.cume,
         )
     }
 

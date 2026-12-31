@@ -524,6 +524,7 @@ object Ops {
             txs = s.txs.map { if (it.kind == kind && it.category == old) it.copy(category = n) else it },
             recurring = s.recurring.map { if (it.kind == kind && it.category == old) it.copy(category = n) else it },
             limits = limits,
+            cume = if (kind != Kind.EXPENSE) s.cume else s.cume.copy(parts = s.cume.parts.mapKeys { (k, _) -> if (k == Cume.catKey(old)) Cume.catKey(n) else k }),
         ))
     }
 

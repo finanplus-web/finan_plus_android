@@ -217,10 +217,30 @@ object Backup {
         // transferência com um lado só ou lados que não combinam vira lançamento comum (Transfers.sanitize)
         // recursos ocultos (RECURSOS.md): só ids conhecidos; backup sem o campo = tudo visível
         val hiddenFeatures = Features.sanitize((r["hiddenFeatures"] as? List<*>).orEmpty().filterIsInstance<String>())
-        val state = AppState(Transfers.sanitize(txs), goals, accounts, cards, recurring, cats, limits, r["privacy"] == true, autoLock, ThemeId.of(r["theme"]), shared, hiddenFeatures, sims)
+        val state = AppState(Transfers.sanitize(txs), goals, accounts, cards, recurring, cats, limits, r["privacy"] == true, autoLock, ThemeId.of(r["theme"]), shared, hiddenFeatures, sims, cumePlan(obj(r["cume"])))
         if (!state.hasSafeMoneyTotals()) throw BackupException("O total dos valores excede o limite seguro")
         val version = num(r["backupVersion"])?.takeIf { it >= 0 && it <= Int.MAX_VALUE.toDouble() }?.roundToInt()
         return Normalized(state, d, version)
+    }
+
+    /** Cume (campo só do Android): o que não fizer sentido volta ao padrão. */
+    private fun cumePlan(o: Map<String, Any?>?): CumePlan {
+        if (o == null) return CumePlan()
+        val custom = (o["custom"] as? List<*>).orEmpty().map { intIn(it, 0, 100, -1) }.takeIf { it.size == Cume.Part.entries.size && it.all { n -> n >= 0 } }
+        return CumePlan(
+            on = o["on"] == true,
+            rate = intIn(o["rate"], 0, 10000, -1).takeIf { it >= 0 },
+            income = o["income"]?.let { cents(it) }?.takeIf { it > 0 },
+            invest = o["invest"]?.let { cents(it) }?.takeIf { it >= 0 },
+            level = Cume.Level.of(o["level"]), custom = custom ?: Cume.CUSTOM,
+            parts = obj(o["parts"]).orEmpty().entries.take(1000).mapNotNull { (k, v) -> Cume.Part.of(v)?.let { k.take(60) to it } }.toMap(),
+        )
+    }
+    private fun cumeJson(c: CumePlan) = LinkedHashMap<String, Any?>().apply {
+        put("on", c.on); put("level", c.level.id)
+        c.rate?.let { put("rate", it) }; c.income?.let { put("income", Money.toReaisJson(it)) }; c.invest?.let { put("invest", Money.toReaisJson(it)) }
+        if (c.custom != Cume.CUSTOM) put("custom", c.custom)
+        if (c.parts.isNotEmpty()) put("parts", c.parts.toSortedMap().mapValues { it.value.id })
     }
 
     /**
@@ -308,6 +328,7 @@ object Backup {
             linkedMapOf<String, Any?>("id" to it.id, "name" to it.name, "start" to Money.toReaisJson(it.start), "per" to Money.toReaisJson(it.per), "months" to it.months,
                 "target" to Money.toReaisJson(it.target), "created" to it.created.toString(), "buy" to it.buy)
         }
+        if (s.cume != CumePlan()) m["cume"] = cumeJson(s.cume)
         // só aparece quando há despesas compartilhadas (o Finan+ web ignora o campo)
         if (s.shared.isNotEmpty()) m["shared"] = s.shared.map { e ->
             linkedMapOf<String, Any?>(

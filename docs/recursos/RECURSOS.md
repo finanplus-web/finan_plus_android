@@ -14,6 +14,7 @@ O usuário escolhe o que aparece no Finan+ em **Ajustes › Personalização ›
 | Limites por categoria | card Limites em Meu dinheiro; dica "ritmo do limite" do Assistente |
 | Recorrências | "Nova recorrência" no menu do +; grupo Recorrências em Ajustes |
 | Dívidas | card Dívidas em Meu dinheiro |
+| Cume | card Cume em Meu dinheiro. É o único que começa desligado ([CUME.md](CUME.md)) |
 | Cartões de crédito | seção Cartões em Contas e cartões; cartão em "Pagar com" (menos ao editar uma compra que já é no cartão); "Estorno no cartão" no menu do +; o quadro "Fatura aberta" some se estiver zerado |
 | Despesas compartilhadas | card em Meu dinheiro; item do menu do + |
 | Assistente | card do Início e grupo Assistente em Ajustes |

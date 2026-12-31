@@ -31,6 +31,7 @@ Receita e Despesa usam as setas simples (`Ico.UP` e `Ico.DOWN`).
 | `ADD` | `add` | `plus` |  |
 | `REMOVE` | `remove` | `minus` |  |
 | `GOAL` | `flag` | `flag` |  |
+| `PEAK` | `mountains` | `mountains` | Cume |
 | `CHECK` | `check` | `check` |  |
 | `CARD` | `credit_card` | `credit-card` |  |
 | `INFO` | `info` | `info` |  |

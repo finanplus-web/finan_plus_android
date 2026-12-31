@@ -18,7 +18,7 @@ class FeaturesTest {
 
     @Test fun tudoVisivelPorPadrao() {
         val s = AppState()
-        assertTrue(Feature.entries.all { Features.visible(s, it) })
+        assertTrue(Feature.entries.all { Features.visible(s, it) == (it != Feature.CUME) })
         assertTrue(Features.hidden(s).isEmpty())
     }
 
@@ -71,7 +71,7 @@ class FeaturesTest {
     @Test fun idsSaoEstaveis() {
         // os ids vão no backup e são lidos pelo Finan+ web: não podem mudar
         assertEquals(
-            listOf("metas", "limites", "recorrencias", "dividas", "cartoes", "compartilhadas", "assistente", "calendario", "simulador", "rede"),
+            listOf("metas", "limites", "recorrencias", "dividas", "cume", "cartoes", "compartilhadas", "assistente", "calendario", "simulador", "rede"),
             Feature.entries.map { it.id },
         )
     }

@@ -168,6 +168,8 @@ data class AppState(
     val hiddenFeatures: Set<String> = emptySet(),
     /** simulações salvas (SIMULADOR.md) */
     val sims: List<Simulation> = emptyList(),
+    /** Cume: fase, divisão do mês e o que a pessoa escolheu (CUME.md) */
+    val cume: CumePlan = CumePlan(),
 ) {
     fun account(id: String) = accounts.firstOrNull { it.id == id }
     fun card(id: String) = cards.firstOrNull { it.id == id }

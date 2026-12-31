@@ -98,6 +98,23 @@ class RelanceTest {
         texto("Mais opções"); shot("claro-p-mais-opcoes")
     }
 
+    /** Cume: tela, partes, números e o bloco em Meu dinheiro; trocar a divisão e salvar os números muda os dados. */
+    private fun cume(prefix: String, base: AppState) = open(base) {
+        fun tap(m: SemanticsMatcher) { compose.onNode(m and androidx.compose.ui.test.hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
+        fun texto(t: String) = tap(androidx.compose.ui.test.hasText(t, substring = true))
+        fun ate(t: String) { compose.onNode(androidx.compose.ui.test.hasText(t, substring = true)).performScrollTo(); compose.waitForIdle() }
+        tab("Meu dinheiro"); ate("Cume"); shot("$prefix-c-0-dinheiro"); texto("Cume"); shot("$prefix-c-1-cume")
+        ate("Pagar as contas"); shot("$prefix-c-2-divisao"); ate("Paulo Vieira"); shot("$prefix-c-3-creditos")
+        texto("Onde entra cada coisa"); shot("$prefix-c-4-partes"); tap(hasContentDescription("Voltar para Cume"))
+        texto("Ajustar números"); shot("$prefix-c-5-numeros"); texto("Salvar")
+        kotlin.test.assertEquals(base.cume, Repo.state.value.cume)
+    }
+    private val comCume get() = demo.copy(theme = ThemeId.LIGHT, cume = com.finanplus.core.CumePlan(on = true, rate = 400, parts = mapOf(com.finanplus.core.Cume.goalKey("g2") to com.finanplus.core.Cume.Part.INVEST), invest = 70000))
+    @Test fun cumeClaro() = cume("claro", comCume)
+    @Test fun cumeOled() = cume("oled", comCume.copy(theme = ThemeId.OLED))
+    @Test fun cumePessego() = cume("pessego", comCume.copy(theme = ThemeId.PESSEGO))
+    @Test fun cumeVazio() = cume("vazio", AppState(theme = ThemeId.LIGHT, cume = com.finanplus.core.CumePlan(on = true)))
+
     /** Metas do mês, meta mês a mês, saldo curto, "E se…?" e simulações salvas: cada passo confere o que mudou nos dados. */
     private fun metasMes(prefix: String, base: AppState) = open(base) {
         fun tap(m: SemanticsMatcher) { compose.onNode(m and androidx.compose.ui.test.hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }

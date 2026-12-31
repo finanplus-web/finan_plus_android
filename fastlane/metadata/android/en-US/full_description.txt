@@ -16,7 +16,7 @@
 <li>Read a bill or boleto: amount and due date from a PDF (password-protected too), the boleto line or a Pix code</li>
 <li>Reports with charts and PDF report export</li>
 <li>On-device assistant: suggests categories from descriptions, summarizes the month, gives saving tips and answers quick questions, always explaining why</li>
-<li>Balance widget and daily due-date reminders</li>
+<li>Ten widgets (balance, bills, card bill, goals, limits) and daily due-date reminders</li>
 <li>11 light and dark themes, including OLED and four pastel ones, with an optional glass effect</li>
 <li><b>Network access (optional):</b> use Finan+ in your computer's browser on the same Wi-Fi, with the data staying on the phone. HTTPS with the phone's own certificate, a code and confirmation on the phone</li>
 <li>JSON backup and restore (compatible with Finan+ web and Finan+ for Linux) and CSV export</li>

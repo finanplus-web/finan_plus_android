@@ -1,10 +1,13 @@
 # Changelog
 
-## Não lançado
+## 1.25.0 — Widgets e exportações no visual novo (30/12/2026)
 
 - **Dez widgets no visual novo** ([WIDGETS.md](docs/recursos/WIDGETS.md)): Saldo, Saldo em linha, Saldo e mês, Painel, Próximas contas, Próxima conta, Fatura, Meta, Limites e Lançar. Eles usam o tema escolhido no app e mostram mais conteúdo quando você aumenta o tamanho.
 - **Widget com "R$ ••••" mesmo sem senha:** ao tirar o PIN ou a digital, o widget volta a mostrar os valores, se já mostrava antes. Com os valores ocultos, tocar no widget pergunta se você quer mostrar.
 - **Widget com dados antigos:** duas mudanças seguidas no app podiam deixar o widget com o valor da primeira.
+- **Relatório em PDF e despesas compartilhadas** ([EXPORTACOES.md](docs/design/EXPORTACOES.md)): os arquivos que saem do app seguem o visual novo. O relatório abre com o saldo do período gigante, cada categoria tem ícone e barra com a média e o limite, e os lançamentos ficam separados por mês. A imagem e o comprovante das compartilhadas destacam quanto falta receber, e um anel mostra quanto cada pessoa já devolveu.
+- **Acesso pela rede com o Finan+ web 1.10.0** ([ACESSO-PELA-REDE.md](docs/recursos/ACESSO-PELA-REDE.md)): a página que o celular abre no navegador de outro aparelho passa da 1.9.0 para a 1.10.0. Ela vem com o visual novo, metas mês a mês, simulações salvas e antecipar parcelas. Desfazer ou pular o mês de uma meta e guardar só uma parte continuam no celular.
+- **Conta fora do Saldo atual pela rede:** a página antiga não conhecia essa opção, e gravar pelo navegador fazia a conta voltar a somar no Saldo atual. Se isso aconteceu com você, desligue de novo **Contar no Saldo atual** na conta.
 
 ## 1.24.0 — Hoje em um relance (30/12/2026)
 
@@ -19,7 +22,6 @@
 - **Metas mês a mês** ([METAS.md](docs/recursos/METAS.md)): a tela de Metas abre com o que falta guardar no mês. Toque em **Guardar** e o valor sai da conta e vai para a meta; toque de novo para desfazer. Se não couber no que sobra depois das contas, dá para guardar uma parte ou pular o mês. Quem guarda em cofrinho ou outro banco escolhe **Guardo por fora**, e o saldo não muda.
 - **Simulações salvas** ([SIMULADOR.md](docs/recursos/SIMULADOR.md)): o "E se…?" pode começar com o que está livre no saldo, ser salvo para rever e virar meta. Ao rever, ele diz se o plano ainda cabe no seu mês.
 - **Resumo:** começa dizendo se sobrou ou faltou, e cada categoria tem a sua cor. O "Fluxo do dinheiro" saiu.
-- **Relatório em PDF e despesas compartilhadas** ([EXPORTACOES.md](docs/design/EXPORTACOES.md)): os arquivos que saem do app seguem o visual novo. O relatório abre com o saldo do período gigante, cada categoria tem ícone e barra com a média e o limite, e os lançamentos ficam separados por mês. A imagem e o comprovante das compartilhadas destacam quanto falta receber, e um anel mostra quanto cada pessoa já devolveu.
 - **O que mudou de lugar:** os atalhos do Início estão no **+**, e "Falta receber" e "Falta pagar" estão em Lançamentos. Para uma conta paga voltar a ficar pendente, abra o lançamento e use Mais opções.
 - **Letra grande:** com a letra do celular bem aumentada, nomes e valores passam para a linha de baixo em vez de ficarem cortados.
 

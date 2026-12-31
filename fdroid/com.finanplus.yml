@@ -138,7 +138,14 @@ Builds:
     gradle:
       - yes
 
+  - versionName: 1.25.0
+    versionCode: 34
+    commit: v1.25.0
+    subdir: app
+    gradle:
+      - yes
+
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.24.0
-CurrentVersionCode: 33
+CurrentVersion: 1.25.0
+CurrentVersionCode: 34

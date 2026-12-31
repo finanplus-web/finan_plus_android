@@ -43,11 +43,11 @@ A reserva para meta segue a mesma regra do pagamento de fatura: **mexe no saldo 
 
 O lançamento leva o campo `goalId` (o `id` da meta). Ele nunca fica no cartão nem pendente. Um backup sem esse campo abre como antes.
 
-A meta leva `account` (conta de onde sai), `outside` (por fora), `marks` (guardado por fora em cada mês) e `closed` (meses pulados ou guardados em parte), só quando existem. O Finan+ web não conhece esses campos: na gravação pela rede, o celular devolve os que tinha (`RemoteSave.keepPlans`).
+A meta leva `account` (conta de onde sai), `outside` (por fora), `marks` (guardado por fora em cada mês) e `closed` (meses pulados ou guardados em parte), só quando existem. Na gravação pela rede, o celular mantém esses campos como estavam nas metas que já existem (`RemoteSave.keepPlans`).
 
-**Paridade:** o Finan+ web (PWA) e o Linux ainda não entendem o `goalId`: num backup do Android, as reservas para meta aparecem neles como despesas comuns da categoria "Metas".
+**Paridade:** o Finan+ web entende o `goalId` e, desde a 1.10.0, os meses das metas.
 
-**Acesso pela rede:** o navegador usa o Finan+ web embutido, que devolve as reservas sem o `goalId`. O celular protege os dados (`core/RemoteSave.kt`): restaura o `goalId` de cada reserva a partir do que já tem e recusa, sem gravar nada, alterar ou excluir uma reserva ou excluir uma meta com dinheiro guardado pelo Finan+. Essas ações continuam no celular. Quando o Finan+ web passar a conhecer o `goalId`, a proteção continua valendo e não precisa mudar.
+**Acesso pela rede:** desde a 1.25.0, dá para guardar o valor do mês pelo navegador. O celular continua recusando, sem gravar nada, alterar ou excluir uma reserva ou excluir uma meta com dinheiro guardado pelo Finan+ (`core/RemoteSave.kt`). Essas ações ficam no celular.
 
 ## Testes
 
